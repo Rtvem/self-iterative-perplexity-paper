@@ -1,0 +1,10 @@
+# Core mathematical & verification stack (tested without GPU)
+numpy>=1.24.0
+scipy>=1.10.0
+sympy>=1.12.0
+matplotlib>=3.7.0
+
+# Optional: native HF PEFT / PyTorch runtime acceleration for toolkit/ on GPU hosts
+# (When omitted, toolkit/ safetensors I/O and NumPy KL/TSV-M kernels remain 100% functional.)
+# torch>=2.2.0
+# safetensors>=0.4.0

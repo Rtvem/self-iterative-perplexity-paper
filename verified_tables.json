@@ -1,5 +1,5 @@
 {
-  "theorem_1a_gaussian": {
+  "theorem_4_1_gaussian": {
     "n": 25,
     "d": 3,
     "n_mc": 10000,
@@ -50,7 +50,7 @@
       18.3152
     ]
   },
-  "theorem_1b_discrete": {
+  "theorem_4_2_discrete": {
     "K": 10,
     "n": 50,
     "n0": 50,
@@ -63,7 +63,7 @@
     "acc_D2_final_exact": 0.72875,
     "acc_D2_final_mc": 0.729163
   },
-  "theorem_2_paradox": {
+  "theorem_4_3_paradox": {
     "beta": 2.0,
     "A0": 0.25,
     "q_gen": 0.5,
@@ -72,7 +72,17 @@
     "ppl_ver_ratio_final": 0.2500340499473219,
     "ppl_gen_ratio_final": 37.1083432358935
   },
-  "theorem_3_verifier_anchor": {
+  "theorem_4_4_kl_speed_limit": {
+    "pythagorean_kl_err": 1.1102230246251565e-16,
+    "p0_swe": 0.22,
+    "pF_swe": 0.699,
+    "min_kl_for_fable_K1_nats": 0.5215,
+    "pmax_at_B006_ideal": 0.373,
+    "tax_mild_nats_on_A": 0.1305,
+    "tax_extreme_nats_on_A": 0.2971,
+    "pmax_at_B006_mild_tax": 0.3063
+  },
+  "theorem_4_5_verifier_anchor": {
     "hack_H0": 0.0001,
     "hack_H_final": 0.99157,
     "hack_A_final": 0.00843,
@@ -80,7 +90,51 @@
     "kl_fixed_final": 0.019024639045644304,
     "kl_ceiling": 0.5
   },
-  "theorem_4_tsvm": {
+  "theorem_4_6_stochastic_survival": {
+    "w": 2.0,
+    "A0": 0.1,
+    "ns": [
+      10,
+      20,
+      30,
+      40,
+      60,
+      80,
+      100
+    ],
+    "mc_n20_ext": 0.04415,
+    "mc_n20_se": 0.00145,
+    "exact_n20_ext": 0.04554,
+    "supermartingale_n20_ub": 0.25,
+    "nmin_rows_delta005_A010": [
+      {
+        "eta_sum": 0.2,
+        "w": 9.0,
+        "n_min_delta005": 14
+      },
+      {
+        "eta_sum": 0.5,
+        "w": 3.0,
+        "n_min_delta005": 28
+      },
+      {
+        "eta_sum": 0.8,
+        "w": 1.5,
+        "n_min_delta005": 74
+      },
+      {
+        "eta_sum": 0.9,
+        "w": 1.2222,
+        "n_min_delta005": 150
+      },
+      {
+        "eta_sum": 0.95,
+        "w": 1.1053,
+        "n_min_delta005": 300
+      }
+    ]
+  },
+  "theorem_4_7_tsvm": {
     "cU": 0.59528,
     "cV": 0.60375,
     "distortion_bound": 0.73434,
@@ -92,7 +146,7 @@
     "raw_energy_share_branch2": 0.9,
     "eq_energy_share_branch1": 0.5
   },
-  "theorem_5_fable52": {
+  "theorem_4_8_fable52": {
     "mc_exact_verified": true,
     "horizon_rows": [
       {
@@ -203,7 +257,29 @@
       }
     ]
   },
-  "theorem_6_obfuscation": {
+  "theorem_4_9_correlated_crossover": {
+    "a0_base": 1.6133,
+    "a1_sharpened": 0.62,
+    "a2_anchor_rlvr": 2.2114,
+    "rho2_diversity_threshold": 0.1824,
+    "j_star": 1.927,
+    "K_cross": 10,
+    "asy_ratio_K4096": 0.99763,
+    "mc_pass16_base": 0.8773,
+    "exact_pass16_base": 0.8768,
+    "pass1_sharpened": 0.38,
+    "pass128_base": 0.9933,
+    "pass128_sharpened": 0.9556,
+    "pass128_anchor_rlvr": 0.9994,
+    "homog_prm_rho_fp_max_indep_fn": 0.5612,
+    "homog_prm_rho_fp_max_corr05_fn": 0.6115,
+    "homog_prm_fp_at_rho065": 0.1054,
+    "mc_homog_prm_fp_at_rho065": 0.1063,
+    "homog_prm_fp_crit_indep_fn": 0.0941,
+    "heterog_frechet_worst_fp": 0.03,
+    "heterog_frechet_worst_crit": 0.1008
+  },
+  "theorem_4_10_obfuscation": {
     "lambda": 0.1,
     "gammas": [
       0.0,

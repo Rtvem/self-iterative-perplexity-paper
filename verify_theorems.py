@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Symbolic + Monte Carlo Mathematical Proof Verification & Figure Generator.
 
-Validates Theorems 1A, 1B, 2, 3, 4, 5, and 6 for the Princeton research paper on
+Validates all 10 Theorems (Theorems 4.1-4.10) for the research paper on
 self-iterative language models, perplexity dynamics, and 32B capability parity
-with Claude Fable 5.2, exports `verified_tables.json`, and renders 4 vector+raster figures.
+with Claude Fable 5.2, exports `verified_tables.json`, and renders 5 vector+raster figures.
 """
 
 from __future__ import annotations
@@ -18,7 +18,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import scipy.linalg as la
-from scipy.special import digamma
+from scipy import optimize
+from scipy.special import digamma, gammaln
 import sympy as sp
 
 
@@ -599,8 +600,305 @@ def verify_theorem_5_and_6() -> Tuple[Dict[str, Any], Dict[str, Any]]:
     return thm5, thm6
 
 
+def _binary_kl(p: float, p0: float) -> float:
+    p = min(max(p, 1e-15), 1.0 - 1e-15)
+    p0 = min(max(p0, 1e-15), 1.0 - 1e-15)
+    val = 0.0
+    if p > 0.0:
+        val += p * math.log(p / p0)
+    if p < 1.0:
+        val += (1.0 - p) * math.log((1.0 - p) / (1.0 - p0))
+    return float(val)
+
+
+def _max_p_for_kl_budget(p0: float, kl_budget: float, extra_on_A: float = 0.0) -> float:
+    """Solve max p in [p0, 1] s.t. d_KL(p || p0) + p * extra_on_A <= kl_budget."""
+    base_cost = p0 * extra_on_A
+    if kl_budget <= base_cost:
+        # Check if even keeping p=p0 violates budget; return max p <= p0 or 0 if unattainable above 0
+        def obj_low(p: float) -> float:
+            return _binary_kl(p, p0) + p * extra_on_A - kl_budget
+        if obj_low(1e-6) > 0:
+            return 0.0
+        return float(optimize.brentq(obj_low, 1e-6, p0))
+    hi_val = _binary_kl(1.0 - 1e-12, p0) + (1.0 - 1e-12) * extra_on_A
+    if hi_val <= kl_budget:
+        return 1.0
+    return float(optimize.brentq(lambda p: _binary_kl(p, p0) + p * extra_on_A - kl_budget, p0, 1.0 - 1e-12))
+
+
+def verify_theorem_kl_speed_limit() -> Dict[str, Any]:
+    """Theorem 4.4: Pythagorean KL identity, I-projection optimality, KL speed limit & Donsker-Varadhan length tax."""
+    rng = np.random.default_rng(404)
+    # 1. Exact Pythagorean KL decomposition & I-projection optimality
+    P0 = rng.dirichlet(np.ones(20))
+    mask_A = np.zeros(20, dtype=bool)
+    mask_A[:7] = True
+    p0 = float(P0[mask_A].sum())
+    P0_A = P0[mask_A] / p0
+    P0_B = P0[~mask_A] / (1.0 - p0)
+
+    # Arbitrary shifted distribution P with p != p0 and perturbed conditionals
+    P = rng.dirichlet(np.ones(20))
+    p = float(P[mask_A].sum())
+    P_A = P[mask_A] / p
+    P_B = P[~mask_A] / (1.0 - p)
+
+    full_kl = float(np.sum(P * np.log(P / P0)))
+    decomp_kl = _binary_kl(p, p0) + p * float(np.sum(P_A * np.log(P_A / P0_A))) + (1.0 - p) * float(np.sum(P_B * np.log(P_B / P0_B)))
+    pyth_err = abs(full_kl - decomp_kl)
+    assert pyth_err < 1e-13, f"Pythagorean KL mismatch: {pyth_err}"
+
+    # Verify I-projection P*_p achieves strictly minimal KL = d_KL(p || p0)
+    P_iproj = np.where(mask_A, P0 * (p / p0), P0 * ((1.0 - p) / (1.0 - p0)))
+    kl_iproj = float(np.sum(P_iproj * np.log(P_iproj / P0)))
+    assert abs(kl_iproj - _binary_kl(p, p0)) < 1e-13
+    assert kl_iproj < full_kl
+
+    # 2. Best-of-K / KL Speed Limit on FrontierSWE v2 anchor p0 = 0.22 -> pF = 0.699
+    p0_swe, pF_swe = 0.22, 0.699
+    min_kl_for_fable = _binary_kl(pF_swe, p0_swe)
+    p_max_darwin_budget = _max_p_for_kl_budget(p0_swe, 0.060, 0.0)
+
+    # 3. Donsker-Varadhan sub-Gaussian CoT length-compression KL tax check (Darwin-R4 params)
+    # Also verify numerically on bounded Gaussian CoT length L ~ N(mu_on, sigma^2) clipped/discretized
+    mu_on, mu_off_mild, mu_off_extreme, sigma = 5487.5, 4568.0, 4100.0, 1800.0
+    tax_mild = ((mu_on - mu_off_mild) ** 2) / (2.0 * sigma ** 2)
+    tax_extreme = ((mu_on - mu_off_extreme) ** 2) / (2.0 * sigma ** 2)
+
+    # Grid check Donsker-Varadhan exact variational bound on finite-grid Gaussian surrogate
+    xs = np.linspace(mu_on - 5 * sigma, mu_on + 5 * sigma, 2001)
+    q0 = np.exp(-0.5 * ((xs - mu_on) / sigma) ** 2)
+    q0 /= q0.sum()
+    t_opt = (mu_off_mild - mu_on) / (sigma ** 2)
+    q_tilted = q0 * np.exp(t_opt * (xs - mu_on))
+    q_tilted /= q_tilted.sum()
+    kl_num = float(np.sum(q_tilted * np.log(q_tilted / q0)))
+    assert abs(kl_num - tax_mild) < 1e-4, f"Gaussian sub-Gaussian DV tax mismatch: {kl_num} vs {tax_mild}"
+
+    budgets = np.linspace(0.0, 1.0, 101)
+    pmax_ideal = [_max_p_for_kl_budget(p0_swe, float(b), 0.0) for b in budgets]
+    pmax_mild_tax = [_max_p_for_kl_budget(p0_swe, float(b), tax_mild) for b in budgets]
+    pmax_ext_tax = [_max_p_for_kl_budget(p0_swe, float(b), tax_extreme) for b in budgets]
+
+    p_max_darwin_mild_tax = _max_p_for_kl_budget(p0_swe, 0.060, tax_mild)
+    return {
+        "pythagorean_kl_err": pyth_err,
+        "p0_swe": p0_swe,
+        "pF_swe": pF_swe,
+        "min_kl_for_fable_K1_nats": round(min_kl_for_fable, 4),
+        "pmax_at_B006_ideal": round(p_max_darwin_budget, 4),
+        "tax_mild_nats_on_A": round(tax_mild, 4),
+        "tax_extreme_nats_on_A": round(tax_extreme, 4),
+        "pmax_at_B006_mild_tax": round(p_max_darwin_mild_tax, 4),
+        "budgets": [round(float(b), 3) for b in budgets],
+        "pmax_ideal_curve": pmax_ideal,
+        "pmax_mild_tax_curve": pmax_mild_tax,
+        "pmax_ext_tax_curve": pmax_ext_tax,
+    }
+
+
+def _exact_wf_extinction_prob(n: int, k0: int, w: float) -> float:
+    """Exact absorbing Markov solve (I - Q)h = r for n A_t ~ Binomial(n, w a / (1 + (w-1)a))."""
+    if k0 <= 0:
+        return 1.0
+    if k0 >= n:
+        return 0.0
+    m = n - 1  # transient states k = 1..n-1
+    ks = np.arange(1, n)
+    a = ks / float(n)
+    q = (w * a) / (1.0 + (w - 1.0) * a)
+    # Binomial PMF rows P[i, j] for k' = 0..n
+    next_k = np.arange(0, n + 1)[None, :]
+    log_c = gammaln(n + 1) - gammaln(next_k + 1) - gammaln(n - next_k + 1)
+    probs = np.exp(log_c + next_k * np.log(q[:, None]) + (n - next_k) * np.log(1.0 - q[:, None]))
+    Q = probs[:, 1:n]
+    r = probs[:, 0]
+    h = la.solve(np.eye(m) - Q, r)
+    return float(h[k0 - 1])
+
+
+def verify_theorem_stochastic_survival() -> Dict[str, Any]:
+    """Theorem 4.6: Exact Binomial-selection supermartingale extinction bound vs Markov solver & MC."""
+    w = 2.0
+    A0 = 0.10
+    ns = [10, 20, 30, 40, 60, 80, 100]
+    exact_probs, super_bounds, one_step_lbs = [], [], []
+    for n in ns:
+        k0 = round(n * A0)
+        p_ext = _exact_wf_extinction_prob(n, k0, w)
+        sup_b = (w ** (-k0) - w ** (-n)) / (1.0 - w ** (-n))
+        lb = ((1.0 - A0) / (1.0 + (w - 1.0) * A0)) ** n
+        assert lb <= p_ext + 1e-12 and p_ext <= sup_b + 1e-12, (
+            f"Extinction bound failed for n={n}: lb={lb}, exact={p_ext}, ub={sup_b}"
+        )
+        # Exact analytical inequality sup_b < w**(-k0) holds for all n > k0; float64 saturates around 2**(-54)
+        w_sp = sp.Integer(int(w))
+        assert (w_sp ** (-k0) - w_sp ** (-n)) / (1 - w_sp ** (-n)) < w_sp ** (-k0)
+        exact_probs.append(p_ext)
+        super_bounds.append(sup_b)
+        one_step_lbs.append(lb)
+
+    # Monte Carlo cross-check at n=20, A0=0.10 (k0=2), w=2.0
+    rng = np.random.default_rng(406)
+    n_mc = 20_000
+    n_check, k_check = 20, 2
+    state = np.full(n_mc, k_check, dtype=np.int64)
+    active = np.ones(n_mc, dtype=bool)
+    while np.any(active):
+        a_act = state[active] / float(n_check)
+        q_act = (w * a_act) / (1.0 + (w - 1.0) * a_act)
+        draws = rng.binomial(n_check, q_act)
+        state[active] = draws
+        active[active] = (draws > 0) & (draws < n_check)
+    mc_ext = float(np.mean(state == 0))
+    mc_se = math.sqrt(mc_ext * (1.0 - mc_ext) / n_mc)
+    exact_n20 = exact_probs[1]
+    assert abs(mc_ext - exact_n20) < 3.5 * mc_se, f"MC extinction {mc_ext} vs exact {exact_n20}"
+
+    # Rollout sample complexity divergence as eta_FP + eta_FN -> 1^- (eta_FP = eta_FN = eta)
+    nmin_rows = []
+    for eta_sum in [0.20, 0.50, 0.80, 0.90, 0.95]:
+        eta = eta_sum / 2.0
+        w_e = (1.0 - eta) / eta
+        n_min = math.ceil(math.log(20.0) / (A0 * math.log(w_e)))  # delta = 0.05 -> 1/delta = 20
+        nmin_rows.append({"eta_sum": eta_sum, "w": round(w_e, 4), "n_min_delta005": n_min})
+
+    return {
+        "w": w,
+        "A0": A0,
+        "ns": ns,
+        "exact_ext_curve": exact_probs,
+        "supermartingale_ub_curve": super_bounds,
+        "one_step_lb_curve": one_step_lbs,
+        "mc_n20_ext": round(mc_ext, 5),
+        "mc_n20_se": round(mc_se, 5),
+        "exact_n20_ext": round(exact_n20, 5),
+        "supermartingale_n20_ub": round(super_bounds[1], 5),
+        "nmin_rows_delta005_A010": nmin_rows,
+    }
+
+
+def _beta_bernoulli_params(p: float, rho: float) -> Tuple[float, float]:
+    return p * (1.0 - rho) / rho, (1.0 - p) * (1.0 - rho) / rho
+
+
+def _beta_bernoulli_pass_k(K: int, a: float, b: float) -> float:
+    fail = 1.0
+    for j in range(K):
+        fail *= (b + j) / (a + b + j)
+    return float(1.0 - fail)
+
+
+def verify_theorem_correlated_crossover() -> Dict[str, Any]:
+    """Theorem 4.9: Beta-Bernoulli Pass@K power laws, unique inversion crossover, and correlated cascades."""
+    # Regimes calibrated around FrontierSWE v2 base=0.22
+    p0, rho0 = 0.22, 0.12
+    p1, rho1 = 0.38, 0.38  # Mode-sharpened RLVR (higher Pass@1, collapsed tail exponent a1 < a0)
+    p2, rho2 = 0.36, 0.14  # Diversity-preserving Fixed-Anchor RLVR (a2 > a0)
+
+    a0, b0 = _beta_bernoulli_params(p0, rho0)
+    a1, b1 = _beta_bernoulli_params(p1, rho1)
+    a2, b2 = _beta_bernoulli_params(p2, rho2)
+    assert a1 < a0 < a2
+
+    # 1. Exact turning point j* and strict uniqueness of crossover K_cross
+    j_star = (a1 * b0 - a0 * b1) / (a0 - a1)
+    Ks = np.arange(1, 129)
+    pass0 = [_beta_bernoulli_pass_k(int(k), a0, b0) for k in Ks]
+    pass1 = [_beta_bernoulli_pass_k(int(k), a1, b1) for k in Ks]
+    pass2 = [_beta_bernoulli_pass_k(int(k), a2, b2) for k in Ks]
+
+    ratios = [(1.0 - pass1[i]) / (1.0 - pass0[i]) for i in range(len(Ks))]
+    # Verify unimodality of R(K): decreases until ceil(j*), then strictly increases
+    idx_turn = math.ceil(j_star) - 1
+    assert all(ratios[i + 1] < ratios[i] for i in range(idx_turn))
+    assert all(ratios[i + 1] > ratios[i] for i in range(idx_turn + 1, len(ratios) - 1))
+
+    cross_indices = [int(Ks[i]) for i in range(len(Ks)) if pass1[i] <= pass0[i]]
+    k_cross = cross_indices[0]
+    assert all(pass1[k - 1] > pass0[k - 1] for k in range(1, k_cross))
+    assert all(pass1[k - 1] < pass0[k - 1] for k in range(k_cross, len(Ks) + 1))
+    # Verify Fixed-Anchor RLVR strictly dominates Base at EVERY K = 1..128 (never crosses!)
+    assert all(pass2[i] > pass0[i] for i in range(len(Ks)))
+
+    # Asymptotic power-law constant check at K=4096
+    K_asy = 4096
+    fail_asy = 1.0 - _beta_bernoulli_pass_k(K_asy, a0, b0)
+    pref = math.exp(gammaln(a0 + b0) - gammaln(b0))
+    pow_pred = pref * (K_asy ** (-a0))
+    asy_ratio = fail_asy / pow_pred
+    assert abs(asy_ratio - 1.0) < 0.005
+
+    # Monte Carlo check at K=16 for Base (N=100,000 Beta-Bernoulli samples)
+    rng = np.random.default_rng(409)
+    thetas = rng.beta(a0, b0, size=100_000)
+    mc_pass16 = float(np.mean(1.0 - (1.0 - thetas) ** 16))
+    assert abs(mc_pass16 - pass0[15]) < 0.005
+
+    # 2. Correlated Verifiers & Frechet-Hoeffding Immunity (FrontierSWE v2: pL=0.22, pF=0.699)
+    pL, pF = 0.22, 0.699
+    # Case A: Homogeneous 2-PRM ensemble (eta_1=eta_2=0.15, fn_1=fn_2=0.12)
+    fp1, fp2 = 0.15, 0.15
+    fn1, fn2 = 0.12, 0.12
+    # At rho_FN = 0 (independent valid recall) and rho_FN = 0.5 (correlated valid passes)
+    rec_indep = (1.0 - fn1) * (1.0 - fn2)
+    fp_crit_indep = rec_indep * (pL / (1.0 - pL)) * ((1.0 - pF) / pF)
+    rho_fp_max_indep = (fp_crit_indep - fp1 * fp2) / math.sqrt(fp1 * (1.0 - fp1) * fp2 * (1.0 - fp2))
+    rec_corr05 = rec_indep + 0.5 * math.sqrt(fn1 * (1.0 - fn1) * fn2 * (1.0 - fn2))
+    fp_crit_corr05 = rec_corr05 * (pL / (1.0 - pL)) * ((1.0 - pF) / pF)
+    rho_fp_max_corr05 = (fp_crit_corr05 - fp1 * fp2) / math.sqrt(fp1 * (1.0 - fp1) * fp2 * (1.0 - fp2))
+    # Verify correlated simulation N=200,000 at rho_FP = 0.65 exceeds Soundness Barrier
+    rho_test = 0.65
+    p11_test = fp1 * fp2 + rho_test * math.sqrt(fp1 * (1.0 - fp1) * fp2 * (1.0 - fp2))
+    assert p11_test > fp_crit_indep
+
+    # Case B: Heterogeneous Deterministic (eta_det=0.03, fn_det=0.05) + Neural PRM (eta_prm=0.15, fn_prm=0.12)
+    fp_det, fn_det = 0.03, 0.05
+    fp_prm, fn_prm = 0.15, 0.12
+    worst_case_rec = 1.0 - fn_det - fn_prm
+    worst_case_crit = worst_case_rec * (pL / (1.0 - pL)) * ((1.0 - pF) / pF)
+    worst_case_fp = min(fp_det, fp_prm)
+    assert worst_case_fp < worst_case_crit  # Strict distribution-free Frechet-Hoeffding immunity!
+
+    # Also test joint correlated draws via exact 2x2 probability table at rho_FP = 0.65
+    probs_2x2 = np.array([p11_test, fp1 - p11_test, fp2 - p11_test, 1.0 - fp1 - fp2 + p11_test])
+    assert np.all(probs_2x2 >= 0)
+    draws_2x2 = rng.choice(4, size=200_000, p=probs_2x2)
+    mc_p11 = float(np.mean(draws_2x2 == 0))
+    assert abs(mc_p11 - p11_test) < 0.004
+
+    return {
+        "a0_base": round(a0, 4),
+        "a1_sharpened": round(a1, 4),
+        "a2_anchor_rlvr": round(a2, 4),
+        "rho2_diversity_threshold": round(p2 / (p2 + a0), 4),
+        "j_star": round(j_star, 3),
+        "K_cross": k_cross,
+        "asy_ratio_K4096": round(asy_ratio, 5),
+        "mc_pass16_base": round(mc_pass16, 4),
+        "exact_pass16_base": round(pass0[15], 4),
+        "pass1_sharpened": round(pass1[0], 4),
+        "pass128_base": round(pass0[-1], 4),
+        "pass128_sharpened": round(pass1[-1], 4),
+        "pass128_anchor_rlvr": round(pass2[-1], 4),
+        "homog_prm_rho_fp_max_indep_fn": round(rho_fp_max_indep, 4),
+        "homog_prm_rho_fp_max_corr05_fn": round(rho_fp_max_corr05, 4),
+        "homog_prm_fp_at_rho065": round(p11_test, 4),
+        "mc_homog_prm_fp_at_rho065": round(mc_p11, 4),
+        "homog_prm_fp_crit_indep_fn": round(fp_crit_indep, 4),
+        "heterog_frechet_worst_fp": worst_case_fp,
+        "heterog_frechet_worst_crit": round(worst_case_crit, 4),
+        "Ks": [int(k) for k in Ks],
+        "pass0_curve": pass0,
+        "pass1_curve": pass1,
+        "pass2_curve": pass2,
+    }
+
+
 def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any],
-                     t3: Dict[str, Any], t4: Dict[str, Any], t5: Dict[str, Any], t6: Dict[str, Any]) -> None:
+                     t3: Dict[str, Any], t4: Dict[str, Any], t5: Dict[str, Any], t6: Dict[str, Any],
+                     t_kl: Dict[str, Any], t_wf: Dict[str, Any], t_corr: Dict[str, Any]) -> None:
     setup_pub_style()
 
     # FIGURE 1: Collapse & Perplexity Paradox
@@ -676,7 +974,7 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     ax.set_ylabel(r"$D_{\mathrm{KL}}(P_t \| P_0)$ (nats)")
     ax.legend(frameon=True, facecolor="white", framealpha=0.9)
 
-    # Panel C: CoT Obfuscation (Theorem 6)
+    # Panel C: CoT Obfuscation (Theorem 4.10)
     ax = axes[2]
     g = t6["gammas"]
     lam = t6["lambda"]
@@ -685,7 +983,7 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     ax.plot(g, obf_vis, "o-", color="#D55E00", markersize=3.5, label=r"$P^*(\mathcal{H}_{\mathrm{obf}}) / P^*(\mathcal{H}_{\mathrm{vis}})$")
     ax.plot(g, obf_A, "--", color="#0072B2", label=r"$P^*(\mathcal{H}_{\mathrm{obf}}) / P^*(\mathcal{A})$ (invariant)")
     ax.set_yscale("log")
-    ax.set_title(r"(c) CoT Obfuscation Selection (Thm 4.8, $\lambda=0.1$)")
+    ax.set_title(r"(c) CoT Obfuscation Selection (Thm 4.10, $\lambda=0.1$)")
     ax.set_xlabel(r"CoT Monitor Penalty $\gamma$")
     ax.set_ylabel(r"Odds Ratio (log scale)")
     ax.legend(frameon=True, facecolor="white", framealpha=0.9)
@@ -791,7 +1089,7 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     ax.plot(hs, out_c, "s-", color="#D55E00", label=r"Outcome-Only ($H q_L^{-H}$, $q_L=0.75$)")
     ax.plot(hs, proc_c, "o-", color="#0072B2", label=r"Process-Verified ($H \cdot k^*$, $\geq$ 95%)")
     ax.set_yscale("log")
-    ax.set_title(r"(c) Horizon Separation (Thm 4.7(d))")
+    ax.set_title(r"(c) Horizon Separation (Thm 4.8(d))")
     ax.set_xlabel(r"Agentic Horizon Length $H$ (steps)")
     ax.set_ylabel(r"Expected Step Evaluations (log scale)")
     ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=7.3)
@@ -800,38 +1098,117 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     fig.savefig(FIG_DIR / "fig4_32b_vs_fable52_equivalence.png")
     plt.close(fig)
 
+    # FIGURE 5: Deep Information-Stochastic Laws (Theorems 4.4, 4.6, 4.9)
+    fig, axes = plt.subplots(1, 3, figsize=(13.2, 3.8), constrained_layout=True)
+
+    # Panel A: Theorem 4.4 KL Speed Limit & Donsker-Varadhan Off-Policy Length Tax
+    ax = axes[0]
+    bs = t_kl["budgets"]
+    ax.plot(bs, [100 * p for p in t_kl["pmax_ideal_curve"]], "-", color="#009E73",
+            label=r"Optimal I-Projection ($\mu_P = \mu_{\mathrm{on}}$)")
+    ax.plot(bs, [100 * p for p in t_kl["pmax_mild_tax_curve"]], "--", color="#E69F00",
+            label=r"Compressed CoT ($\Delta_{\mathrm{len}}=" + f"{t_kl['tax_mild_nats_on_A']:.2f}" + r"$ nats/solve)")
+    ax.plot(bs, [100 * p for p in t_kl["pmax_ext_tax_curve"]], ":", color="#D55E00",
+            label=r"Severe CoT Loss ($\Delta_{\mathrm{len}}=" + f"{t_kl['tax_extreme_nats_on_A']:.2f}" + r"$ nats/solve)")
+    ax.axhline(69.9, color="#000000", linestyle="--", linewidth=1.2, label=r"Fable 5.2 FrontierSWE ($69.9\%$)")
+    ax.axvline(0.06, color="#0072B2", linestyle="-.", linewidth=1.2, label=r"Darwin Gate 2 ($B=0.06$ nats)")
+    ax.axvline(t_kl["min_kl_for_fable_K1_nats"], color="#CC79A7", linestyle=":", linewidth=1.4,
+               label=r"$K=1$ Parity Floor ($B_{\min}=" + f"{t_kl['min_kl_for_fable_K1_nats']:.2f}" + r"$)")
+    ax.set_title(r"(a) KL Speed Limit & CoT Tax (Thm 4.4)")
+    ax.set_xlabel(r"Fixed-Anchor KL Budget $B$ (nats)")
+    ax.set_ylabel(r"Max Achievable Pass@1 (%)")
+    ax.set_ylim(18, 95)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=6.6, loc="lower right")
+
+    # Panel B: Theorem 4.6 Finite-Rollout Extinction vs Supermartingale Bound
+    ax = axes[1]
+    ns = t_wf["ns"]
+    ax.plot(ns, t_wf["supermartingale_ub_curve"], "--", color="#D55E00",
+            label=r"Supermartingale Bound $(w^{-nA_0}-w^{-n})/(1-w^{-n})$")
+    ax.plot(ns, t_wf["exact_ext_curve"], "o-", color="#0072B2",
+            label=r"Exact Markov Solver ($I - Q$)")
+    ax.plot(ns, t_wf["one_step_lb_curve"], ":", color="#009E73",
+            label=r"1-Step Lower Bound")
+    ax.errorbar([20], [t_wf["mc_n20_ext"]], yerr=[2.0 * t_wf["mc_n20_se"]], fmt="s", color="#000000",
+                markersize=4.5, capsize=3, linestyle="none", label=r"Monte Carlo ($N=2\times 10^4$, $n=20$)")
+    ax.set_yscale("log")
+    ax.set_title(r"(b) Finite-Rollout Extinction (Thm 4.6, $w=2$)")
+    ax.set_xlabel(r"Verified+Rejected Rollouts per Round $n$")
+    ax.set_ylabel(r"Extinction Probability $P_{\mathrm{ext}}$ (log scale)")
+    ax.set_ylim(1e-4, 1.0)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=6.8)
+
+    # Panel C: Theorem 4.9 Pass@1 vs Pass@K Crossover
+    ax = axes[2]
+    Ks_c = t_corr["Ks"]
+    ax.plot(Ks_c, [100 * v for v in t_corr["pass0_curve"]], "-", color="#0072B2",
+            label=r"Base 32B ($p=0.22, \rho=0.12, a_0=" + f"{t_corr['a0_base']:.2f}" + r"$)")
+    ax.plot(Ks_c, [100 * v for v in t_corr["pass1_curve"]], "--", color="#D55E00",
+            label=r"Sharpened RLVR ($p=0.38, \rho=0.38, a_1=" + f"{t_corr['a1_sharpened']:.2f}" + r"$)")
+    ax.plot(Ks_c, [100 * v for v in t_corr["pass2_curve"]], "-", color="#009E73",
+            label=r"Fixed-Anchor RLVR ($p=0.36, \rho=0.14, a_2=" + f"{t_corr['a2_anchor_rlvr']:.2f}" + r"$)")
+    kc = t_corr["K_cross"]
+    yk = 100 * t_corr["pass0_curve"][kc - 1]
+    ax.plot([kc], [yk], "o", color="#000000", markersize=5.5, zorder=5)
+    ax.annotate(f"Unique Crossover\n$K_{{\\mathrm{{cross}}}}={kc}$", xy=(kc, yk),
+                xytext=(kc * 1.4, yk - 16), fontsize=7.5,
+                arrowprops=dict(arrowstyle="->", color="#000000", lw=1.0))
+    ax.set_xscale("log")
+    ax.set_title(r"(c) Pass@1 / Pass@$K$ Crossover (Thm 4.9)")
+    ax.set_xlabel(r"Inference Samples $K$ (log scale)")
+    ax.set_ylabel(r"Correlated Solve Rate Pass@$K$ (%)")
+    ax.set_ylim(15, 102)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=6.7, loc="lower right")
+
+    fig.savefig(FIG_DIR / "fig5_kl_duality_extinction_and_crossover.pdf")
+    fig.savefig(FIG_DIR / "fig5_kl_duality_extinction_and_crossover.png")
+    plt.close(fig)
+
 
 def main() -> int:
     t1a = verify_theorem_1a_gaussian()
-    print(f"[VERIFIED Thm 1A] d={t1a['d']}, n={t1a['n']}, max_MC_rel_err={t1a['max_rel_err']:.4f}")
+    print(f"[VERIFIED Thm 4.1] d={t1a['d']}, n={t1a['n']}, max_MC_rel_err={t1a['max_rel_err']:.4f}")
 
     t1b = verify_theorem_1b_discrete()
-    print(f"[VERIFIED Thm 1B] rep_D2_final={t1b['rep_D2_final_exact']:.4f}, acc_D2_final={t1b['acc_D2_final_exact']:.4f} >= bound={t1b['acc_D2_lower_bound']:.4f}")
+    print(f"[VERIFIED Thm 4.2] rep_D2_final={t1b['rep_D2_final_exact']:.4f}, acc_D2_final={t1b['acc_D2_final_exact']:.4f} >= bound={t1b['acc_D2_lower_bound']:.4f}")
 
     t2 = verify_theorem_2_paradox()
-    print(f"[VERIFIED Thm 2 ] max_abs_err={t2['max_abs_err']:.2e}, ppl_ver_ratio_final={t2['ppl_ver_ratio'][-1]:.4f}, ppl_gen_ratio_final={t2['ppl_gen_ratio'][-1]:.2f}")
+    print(f"[VERIFIED Thm 4.3] max_abs_err={t2['max_abs_err']:.2e}, ppl_ver_ratio_final={t2['ppl_ver_ratio'][-1]:.4f}, ppl_gen_ratio_final={t2['ppl_gen_ratio'][-1]:.2f}")
+
+    t_kl = verify_theorem_kl_speed_limit()
+    print(f"[VERIFIED Thm 4.4] pyth_err={t_kl['pythagorean_kl_err']:.2e}, min_KL_fable={t_kl['min_kl_for_fable_K1_nats']}, pmax_B006={t_kl['pmax_at_B006_ideal']} (taxed={t_kl['pmax_at_B006_mild_tax']})")
 
     t3 = verify_theorem_3_verifier_and_anchor()
-    print(f"[VERIFIED Thm 3 ] hack_final={t3['hack_H_final']:.4f} from H0={t3['hack_H0']}, fixed_KL_final={t3['kl_fixed'][-1]:.4f} <= {t3['kl_ceiling']:.2f}")
+    print(f"[VERIFIED Thm 4.5] hack_final={t3['hack_H_final']:.4f} from H0={t3['hack_H0']}, fixed_KL_final={t3['kl_fixed'][-1]:.4f} <= {t3['kl_ceiling']:.2f}")
+
+    t_wf = verify_theorem_stochastic_survival()
+    print(f"[VERIFIED Thm 4.6] exact_n20_ext={t_wf['exact_n20_ext']} vs MC={t_wf['mc_n20_ext']} +/- {t_wf['mc_n20_se']}, ub={t_wf['supermartingale_n20_ub']}")
 
     t4 = verify_theorem_4_tsvm()
-    print(f"[VERIFIED Thm 4 ] cross_after_fro={t4['cross_after_fro']:.2e}, dist1={t4['dist1_actual']:.4f} <= bound={t4['distortion_bound']:.4f}, eq_share={t4['eq_energy_share_branch1']:.2f}")
+    print(f"[VERIFIED Thm 4.7] cross_after_fro={t4['cross_after_fro']:.2e}, dist1={t4['dist1_actual']:.4f} <= bound={t4['distortion_bound']:.4f}, eq_share={t4['eq_energy_share_branch1']:.2f}")
 
     t5, t6 = verify_theorem_5_and_6()
-    print(f"[VERIFIED Thm 5 ] scenarios={len(t5['fable52_parity_scenarios'])}, H20_speedup={t5['horizon_rows'][-1]['speedup_ratio']}x")
-    print(f"[VERIFIED Thm 6 ] ratio_amplification={t6['ratio_amplification_e_gamma_over_lam']}, obf_to_A_invariant={t6['obf_to_A_ratio_invariant']}")
+    print(f"[VERIFIED Thm 4.8] scenarios={len(t5['fable52_parity_scenarios'])}, H20_speedup={t5['horizon_rows'][-1]['speedup_ratio']}x")
 
-    generate_figures(t1a, t1b, t2, t3, t4, t5, t6)
-    print(f"[FIGURES OK] rendered 4 PDF+PNG pairs in {FIG_DIR}")
+    t_corr = verify_theorem_correlated_crossover()
+    print(f"[VERIFIED Thm 4.9] a0={t_corr['a0_base']}, a1={t_corr['a1_sharpened']}, K_cross={t_corr['K_cross']}, rho_fp_max={t_corr['homog_prm_rho_fp_max_indep_fn']}")
+
+    print(f"[VERIFIED Thm 4.10] ratio_amplification={t6['ratio_amplification_e_gamma_over_lam']}, obf_to_A_invariant={t6['obf_to_A_ratio_invariant']}")
+
+    generate_figures(t1a, t1b, t2, t3, t4, t5, t6, t_kl, t_wf, t_corr)
+    print(f"[FIGURES OK] rendered 5 PDF+PNG pairs in {FIG_DIR}")
 
     summary = {
-        "theorem_1a_gaussian": {k: v for k, v in t1a.items()},
-        "theorem_1b_discrete": {k: v for k, v in t1b.items() if "curve" not in k},
-        "theorem_2_paradox": {"beta": t2["beta"], "A0": t2["A0"], "q_gen": t2["q_gen"], "max_abs_err": t2["max_abs_err"], "A_t_0_to_20_final": t2["A_t"][-1], "ppl_ver_ratio_final": t2["ppl_ver_ratio"][-1], "ppl_gen_ratio_final": t2["ppl_gen_ratio"][-1]},
-        "theorem_3_verifier_anchor": {"hack_H0": t3["hack_H0"], "hack_H_final": t3["hack_H_final"], "hack_A_final": t3["hack_A_final"], "kl_unreg_final": t3["kl_unreg"][-1], "kl_fixed_final": t3["kl_fixed"][-1], "kl_ceiling": t3["kl_ceiling"]},
-        "theorem_4_tsvm": t4,
-        "theorem_5_fable52": t5,
-        "theorem_6_obfuscation": t6,
+        "theorem_4_1_gaussian": {k: v for k, v in t1a.items()},
+        "theorem_4_2_discrete": {k: v for k, v in t1b.items() if "curve" not in k},
+        "theorem_4_3_paradox": {"beta": t2["beta"], "A0": t2["A0"], "q_gen": t2["q_gen"], "max_abs_err": t2["max_abs_err"], "A_t_0_to_20_final": t2["A_t"][-1], "ppl_ver_ratio_final": t2["ppl_ver_ratio"][-1], "ppl_gen_ratio_final": t2["ppl_gen_ratio"][-1]},
+        "theorem_4_4_kl_speed_limit": {k: v for k, v in t_kl.items() if "curve" not in k and k != "budgets"},
+        "theorem_4_5_verifier_anchor": {"hack_H0": t3["hack_H0"], "hack_H_final": t3["hack_H_final"], "hack_A_final": t3["hack_A_final"], "kl_unreg_final": t3["kl_unreg"][-1], "kl_fixed_final": t3["kl_fixed"][-1], "kl_ceiling": t3["kl_ceiling"]},
+        "theorem_4_6_stochastic_survival": {k: v for k, v in t_wf.items() if "curve" not in k},
+        "theorem_4_7_tsvm": t4,
+        "theorem_4_8_fable52": t5,
+        "theorem_4_9_correlated_crossover": {k: v for k, v in t_corr.items() if "curve" not in k and k != "Ks"},
+        "theorem_4_10_obfuscation": t6,
     }
     (OUT_DIR / "verified_tables.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print("ALL_THEOREMS_VERIFIED_OK")
