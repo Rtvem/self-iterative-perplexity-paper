@@ -1,0 +1,228 @@
+{
+  "theorem_1a_gaussian": {
+    "n": 25,
+    "d": 3,
+    "n_mc": 10000,
+    "t": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "exact_kl": [
+      0.0,
+      0.240967,
+      0.556333,
+      0.96098,
+      1.472763,
+      2.113109,
+      2.907731
+    ],
+    "mc_kl_mean": [
+      0.0,
+      0.241662,
+      0.556625,
+      0.965207,
+      1.471428,
+      2.117558,
+      2.922555
+    ],
+    "mc_kl_se": [
+      0.0,
+      0.001634,
+      0.004034,
+      0.007445,
+      0.012193,
+      0.018646,
+      0.027657
+    ],
+    "max_rel_err": 0.0051,
+    "ppl_ratio_exact": [
+      1.0,
+      1.2725,
+      1.7443,
+      2.6143,
+      4.3613,
+      8.2739,
+      18.3152
+    ]
+  },
+  "theorem_1b_discrete": {
+    "K": 10,
+    "n": 50,
+    "n0": 50,
+    "T": 40,
+    "D2_star": 0.752926,
+    "rep_D2_final_exact": 0.335579,
+    "rep_D2_final_mc": 0.3328,
+    "rep_any_zero_rate_final": 1.0,
+    "acc_D2_lower_bound": 0.72311,
+    "acc_D2_final_exact": 0.72875,
+    "acc_D2_final_mc": 0.729163
+  },
+  "theorem_2_paradox": {
+    "beta": 2.0,
+    "A0": 0.25,
+    "q_gen": 0.5,
+    "max_abs_err": 4.956035581926699e-13,
+    "A_t_0_to_20_final": 0.999863818758569,
+    "ppl_ver_ratio_final": 0.2500340499473219,
+    "ppl_gen_ratio_final": 37.1083432358935
+  },
+  "theorem_3_verifier_anchor": {
+    "hack_H0": 0.0001,
+    "hack_H_final": 0.99157,
+    "hack_A_final": 0.00843,
+    "kl_unreg_final": 1.7485588913935455,
+    "kl_fixed_final": 0.019024639045644304,
+    "kl_ceiling": 0.5
+  },
+  "theorem_4_tsvm": {
+    "cU": 0.59528,
+    "cV": 0.60375,
+    "distortion_bound": 0.73434,
+    "dist1_actual": 0.29238,
+    "dist2_actual": 0.29109,
+    "cross_before_fro": 17.0536,
+    "cross_after_fro": 1.4091737949757763e-13,
+    "raw_energy_share_branch1": 0.1,
+    "raw_energy_share_branch2": 0.9,
+    "eq_energy_share_branch1": 0.5
+  },
+  "theorem_5_fable52": {
+    "mc_exact_verified": true,
+    "horizon_rows": [
+      {
+        "H": 2,
+        "qL": 0.75,
+        "outcome_traj_pass": 0.5625,
+        "outcome_expected_trajectories": 1.8,
+        "outcome_expected_step_calls": 3.6,
+        "process_k_per_step_for_95pct": 3,
+        "process_total_steps_for_95pct": 6,
+        "step_speedup_ratio": 0.6,
+        "speedup_ratio": 0.6
+      },
+      {
+        "H": 5,
+        "qL": 0.75,
+        "outcome_traj_pass": 0.237305,
+        "outcome_expected_trajectories": 4.2,
+        "outcome_expected_step_calls": 21.1,
+        "process_k_per_step_for_95pct": 4,
+        "process_total_steps_for_95pct": 20,
+        "step_speedup_ratio": 1.1,
+        "speedup_ratio": 1.1
+      },
+      {
+        "H": 10,
+        "qL": 0.75,
+        "outcome_traj_pass": 0.056314,
+        "outcome_expected_trajectories": 17.8,
+        "outcome_expected_step_calls": 177.6,
+        "process_k_per_step_for_95pct": 4,
+        "process_total_steps_for_95pct": 40,
+        "step_speedup_ratio": 4.4,
+        "speedup_ratio": 4.4
+      },
+      {
+        "H": 20,
+        "qL": 0.75,
+        "outcome_traj_pass": 0.003171,
+        "outcome_expected_trajectories": 315.3,
+        "outcome_expected_step_calls": 6306.7,
+        "process_k_per_step_for_95pct": 5,
+        "process_total_steps_for_95pct": 100,
+        "step_speedup_ratio": 63.1,
+        "speedup_ratio": 63.1
+      }
+    ],
+    "fable52_parity_scenarios": [
+      {
+        "benchmark": "Hard Coding (FrontierCode-style, exact unit+hidden tests)",
+        "pF": 0.491,
+        "pL_base": 0.2,
+        "pL_opt1_self_iter": 0.34,
+        "fp_single_prm": 0.12,
+        "fn_single_prm": 0.1,
+        "fp_cascade_sandbox_prm": 0.005,
+        "fn_cascade_sandbox_prm": 0.12,
+        "fp_crit_base_prm": 0.2332,
+        "fp_crit_opt1_prm": 0.4806,
+        "K_exact_base": 4,
+        "K_exact_opt1": 2,
+        "K_single_prm_opt1": 2,
+        "K_cascade_base": 4,
+        "K_cascade_opt1": 2,
+        "P_single_prm_limit_opt1": 0.7944,
+        "P_cascade_at_K8_opt1": 0.937,
+        "P_cascade_at_K16_opt1": 0.9862
+      },
+      {
+        "benchmark": "Agentic Repo Fixing (FrontierSWE v2-style, Docker + tests)",
+        "pF": 0.699,
+        "pL_base": 0.22,
+        "pL_opt1_self_iter": 0.36,
+        "fp_single_prm": 0.15,
+        "fn_single_prm": 0.15,
+        "fp_cascade_sandbox_prm": 0.01,
+        "fn_cascade_sandbox_prm": 0.18,
+        "fp_crit_base_prm": 0.1032,
+        "fp_crit_opt1_prm": 0.2059,
+        "K_exact_base": 5,
+        "K_exact_opt1": 3,
+        "K_single_prm_opt1": 5,
+        "K_cascade_base": 7,
+        "K_cascade_opt1": 4,
+        "P_single_prm_limit_opt1": 0.7612,
+        "P_cascade_at_K8_opt1": 0.9286,
+        "P_cascade_at_K16_opt1": 0.9759
+      },
+      {
+        "benchmark": "Formal Math / Science (Exact SymPy/Lean/Python verifier)",
+        "pF": 0.742,
+        "pL_base": 0.28,
+        "pL_opt1_self_iter": 0.44,
+        "fp_single_prm": 0.2,
+        "fn_single_prm": 0.1,
+        "fp_cascade_sandbox_prm": 0.005,
+        "fn_cascade_sandbox_prm": 0.12,
+        "fp_crit_base_prm": 0.1217,
+        "fp_crit_opt1_prm": 0.2459,
+        "K_exact_base": 5,
+        "K_exact_opt1": 3,
+        "K_single_prm_opt1": 5,
+        "K_cascade_base": 5,
+        "K_cascade_opt1": 3,
+        "P_single_prm_limit_opt1": 0.7795,
+        "P_cascade_at_K8_opt1": 0.9754,
+        "P_cascade_at_K16_opt1": 0.9925
+      }
+    ]
+  },
+  "theorem_6_obfuscation": {
+    "lambda": 0.1,
+    "gammas": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0,
+      1.1,
+      1.2
+    ],
+    "obf_to_vis_ratio_gamma_0": 0.02041,
+    "obf_to_vis_ratio_gamma_1_2": 3321.526,
+    "obf_to_A_ratio_invariant": 0.006667,
+    "ratio_amplification_e_gamma_over_lam": 162754.791
+  }
+}
