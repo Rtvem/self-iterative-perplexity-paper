@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Symbolic + Monte Carlo Mathematical Proof Verification & Figure Generator.
 
-Validates all 10 Theorems (Theorems 4.1-4.10) for the research paper on
-self-iterative language models, perplexity dynamics, and 32B capability parity
-with Claude Fable 5.2, exports `verified_tables.json`, and renders 5 vector+raster figures.
+Validates all 12 Theorems (Theorems 4.1-4.12) for the research paper on
+self-iterative language models, perplexity dynamics, practical quantization/decoding,
+finite-sample calibration, and 32B capability parity with Claude Fable 5.2,
+exports `verified_tables.json`, and renders 6 vector+raster figures.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ import numpy as np
 import scipy.linalg as la
 from scipy import optimize
 from scipy.special import digamma, gammaln
+from scipy.stats import beta as scipy_beta, binom as scipy_binom
 import sympy as sp
 
 
@@ -896,9 +898,364 @@ def verify_theorem_correlated_crossover() -> Dict[str, Any]:
     }
 
 
+def _softmax(logits: np.ndarray) -> np.ndarray:
+    z = logits - np.max(logits)
+    ez = np.exp(z)
+    return ez / np.sum(ez)
+
+
+def verify_theorem_practical_softmax_quant() -> Dict[str, Any]:
+    """Theorem 4.11: Logit-Manifold Quantization, Top-p/Min-p Truncation, & Entropy-Covariance."""
+    rng = np.random.default_rng(411)
+
+    # 1. Exact Logit-Perturbation Integral & Popoviciu Bound (5,000 draws across V=10, 100, 1000)
+    gl_nodes, gl_weights = np.polynomial.legendre.leggauss(32)
+    s_pts = 0.5 * (gl_nodes + 1.0)
+    w_pts = 0.5 * gl_weights
+
+    max_int_err = 0.0
+    max_ratio_popoviciu = 0.0
+    n_violations = 0
+    for V in (10, 100, 1000):
+        n_trials = 2000 if V < 1000 else 1000
+        for _ in range(n_trials):
+            ell = rng.normal(scale=2.0, size=V)
+            eps_q = float(rng.uniform(0.01, 0.45))
+            delta = rng.uniform(-eps_q, eps_q, size=V)
+            span = float(np.max(delta) - np.min(delta))
+
+            p0 = _softmax(ell)
+            p1 = _softmax(ell + delta)
+            kl_fwd = float(np.sum(np.where(p1 > 0, p1 * np.log(np.maximum(p1, 1e-300) / np.maximum(p0, 1e-300)), 0.0)))
+            kl_rev = float(np.sum(np.where(p0 > 0, p0 * np.log(np.maximum(p0, 1e-300) / np.maximum(p1, 1e-300)), 0.0)))
+
+            # Integral identities via Gauss-Legendre quadrature
+            int_fwd = 0.0
+            int_rev = 0.0
+            for sp_val, wp_val in zip(s_pts, w_pts):
+                ps = _softmax(ell + sp_val * delta)
+                mu_d = float(np.dot(ps, delta))
+                var_d = float(np.dot(ps, (delta - mu_d) ** 2))
+                int_fwd += float(wp_val * sp_val * var_d)
+                int_rev += float(wp_val * (1.0 - sp_val) * var_d)
+
+            max_int_err = max(max_int_err, abs(kl_fwd - int_fwd), abs(kl_rev - int_rev))
+            pop_bound = (span ** 2) / 8.0
+            eps_bound = 0.5 * (eps_q ** 2)
+            worst_kl = max(kl_fwd, kl_rev)
+            if worst_kl > pop_bound + 1e-13 or worst_kl > eps_bound + 1e-13:
+                n_violations += 1
+            if pop_bound > 0:
+                max_ratio_popoviciu = max(max_ratio_popoviciu, worst_kl / pop_bound)
+
+    assert n_violations == 0
+    assert max_int_err < 1e-11
+
+    # Verify exact asymptotic sharpness on symmetric 2-token binary logit vector
+    eps_tiny = 1e-3
+    p0_bin = _softmax(np.array([0.0, 0.0]))
+    p1_bin = _softmax(np.array([eps_tiny, -eps_tiny]))
+    kl_bin = float(np.sum(p1_bin * np.log(p1_bin / p0_bin)))
+    binary_sharpness_ratio = kl_bin / (0.5 * eps_tiny ** 2)
+    assert abs(binary_sharpness_ratio - 1.0) < 1e-5
+
+    # Quantization KL & Pinsker accuracy drift across CoT lengths T
+    T_grid = [32, 64, 128, 256, 512, 1024, 2048, 4096]
+    eps_profiles = {
+        "fp8_005": 0.005,
+        "int4_calib_020": 0.020,
+        "int4_sloppy_060": 0.060,
+    }
+    quant_kl_curves: Dict[str, List[float]] = {}
+    for name, eq in eps_profiles.items():
+        quant_kl_curves[name] = [0.5 * T * (eq ** 2) for T in T_grid]
+
+    # At T=1024 tokens: compare FP8 vs Calibrated INT4 vs Sloppy INT4
+    kl_T1024_fp8 = 0.5 * 1024 * (0.005 ** 2)       # 0.0128 nats
+    kl_T1024_int4_cal = 0.5 * 1024 * (0.020 ** 2)  # 0.2048 nats
+    kl_T1024_int4_slop = 0.5 * 1024 * (0.060 ** 2) # 1.8432 nats
+    pinsker_T1024_fp8 = 0.5 * math.sqrt(1024) * 0.005      # 0.080
+    pinsker_T1024_int4_cal = 0.5 * math.sqrt(1024) * 0.020 # 0.320
+
+    # 2. Top-p / Min-p Truncation Reverse KL & Compounded Support Loss
+    max_trunc_kl_err = 0.0
+    for V in (50, 200):
+        for p_thresh in (0.80, 0.90, 0.95):
+            ell = rng.normal(scale=1.8, size=V)
+            p = _softmax(ell)
+            order = np.argsort(-p)
+            cs = np.cumsum(p[order])
+            keep_n = int(np.searchsorted(cs, p_thresh)) + 1
+            mask = np.zeros(V, dtype=bool)
+            mask[order[:keep_n]] = True
+            kept_mass = float(np.sum(p[mask]))
+            eps_tail = 1.0 - kept_mass
+            p_tilde = np.where(mask, p / kept_mass, 0.0)
+            kl_trunc_num = float(np.sum(np.where(p_tilde > 0, p_tilde * np.log(np.maximum(p_tilde, 1e-300) / np.maximum(p, 1e-300)), 0.0)))
+            kl_trunc_exact = -math.log(1.0 - eps_tail)
+            max_trunc_kl_err = max(max_trunc_kl_err, abs(kl_trunc_num - kl_trunc_exact))
+    assert max_trunc_kl_err < 1e-12
+
+    # Compounded valid-trace loss at T=1000 for valid tail pruning rate eps_A = 0.002 vs Min-p saving pivot
+    eps_A_demo = 0.002
+    T_comp = 1000
+    zeta_compounded = 1.0 - (1.0 - eps_A_demo) ** T_comp  # 0.864935...
+
+    # Compare rigid Top-p=0.90 vs Min-p=0.05 on a diffuse reasoning branch step (max_p=0.14, 150 vocab tokens)
+    # 1 top cluster + 10 viable rare pivot tokens + 139 flat noise tail
+    probs_diffuse = np.array([0.14] * 4 + [0.022] * 12 + [0.00131343] * 134, dtype=float)
+    probs_diffuse /= np.sum(probs_diffuse)
+    # Under Top-p=0.90: 4*0.14 + 12*0.022 = 0.56 + 0.264 = 0.824 < 0.90 => keeps tail, OR if noisy tail sums > 0.90 earlier
+    # Consider stronger noise tail (400 tokens summing to 0.35 while 5 valid pivots at 0.015 sit after top token 0.52):
+    probs_fork = np.array([0.52] + [0.045] * 6 + [0.015] * 5 + [0.0011] * 120, dtype=float)
+    probs_fork /= np.sum(probs_fork)
+    cs_fork = np.cumsum(probs_fork)
+    top_p_cutoff = int(np.searchsorted(cs_fork, 0.90)) + 1
+    # Indices 7..11 have prob ~0.015; Min-p=0.02 keeps everything >= 0.02 * 0.52 = 0.0104 (including all 5 pivots!)
+    min_p_kept = int(np.sum(probs_fork >= 0.02 * probs_fork[0]))
+
+    # 3. Exact Token Entropy-Covariance Identity (1,000 draws) & KL-Anchor Restoring Drift
+    max_ent_err = 0.0
+    for _ in range(1000):
+        V = 40
+        ell = rng.normal(scale=1.5, size=V)
+        d_ell = rng.normal(scale=0.35, size=V)
+        p0 = _softmax(ell)
+        p1 = _softmax(ell + d_ell)
+        H0 = float(-np.sum(p0 * np.log(np.maximum(p0, 1e-300))))
+        H1 = float(-np.sum(p1 * np.log(np.maximum(p1, 1e-300))))
+
+        int_cov = 0.0
+        for sp_val, wp_val in zip(s_pts, w_pts):
+            ps = _softmax(ell + sp_val * d_ell)
+            lp = np.log(np.maximum(ps, 1e-300))
+            cov = float(np.sum(ps * (lp - np.dot(ps, lp)) * (d_ell - np.dot(ps, d_ell))))
+            int_cov += float(wp_val * (-cov))
+        max_ent_err = max(max_ent_err, abs((H1 - H0) - int_cov))
+    assert max_ent_err < 1e-12
+
+    # Demonstrate positive-advantage collapse vs Fixed-Anchor KL restoring force + Clip-Cov
+    ell0 = np.array([1.2, 0.8, 0.2, -0.3, -0.7, -1.0, -1.2, -1.5])
+    p_anchor = _softmax(ell0)
+    # Sharpened policy logit
+    ell_curr = np.array([2.4, 0.6, -0.2, -0.8, -1.1, -1.4, -1.6, -1.9])
+    p_curr = _softmax(ell_curr)
+    eta = 0.25
+    # Pure positive-advantage update delta_rl = +eta * p_curr (concentrates highest-prob tokens)
+    delta_rl = eta * p_curr * 2.0
+    p_after_rl = _softmax(ell_curr + delta_rl)
+    H_curr = float(-np.sum(p_curr * np.log(p_curr)))
+    H_after_rl = float(-np.sum(p_after_rl * np.log(p_after_rl)))
+    # Add Fixed-Anchor KL restoring term -eta * lam * (log P - log P0)
+    lam_rest = 0.45
+    delta_reg = delta_rl - eta * lam_rest * (np.log(p_curr) - np.log(p_anchor))
+    p_after_reg = _softmax(ell_curr + delta_reg)
+    H_after_reg = float(-np.sum(p_after_reg * np.log(p_after_reg)))
+    assert H_after_rl < H_curr  # pure RLVR drops entropy
+    assert H_after_reg > H_after_rl  # Fixed-Anchor KL strictly prevents/cushions collapse
+
+    return {
+        "max_kl_integral_err": max_int_err,
+        "popoviciu_violations": n_violations,
+        "max_ratio_to_popoviciu": round(max_ratio_popoviciu, 4),
+        "binary_sharpness_ratio_eps1e3": round(binary_sharpness_ratio, 6),
+        "T_grid": T_grid,
+        "quant_kl_curves": quant_kl_curves,
+        "kl_T1024_fp8": kl_T1024_fp8,
+        "kl_T1024_int4_calib": kl_T1024_int4_cal,
+        "kl_T1024_int4_sloppy": kl_T1024_int4_slop,
+        "pinsker_T1024_fp8": pinsker_T1024_fp8,
+        "pinsker_T1024_int4_calib": pinsker_T1024_int4_cal,
+        "max_trunc_kl_err": max_trunc_kl_err,
+        "zeta_compounded_T1000_eps0002": round(zeta_compounded, 4),
+        "top_p_kept_fork": top_p_cutoff,
+        "min_p_kept_fork": min_p_kept,
+        "max_entropy_cov_integral_err": max_ent_err,
+        "H_curr": round(H_curr, 4),
+        "H_after_rl": round(H_after_rl, 4),
+        "H_after_anchor_reg": round(H_after_reg, 4),
+    }
+
+
+def _clopper_pearson_upper(k: int, n: int, alpha_one: float) -> float:
+    if k >= n:
+        return 1.0
+    return float(scipy_beta.ppf(1.0 - alpha_one, k + 1, n - k))
+
+
+def _clopper_pearson_lower(k: int, n: int, alpha_one: float) -> float:
+    if k <= 0:
+        return 0.0
+    return float(scipy_beta.ppf(alpha_one, k, n - k + 1))
+
+
+def verify_theorem_finite_sample_calibration() -> Dict[str, Any]:
+    """Theorem 4.12: Unbiased ANOVA/U-Statistic Rho & Finite-Sample Clopper-Pearson GO/NO-GO Gate."""
+    rng = np.random.default_rng(412)
+
+    # 1. Verify exact algebraic equivalence U-statistic <-> Balanced Random-Effects ANOVA ICC(1)
+    max_anova_err = 0.0
+    for M, K in [(12, 4), (25, 8), (50, 16)]:
+        Y = rng.integers(0, 2, size=(M, K)).astype(float)
+        S = np.sum(Y, axis=1)
+        y_bar = S / K
+        p_hat = float(np.mean(y_bar))
+
+        q_within = float(np.mean(S * (S - 1.0) / (K * (K - 1.0))))
+        sum_y = float(np.sum(y_bar))
+        q_between = float((sum_y ** 2 - np.sum(y_bar ** 2)) / (M * (M - 1.0)))
+        sig_u = q_within - q_between
+        vtot_u = p_hat - q_between
+        rho_u = sig_u / vtot_u
+
+        msb = float(K / (M - 1.0) * np.sum((y_bar - p_hat) ** 2))
+        msw = float(np.sum((Y - y_bar[:, None]) ** 2) / (M * (K - 1.0)))
+        sig_anova = (msb - msw) / K
+        vtot_anova = (msb + (K - 1.0) * msw) / K
+        rho_anova = (msb - msw) / (msb + (K - 1.0) * msw)
+        max_anova_err = max(max_anova_err, abs(sig_u - sig_anova), abs(vtot_u - vtot_anova), abs(rho_u - rho_anova))
+    assert max_anova_err < 1e-13
+
+    # 2. Monte Carlo Unbiasedness (N_mc = 40,000 per K across K = [2, 4, 8, 16, 32], M = 50)
+    # True Beta-Bernoulli parameters matching FrontierSWE Base 32B: p=0.22, rho=0.12
+    p_true, rho_true = 0.22, 0.12
+    a_true, b_true = _beta_bernoulli_params(p_true, rho_true)
+    sigma_p2_true = p_true * (1.0 - p_true) * rho_true
+    vtot_true = p_true * (1.0 - p_true)
+
+    M = 50
+    N_mc = 40_000
+    K_list = [2, 4, 8, 16, 32]
+    unbiased_rho_means: List[float] = []
+    unbiased_rho_unclipped_means: List[float] = []
+    naive_rho_means: List[float] = []
+    max_sig_p2_bias = 0.0
+    max_vtot_bias = 0.0
+
+    for K in K_list:
+        thetas = rng.beta(a_true, b_true, size=(N_mc, M))
+        S = rng.binomial(K, thetas).astype(float)
+        y_bar = S / K
+        p_hat = np.mean(y_bar, axis=1)
+        q_within = np.mean(S * (S - 1.0) / (K * (K - 1.0)), axis=1)
+        sum_y = np.sum(y_bar, axis=1)
+        q_between = (sum_y ** 2 - np.sum(y_bar ** 2, axis=1)) / (M * (M - 1.0))
+
+        sig_u = q_within - q_between
+        vtot_u = np.maximum(p_hat - q_between, 1e-12)
+        rho_raw = sig_u / vtot_u
+        rho_clip = np.clip(rho_raw, 0.0, 1.0)
+
+        # Naive prompt variance estimator Var_sample(y_bar) / v_tot
+        var_naive = np.var(y_bar, axis=1, ddof=1)
+        rho_naive = np.clip(var_naive / vtot_u, 0.0, 1.0)
+
+        sig_bias = float(abs(np.mean(sig_u) - sigma_p2_true))
+        vtot_bias = float(abs(np.mean(p_hat - q_between) - vtot_true))
+        max_sig_p2_bias = max(max_sig_p2_bias, sig_bias)
+        max_vtot_bias = max(max_vtot_bias, vtot_bias)
+
+        unbiased_rho_means.append(round(float(np.mean(rho_clip)), 4))
+        unbiased_rho_unclipped_means.append(round(float(np.mean(rho_raw)), 4))
+        naive_rho_means.append(round(float(np.mean(rho_naive)), 4))
+
+    assert max_sig_p2_bias < 0.0005
+    assert max_vtot_bias < 0.0005
+
+    # 3. Finite-Sample Clopper-Pearson Joint Soundness Barrier GO/NO-GO Gate (alpha = 0.05)
+    alpha = 0.05
+    alpha_one = alpha / 3.0
+    p_F = 0.699  # FrontierSWE v2
+    pL_true = 0.22
+    fn_true = 0.15
+    fp_crit_true = critical_fp_threshold(pL_true, p_F, fn_true)  # 0.103152...
+
+    # Boundary Type-I test: eta_FP = fp_crit_true -> probability of false GO must be <= alpha
+    N_p, N_0, N_1 = 200, 100, 100
+    n_cal_mc = 20_000
+    k_p = rng.binomial(N_p, pL_true, size=n_cal_mc)
+    k_fp = rng.binomial(N_0, fp_crit_true, size=n_cal_mc)
+    k_fn = rng.binomial(N_1, fn_true, size=n_cal_mc)
+
+    # Precompute lookup tables for fast exact Clopper-Pearson bounds over 0..N
+    p_lcb_tbl = np.array([_clopper_pearson_lower(int(k), N_p, alpha_one) for k in range(N_p + 1)])
+    fp_ucb_tbl = np.array([_clopper_pearson_upper(int(k), N_0, alpha_one) for k in range(N_0 + 1)])
+    fn_ucb_tbl = np.array([_clopper_pearson_upper(int(k), N_1, alpha_one) for k in range(N_1 + 1)])
+
+    p_lcb_draws = p_lcb_tbl[k_p]
+    fp_ucb_draws = fp_ucb_tbl[k_fp]
+    fn_ucb_draws = fn_ucb_tbl[k_fn]
+    crit_lcb_draws = (1.0 - fn_ucb_draws) * (p_lcb_draws / np.maximum(1.0 - p_lcb_draws, 1e-12)) * ((1.0 - p_F) / p_F)
+    false_go_rate = float(np.mean(fp_ucb_draws < crit_lcb_draws))
+    assert false_go_rate <= alpha
+
+    # Exact zero-FP audit sample floor and Hoeffding closed-form sample size
+    # For baseline point (p_L=0.22, eta_FN=0.15 => fp_crit=0.103152), zero-FP Clopper-Pearson passes as soon as (alpha/3)^(1/N0) <= 1 - fp_crit_lcb
+    # Using exact point crit vs certified crit with margin:
+    n0_zero_point = math.ceil(math.log(3.0 / alpha) / (-math.log(1.0 - fp_crit_true)))
+    fp_cascade = 0.01
+    delta_fp = fp_crit_true - fp_cascade
+    n0_hoeffding_casc = math.ceil(math.log(3.0 / alpha) / (2.0 * delta_fp ** 2))
+
+    # Power-80% required N_0 across eta_FP_true in [0.00, 0.005, 0.01, 0.02, 0.03, 0.04, 0.05]
+    # Assume realistic N_p=300, N_1=200 at empirical p_L=0.22, eta_FN=0.15
+    pL_lcb_typ = _clopper_pearson_lower(int(round(0.22 * 300)), 300, alpha_one)
+    fn_ucb_typ = _clopper_pearson_upper(int(round(0.15 * 200)), 200, alpha_one)
+    crit_typ = critical_fp_threshold(pL_lcb_typ, p_F, fn_ucb_typ)
+
+    fp_true_grid = [0.0, 0.005, 0.01, 0.015, 0.02, 0.03, 0.04, 0.05]
+    n0_req_80pct: List[int] = []
+    n0_hoeff_grid: List[int] = []
+    n0_zero_crit_typ = math.ceil(math.log(3.0 / alpha) / (-math.log(1.0 - crit_typ)))
+
+    for fp_t in fp_true_grid:
+        n0_found = 2000
+        for N0_cand in range(10, 2001, 2):
+            # Exact binomial power using scipy_binom.cdf up to max k passing fp_ucb < crit_typ
+            # Find largest k with Beta.ppf(1 - alpha_one, k+1, N0-k) < crit_typ
+            # Monotone in k: check threshold
+            k_max = -1
+            for k in range(0, N0_cand + 1):
+                if _clopper_pearson_upper(k, N0_cand, alpha_one) < crit_typ:
+                    k_max = k
+                else:
+                    break
+            if k_max >= 0:
+                power = float(scipy_binom.cdf(k_max, N0_cand, fp_t))
+                if power >= 0.80:
+                    n0_found = N0_cand
+                    break
+        n0_req_80pct.append(n0_found)
+        d_f = max(crit_typ - fp_t, 1e-4)
+        n0_hoeff_grid.append(math.ceil(math.log(3.0 / alpha) / (2.0 * d_f ** 2)))
+
+    return {
+        "max_anova_u_stat_err": max_anova_err,
+        "max_mc_sig_p2_bias": round(max_sig_p2_bias, 6),
+        "max_mc_vtot_bias": round(max_vtot_bias, 6),
+        "M_calib": M,
+        "N_mc_rho": N_mc,
+        "rho_true": rho_true,
+        "K_list": K_list,
+        "unbiased_rho_means": unbiased_rho_means,
+        "unbiased_rho_raw_means": unbiased_rho_unclipped_means,
+        "naive_rho_means": naive_rho_means,
+        "boundary_false_go_rate": round(false_go_rate, 5),
+        "alpha": alpha,
+        "n0_zero_fp_point": n0_zero_point,
+        "n0_zero_fp_typ": n0_zero_crit_typ,
+        "crit_lcb_typ_Np300_N1200": round(crit_typ, 4),
+        "n0_hoeffding_fp001_point": n0_hoeffding_casc,
+        "fp_true_grid": fp_true_grid,
+        "n0_req_80pct_power": n0_req_80pct,
+        "n0_hoeffding_grid": n0_hoeff_grid,
+    }
+
+
 def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any],
                      t3: Dict[str, Any], t4: Dict[str, Any], t5: Dict[str, Any], t6: Dict[str, Any],
-                     t_kl: Dict[str, Any], t_wf: Dict[str, Any], t_corr: Dict[str, Any]) -> None:
+                     t_kl: Dict[str, Any], t_wf: Dict[str, Any], t_corr: Dict[str, Any],
+                     t_prac: Dict[str, Any], t_cal: Dict[str, Any]) -> None:
     setup_pub_style()
 
     # FIGURE 1: Collapse & Perplexity Paradox
@@ -1164,6 +1521,70 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     fig.savefig(FIG_DIR / "fig5_kl_duality_extinction_and_crossover.png")
     plt.close(fig)
 
+    # FIGURE 6: Practical Deployment Theory (Quantization KL, Unbiased ANOVA Rho, Sample Complexity)
+    fig, axes = plt.subplots(1, 3, figsize=(13.2, 3.8), constrained_layout=True)
+
+    # Panel A: Theorem 4.11(a) Quantization Trajectory KL Bound across CoT Length T
+    ax = axes[0]
+    tg = t_prac["T_grid"]
+    q_curves = t_prac["quant_kl_curves"]
+    ax.plot(tg, q_curves["fp8_005"], "o-", color="#009E73", markersize=3.5,
+            label=r"FP8 ($\epsilon_q = 0.005$)")
+    ax.plot(tg, q_curves["int4_calib_020"], "s-", color="#0072B2", markersize=3.5,
+            label=r"Calibrated INT4 ($\epsilon_q = 0.020$)")
+    ax.plot(tg, q_curves["int4_sloppy_060"], "^--", color="#D55E00", markersize=3.8,
+            label=r"Sloppy INT4 ($\epsilon_q = 0.060$)")
+    ax.axhline(0.060, color="#000000", linestyle=":", linewidth=1.2, label="Darwin Gate 2 ($0.060$ nats)")
+    ax.axhline(0.5215, color="#CC79A7", linestyle="-.", linewidth=1.2, label=r"Fable Parity Budget ($0.5215$)")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_title(r"(a) Quantization Trajectory KL (Thm 4.11)")
+    ax.set_xlabel(r"Autoregressive CoT Length $T$ (tokens)")
+    ax.set_ylabel(r"KL Upper Bound $T\epsilon_q^2 / 2$ (nats)")
+    ax.set_ylim(2e-4, 20.0)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=6.7, loc="upper left")
+
+    # Panel B: Theorem 4.12(a) Unbiased U-Statistic/ANOVA vs Naive Prompt Variance
+    ax = axes[1]
+    ks_cal = t_cal["K_list"]
+    ax.axhline(t_cal["rho_true"], color="#000000", linestyle="--", linewidth=1.3,
+               label=r"True Correlation $\rho = 0.120$")
+    ax.plot(ks_cal, t_cal["naive_rho_means"], "s--", color="#D55E00", markersize=4.5,
+            label=r"Naive $\widehat{\mathrm{Var}}(\bar{Y}_i)$ (Biased $+\frac{1-\rho}{K}$)")
+    ax.plot(ks_cal, t_cal["unbiased_rho_means"], "o-", color="#0072B2", markersize=4.5,
+            label=r"Unbiased U-Stat / ANOVA ($M=50$)")
+    ax.set_xscale("log", base=2)
+    ax.set_xticks(ks_cal)
+    ax.set_xticklabels([str(k) for k in ks_cal])
+    ax.set_title(r"(b) Finite-Rollout $\hat{\rho}$ Calibration (Thm 4.12)")
+    ax.set_xlabel(r"Rollouts per Calibration Prompt $K$")
+    ax.set_ylabel(r"Estimated Correlation $\mathbb{E}[\hat{\rho}]$")
+    ax.set_ylim(0.05, 0.65)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=7.0, loc="upper right")
+
+    # Panel C: Theorem 4.12(b) Required Invalid Traces N_0 for 95% Soundness Barrier GO Gate
+    ax = axes[2]
+    fp_g = [100.0 * x for x in t_cal["fp_true_grid"]]
+    ax.plot(fp_g, t_cal["n0_req_80pct_power"], "o-", color="#009E73", markersize=4.0,
+            label="Exact Clopper-Pearson (80% Power)")
+    ax.plot(fp_g, t_cal["n0_hoeffding_grid"], "^--", color="#E69F00", markersize=3.8,
+            label="Distribution-Free Hoeffding Bound")
+    ax.axhline(t_cal["n0_zero_fp_typ"], color="#0072B2", linestyle=":", linewidth=1.2,
+               label=f"Zero-FP Floor ($N_0={t_cal['n0_zero_fp_typ']}$)")
+    ax.axvline(100.0 * t_cal["crit_lcb_typ_Np300_N1200"], color="#D55E00", linestyle="-.", linewidth=1.2,
+               label=f"Certified Barrier ({100.0 * t_cal['crit_lcb_typ_Np300_N1200']:.2f}%)")
+    ax.set_yscale("log")
+    ax.set_title(r"(c) Soundness GO/NO-GO Audit Size ($95$% Conf.)")
+    ax.set_xlabel(r"True Cascade False-Positive Rate $\eta_{\mathrm{FP}}$ (%)")
+    ax.set_ylabel(r"Required Invalid Audit Traces $N_0$ (log)")
+    ax.set_xlim(-0.2, 7.4)
+    ax.set_ylim(20, 4000)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=6.7, loc="upper left")
+
+    fig.savefig(FIG_DIR / "fig6_practical_calibration_and_quantization.pdf")
+    fig.savefig(FIG_DIR / "fig6_practical_calibration_and_quantization.png")
+    plt.close(fig)
+
 
 def main() -> int:
     t1a = verify_theorem_1a_gaussian()
@@ -1195,8 +1616,14 @@ def main() -> int:
 
     print(f"[VERIFIED Thm 4.10] ratio_amplification={t6['ratio_amplification_e_gamma_over_lam']}, obf_to_A_invariant={t6['obf_to_A_ratio_invariant']}")
 
-    generate_figures(t1a, t1b, t2, t3, t4, t5, t6, t_kl, t_wf, t_corr)
-    print(f"[FIGURES OK] rendered 5 PDF+PNG pairs in {FIG_DIR}")
+    t_prac = verify_theorem_practical_softmax_quant()
+    print(f"[VERIFIED Thm 4.11] int_err={t_prac['max_kl_integral_err']:.2e}, pop_viol={t_prac['popoviciu_violations']}, kl_int4_1024={t_prac['kl_T1024_int4_calib']}, zeta_1000={t_prac['zeta_compounded_T1000_eps0002']}")
+
+    t_cal = verify_theorem_finite_sample_calibration()
+    print(f"[VERIFIED Thm 4.12] anova_err={t_cal['max_anova_u_stat_err']:.2e}, sig_bias={t_cal['max_mc_sig_p2_bias']:.6f}, false_go={t_cal['boundary_false_go_rate']:.5f}, n0_zero={t_cal['n0_zero_fp_point']}")
+
+    generate_figures(t1a, t1b, t2, t3, t4, t5, t6, t_kl, t_wf, t_corr, t_prac, t_cal)
+    print(f"[FIGURES OK] rendered 6 PDF+PNG pairs in {FIG_DIR}")
 
     summary = {
         "theorem_4_1_gaussian": {k: v for k, v in t1a.items()},
@@ -1209,6 +1636,8 @@ def main() -> int:
         "theorem_4_8_fable52": t5,
         "theorem_4_9_correlated_crossover": {k: v for k, v in t_corr.items() if "curve" not in k and k != "Ks"},
         "theorem_4_10_obfuscation": t6,
+        "theorem_4_11_practical_softmax": {k: v for k, v in t_prac.items() if k != "quant_kl_curves"},
+        "theorem_4_12_finite_sample_calibration": t_cal,
     }
     (OUT_DIR / "verified_tables.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print("ALL_THEOREMS_VERIFIED_OK")

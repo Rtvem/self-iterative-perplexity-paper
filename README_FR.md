@@ -6,20 +6,20 @@ Ce projet contient un article complet prêt pour soumission académique (format 
 
 | Fichier | Rôle |
 |---|---|
-| [`main.pdf`](main.pdf) | **PDF compilé prêt à publier** (compilé via Tectonic 0.17.0 / XeTeX avec bibliographie complète de 34 références et 5 figures vectorielles) |
-| [`main.tex`](main.tex) | Manuscrit LaTeX complet prêt à publier (Theorems 4.1--4.10 + preuves complètes, algorithme **CLRA-32B**, tableaux empiriques et annexes) |
-| [`toolkit/`](toolkit/) | Boîte à outils plug-and-play exécutable sans GPU : [`tsvm_lora_merge.py`](toolkit/tsvm_lora_merge.py), [`fixed_anchor_kl.py`](toolkit/fixed_anchor_kl.py), [`cascaded_verifier.py`](toolkit/cascaded_verifier.py), [`quickstart_demo.py`](toolkit/quickstart_demo.py) |
-| [`tests/test_toolkit.py`](tests/test_toolkit.py) | Suite de tests unitaires couvrant le TSV-M `.safetensors`, le garde-fou KL fixe et le moteur de cascade AST/PRM |
-| [`references.bib`](references.bib) | Bibliographie BibTeX de **34 références réelles vérifiées** (Model Collapse, Csiszár, Donsker–Varadhan, Kimura, Anthropic, OpenAI, Test-Time Compute, RLVR, TSV-M, Fable 5.2) |
-| [`PAPER_FULL.md`](PAPER_FULL.md) | Édition intégrale lisible directement en Markdown + KaTeX avec les 4 figures embarquées |
-| [`verify_theorems.py`](verify_theorems.py) | Script SymPy + NumPy + SciPy vérifiant symboliquement et numériquement (Monte Carlo) chaque théorème et générant les 4 figures PDF/PNG |
-| [`check_latex.py`](check_latex.py) | Validateur structurel LaTeX/BibTeX (accolades, environnements, `30/30` citations, `42` labels / `105` refs, `4` figures, hygiène typographique) |
+| [`main.pdf`](main.pdf) | **PDF compilé prêt à publier** (compilé via Tectonic 0.17.0 / XeTeX avec bibliographie complète de 40 références et 6 figures vectorielles) |
+| [`main.tex`](main.tex) | Manuscrit LaTeX complet prêt à publier (Théorèmes 4.1--4.12 + preuves complètes, stack open-weight 2025--2026 **CLRA-32B**, tableaux empiriques et annexes) |
+| [`toolkit/`](toolkit/) | Boîte à outils plug-and-play exécutable sans GPU : [`tsvm_lora_merge.py`](toolkit/tsvm_lora_merge.py), [`fixed_anchor_kl.py`](toolkit/fixed_anchor_kl.py), [`cascaded_verifier.py`](toolkit/cascaded_verifier.py), [`clra_calibrator.py`](toolkit/clra_calibrator.py), [`quickstart_demo.py`](toolkit/quickstart_demo.py) |
+| [`tests/test_toolkit.py`](tests/test_toolkit.py) | Suite de 13 tests unitaires couvrant TSV-M `.safetensors`, garde-fou KL fixe, cascade AST/PRM, ANOVA $\hat{\rho}$ et calibrateur JSONL |
+| [`references.bib`](references.bib) | Bibliographie BibTeX de **40 références réelles vérifiées** (Model Collapse, Csiszár, Donsker–Varadhan, Kimura, Anthropic, OpenAI, DAPO, Clip-Cov, Min-p, Qwen/Gen/ThinkPRM, TSV-M, Fable 5.2) |
+| [`PAPER_FULL.md`](PAPER_FULL.md) | Édition intégrale lisible directement en Markdown + KaTeX avec les 6 figures embarquées |
+| [`verify_theorems.py`](verify_theorems.py) | Script SymPy + NumPy + SciPy vérifiant symboliquement et numériquement (Monte Carlo) les 12 théorèmes et générant les 6 figures PDF/PNG |
+| [`check_latex.py`](check_latex.py) | Validateur structurel LaTeX/BibTeX (accolades, environnements, `40/40` citations, `62` labels / `197` refs, `6` figures, hygiène typographique) |
 | [`verified_tables.json`](verified_tables.json) | Export JSON exact de toutes les bornes numériques et courbes calculées |
-| [`figures/`](figures/) | 4 figures vectorielles `.pdf` + raster 300 DPI `.png` |
+| [`figures/`](figures/) | 6 figures vectorielles `.pdf` + raster 300 DPI `.png` |
 
 ---
 
-## 2. Synthèse mathématique des 10 théorèmes démontrés
+## 2. Synthèse mathématique des 12 théorèmes démontrés
 
 1. **Théorème 4.1 (Collapse Gaussien exact)** : Sans ancre réelle, le ré-échantillonnage récursif de taille $n > d+2$ fait diverger géométriquement $\mathbb{E}[D_{\mathrm{KL}}(P^* \| \hat{P}_t)]$ selon $\big(\frac{n-1}{n-d-2}\big)^t$ (vérifié à $0.51\,\%$ d'erreur relative sur $10^4$ tirages Monte Carlo ; $\times 18.32$ de perplexité à $t=6$ pour $d=3, n=25$).
 2. **Théorème 4.2 (Extinction discrète vs Accumulation réelle)** : Le remplacement pur détruit exponentiellement la diversité de Gini–Simpson $(1 - 1/n)^t D_2^*$ avec $100\,\%$ de perte de support sur nos $5\,000$ trajectoires Zipf à $t=40$ ($D_2 : 0.7529 \to 0.3356$). À l'inverse, l'accumulation préservant un socle réel $n_0$ garantit $\mathbb{E}[D_2(\bar{p}_t)] \ge (1-1/n_0)^2 D_2^*$ uniformément pour tout $t$ ($0.7288 \ge 0.7231$).
@@ -34,8 +34,10 @@ Ce projet contient un article complet prêt pour soumission académique (format 
 8. **Théorème 4.8 (Parité 32B vs Claude Fable 5.2, Barrière de Soundness & Séparation d'Horizon)** : Formule exacte $P_{\mathrm{solve}}(K)$, seuil critique $\eta_{\mathrm{FP}}^{\mathrm{crit}} = 10.32\,\%$ sur FrontierSWE v2, franchissement par cascade déterministe+PRM en $K=4\text{--}7$, et réduction de $\mathbf{63.1\times}$ à l'horizon $H=20$.
 9. **Théorème 4.9 (Lois de puissance corrélées, Crossover unique Pass@1/Pass@$K$ & Cascades de Fréchet–Hoeffding)** : Un modèle Beta–Bernoulli à corrélation $\rho$ dérive la loi de puissance $K^{-a}$ ($a=p(1-\rho)/\rho$), prouve l'existence d'un croisement **strictement unique** ($K_{\mathrm{cross}}=10$) où le RLVR trop agressif passe sous le modèle de base à grand $K$, montre que les paires de PRM homogènes cassent dès $\rho_{\mathrm{FP}} > 0.5612$, et garantit l'immunité inconditionnelle des cascades déterministe+PRM ($3.00\,\% < 10.08\,\%$).
 10. **Théorème 4.10 (Sélection de l'obfuscation du `<think>`)** : Pénaliser directement un moniteur CoT ($-\gamma M$) en RL amplifie les hacks obfusqués face aux hacks visibles d'un facteur exact $\exp(\gamma/\lambda)$ ($\times 162\,754.8$ pour $\gamma=1.2, \lambda=0.1$) tout en laissant le ratio $P^*_\gamma(\mathcal{H}_{\mathrm{obf}})/P^*_\gamma(\mathcal{A})$ strictement inchangé.
+11. **Théorème 4.11 (Transformeurs Softmax réels : Quantization, Troncature Top-$p$/Min-$p$ & Entropie--Covariance)** : Borne exacte de Popoviciu sur le KL de quantification ($T\epsilon_q^2/2$, soit $0.2048$ nats en INT4 calibré à $T=1024$ tokens vs $1.8432$ nats en INT4 mal calibré) + dérive Pinsker $\le \frac{\sqrt{T}}{2}\epsilon_q$, perte composée de support sous Top-$p$ ($86.49\,\%$ de traces valides perdues à $T=1000$ pour $\varepsilon_{\mathcal{A}}=0.002$) justifiant le décodage `Min-p`, et identité intégrale exacte $H(P_{\ell+\Delta\ell}) - H(P_\ell) = -\int_0^1 \mathrm{Cov}(\log P, \Delta\ell)\,ds$ reliant directement `DAPO`/`Clip-Cov` et l'ancre KL fixe au maintien de la diversité $\rho$.
+12. **Théorème 4.12 (Calibration en échantillon fini : Estimateur U-Stat/ANOVA & Porte GO/NO-GO Clopper–Pearson)** : Estimateur exact sans biais $\hat{\rho}_{\mathrm{U}} \equiv \frac{\mathrm{MSB}-\mathrm{MSW}}{\mathrm{MSB}+(K-1)\mathrm{MSW}}$ éliminant le biais $+\frac{1-\rho}{K}$ à petit $K$ ($0.5594 \to 0.1189$ à $K=2$), couplé à un test conjoint de Clopper–Pearson à $95\,\%$ sur la barrière de Soundness exigeant seulement $N_0^{\mathrm{zero}}=38$--$57$ échecs audités ($108$ traces pour $80\,\%$ de puissance à $\eta_{\mathrm{FP}}=1\,\%$), implémenté dans [`toolkit/clra_calibrator.py`](toolkit/clra_calibrator.py).
 
-*(Scope honnête : toutes les ablations d'entraînement proviennent de `Qwen3.5-9B`, tandis que les courbes `CLRA-32B` sont des prédictions analytiques exactes calibrées sur les specs de Fable 5.2 et prêtes à être testées localement avec [`toolkit/`](toolkit/).)*
+*(Scope honnête : toutes les ablations d'entraînement proviennent de `Qwen3.5-9B`, tandis que les courbes `CLRA-32B` sont des prédictions analytiques exactes calibrées sur les specs de Fable 5.2 et les modèles open-weight 2025--2026 `Qwen3-32B` / `DeepSeek-R1-Distill-Qwen-32B` / `Qwen2.5-Math-PRM-7B` / `GenPRM-7B` / `ThinkPRM`, prêtes à être auditées localement avec [`toolkit/clra_calibrator.py`](toolkit/clra_calibrator.py).)*
 
 ---
 

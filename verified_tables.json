@@ -300,5 +300,106 @@
     "obf_to_vis_ratio_gamma_1_2": 3321.526,
     "obf_to_A_ratio_invariant": 0.006667,
     "ratio_amplification_e_gamma_over_lam": 162754.791
+  },
+  "theorem_4_11_practical_softmax": {
+    "max_kl_integral_err": 8.760353553682876e-16,
+    "popoviciu_violations": 0,
+    "max_ratio_to_popoviciu": 0.9524,
+    "binary_sharpness_ratio_eps1e3": 0.999999,
+    "T_grid": [
+      32,
+      64,
+      128,
+      256,
+      512,
+      1024,
+      2048,
+      4096
+    ],
+    "kl_T1024_fp8": 0.0128,
+    "kl_T1024_int4_calib": 0.2048,
+    "kl_T1024_int4_sloppy": 1.8432,
+    "pinsker_T1024_fp8": 0.08,
+    "pinsker_T1024_int4_calib": 0.32,
+    "max_trunc_kl_err": 5.551115123125783e-17,
+    "zeta_compounded_T1000_eps0002": 0.8649,
+    "top_p_kept_fork": 42,
+    "min_p_kept_fork": 12,
+    "max_entropy_cov_integral_err": 1.0685896612017132e-15,
+    "H_curr": 1.0022,
+    "H_after_rl": 0.8352,
+    "H_after_anchor_reg": 0.9203
+  },
+  "theorem_4_12_finite_sample_calibration": {
+    "max_anova_u_stat_err": 2.636779683484747e-16,
+    "max_mc_sig_p2_bias": 0.000165,
+    "max_mc_vtot_bias": 0.000181,
+    "M_calib": 50,
+    "N_mc_rho": 40000,
+    "rho_true": 0.12,
+    "K_list": [
+      2,
+      4,
+      8,
+      16,
+      32
+    ],
+    "unbiased_rho_means": [
+      0.1374,
+      0.1203,
+      0.1191,
+      0.1193,
+      0.1194
+    ],
+    "unbiased_rho_raw_means": [
+      0.1189,
+      0.1191,
+      0.1191,
+      0.1193,
+      0.1194
+    ],
+    "naive_rho_means": [
+      0.5594,
+      0.3393,
+      0.2292,
+      0.1744,
+      0.1469
+    ],
+    "boundary_false_go_rate": 0.00065,
+    "alpha": 0.05,
+    "n0_zero_fp_point": 38,
+    "n0_zero_fp_typ": 57,
+    "crit_lcb_typ_Np300_N1200": 0.0699,
+    "n0_hoeffding_fp001_point": 236,
+    "fp_true_grid": [
+      0.0,
+      0.005,
+      0.01,
+      0.015,
+      0.02,
+      0.03,
+      0.04,
+      0.05
+    ],
+    "n0_req_80pct_power": [
+      58,
+      84,
+      108,
+      132,
+      152,
+      270,
+      538,
+      1296
+    ],
+    "n0_hoeffding_grid": [
+      419,
+      486,
+      571,
+      679,
+      822,
+      1285,
+      2287,
+      5160
+    ]
   }
 }

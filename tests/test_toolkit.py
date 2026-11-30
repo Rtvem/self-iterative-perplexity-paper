@@ -37,6 +37,15 @@ from toolkit.cascaded_verifier import (
     frechet_hoeffding_safe,
     soundness_barrier_report,
 )
+from toolkit.clra_calibrator import (
+    audit_quantization_and_truncation,
+    calibrate_jsonl,
+    certify_soundness_barrier,
+    clopper_pearson_ci,
+    estimate_unbiased_rho,
+    main as calibrator_main,
+    predict_pass_k_crossover,
+)
 
 
 class TestTSVMLoRAMerge(unittest.TestCase):
@@ -197,6 +206,122 @@ class TestCascadedVerifier(unittest.TestCase):
         )
         self.assertTrue(res["solved_horizon"])
         self.assertEqual(res["completed_steps"], 2)
+
+
+class TestPracticalCalibrator(unittest.TestCase):
+    def test_unbiased_rho_eliminates_small_k_bias(self) -> None:
+        rng = np.random.default_rng(77)
+        # True Beta-Bernoulli: p=0.22, rho=0.12 => sigma_p2 = 0.020592
+        p_t, rho_t = 0.22, 0.12
+        a = p_t * (1.0 - rho_t) / rho_t
+        b = (1.0 - p_t) * (1.0 - rho_t) / rho_t
+        # Average across 500 independent K=4 trials of M=60 prompts
+        rhos_u = []
+        rhos_naive = []
+        for idx in range(500):
+            thetas = rng.beta(a, b, size=(60, 1))
+            Y = rng.binomial(1, thetas, size=(60, 4))
+            res = estimate_unbiased_rho(Y, n_bootstrap=0, seed=idx)
+            rhos_u.append(res["rho_unbiased"])
+            rhos_naive.append(res["rho_naive_biased"])
+            # Exact algebraic equality between U-statistic and balanced ANOVA ICC(1)
+            self.assertAlmostEqual(res["rho_unbiased"], res["rho_anova_check"], places=5)
+        self.assertAlmostEqual(float(np.mean(rhos_u)), rho_t, delta=0.02)
+        # Naive sample variance inflates by ~ (1-rho)/K = 0.22 -> ~0.34
+        self.assertGreater(float(np.mean(rhos_naive)), 0.30)
+
+    def test_clopper_pearson_go_nogo_gate(self) -> None:
+        # Pure-Python fallback matches SciPy Clopper-Pearson accurately
+        lo_sc, hi_sc = clopper_pearson_ci(2, 60, alpha_one_sided=0.05 / 3.0)
+        self.assertGreater(hi_sc, 2.0 / 60.0)
+        self.assertLess(lo_sc, 2.0 / 60.0)
+
+        # Noisy PRM gets NO_GO
+        noisy = certify_soundness_barrier(44, 200, 30, 156, 6, 44, p_F=0.699)
+        self.assertEqual(noisy["decision"], "NO_GO")
+
+        # Underpowered zero-FP cascade (N0=10 < zero-FP min ~38) gets NO_GO
+        underpowered = certify_soundness_barrier(44, 200, 0, 10, 6, 44, p_F=0.699)
+        self.assertEqual(underpowered["decision"], "NO_GO")
+
+        # Properly audited zero-FP cascade (N0=80 >= 38, p_L >= 0.22 well estimated on Np=400) gets GO
+        good = certify_soundness_barrier(96, 400, 0, 80, 10, 120, p_F=0.699)
+        self.assertEqual(good["decision"], "GO")
+        self.assertIsNotNone(good["certified_bounds"]["K_star_certified"])
+
+    def test_quantization_and_top_p_bounds(self) -> None:
+        # Check Theorem 4.11a-b exact numbers matching verify_theorems.py
+        q = audit_quantization_and_truncation(eps_q=0.020, cot_tokens=1024, top_p_tail_eps=0.05, valid_tail_eps=0.002)
+        self.assertAlmostEqual(q["trajectory_kl_ub_nats"], 0.2048, places=4)
+        self.assertAlmostEqual(q["pinsker_pass1_drift_ub"], 0.32, places=4)
+        self.assertAlmostEqual(q["compounded_valid_support_loss_zeta_eff"], 1.0 - (1.0 - 0.002) ** 1024, places=4)
+        q_1000 = audit_quantization_and_truncation(eps_q=0.020, cot_tokens=1000, top_p_tail_eps=0.05, valid_tail_eps=0.002)
+        self.assertAlmostEqual(q_1000["compounded_valid_support_loss_zeta_eff"], 0.8649, places=4)
+        self.assertTrue(q["exceeds_darwin_kl_gate_006"])
+        self.assertTrue(q["recommend_min_p_decoding"])
+
+        # Popoviciu numerical spot check: KL(P_{l+delta} || P_l) <= eps_q^2 / 2
+        rng = np.random.default_rng(19)
+        ell = rng.normal(scale=1.5, size=100)
+        delta = rng.uniform(-0.1, 0.1, size=100)
+        p0 = np.exp(ell - np.max(ell))
+        p0 /= np.sum(p0)
+        p1 = np.exp((ell + delta) - np.max(ell + delta))
+        p1 /= np.sum(p1)
+        kl = float(np.sum(p1 * np.log(p1 / p0)))
+        self.assertLessEqual(kl, 0.5 * (0.1 ** 2) + 1e-12)
+
+    def test_crossover_diagnosis(self) -> None:
+        base = {"p_hat": 0.22, "rho_unbiased": 0.12, "a_power_law": 1.6133, "b_beta": 5.72}
+        sharp = {"p_hat": 0.38, "rho_unbiased": 0.38, "a_power_law": 0.62, "b_beta": 1.0116}
+        diag_sharp = predict_pass_k_crossover(base, sharp)
+        self.assertEqual(diag_sharp["regime"], "SHARPENED_INVERSION_RISK")
+        self.assertEqual(diag_sharp["K_cross"], 10)
+        self.assertIn("DAPO", diag_sharp["recommendation"])
+
+        anch = {"p_hat": 0.36, "rho_unbiased": 0.14, "a_power_law": 2.2114, "b_beta": 3.9314}
+        diag_anch = predict_pass_k_crossover(base, anch)
+        self.assertEqual(diag_anch["regime"], "UNIFORM_DOMINANCE")
+        self.assertIsNone(diag_anch["K_cross"])
+
+    def test_jsonl_cli_calibration_roundtrip(self) -> None:
+        rng = np.random.default_rng(123)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base_path = root / "base.jsonl"
+            rlvr_path = root / "rlvr.jsonl"
+
+            def _write_log(p_out: Path, p_true: float, rho_true: float, fp_rate: float) -> None:
+                a = p_true * (1.0 - rho_true) / rho_true
+                b = (1.0 - p_true) * (1.0 - rho_true) / rho_true
+                lines = []
+                for m in range(60):
+                    th = float(rng.beta(a, b))
+                    for k in range(8):
+                        truth = int(rng.random() < th)
+                        v_hat = 1 if (truth == 1 and rng.random() > 0.08) or (truth == 0 and rng.random() < fp_rate) else 0
+                        lines.append(json.dumps({
+                            "prompt_id": f"task_{m}",
+                            "passed": truth,
+                            "verifier_passed": v_hat,
+                            "think_tokens": 900 if truth else 1200,
+                            "logit_span": 0.04,
+                        }))
+                p_out.write_text("\n".join(lines), encoding="utf-8")
+
+            _write_log(base_path, 0.22, 0.12, 0.005)
+            _write_log(rlvr_path, 0.38, 0.40, 0.005)
+            rep = calibrate_jsonl(base_path, rlvr_rollouts_path=rlvr_path, target_pf=0.699, anchor_cot_mean=1500.0)
+            self.assertIn("base_correlation", rep)
+            self.assertIn("soundness_gate", rep)
+            self.assertIn("crossover_diagnosis", rep)
+            self.assertEqual(rep["crossover_diagnosis"]["regime"], "SHARPENED_INVERSION_RISK")
+            self.assertGreater(rep["cot_length_dv_tax_nats"], 0.0)
+
+            out_json = root / "report.json"
+            rc = calibrator_main(["--demo", "--json-out", str(out_json)])
+            self.assertEqual(rc, 0)
+            self.assertTrue(out_json.is_file())
 
 
 if __name__ == "__main__":

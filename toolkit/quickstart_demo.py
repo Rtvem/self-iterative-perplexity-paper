@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""1-Command CPU Quickstart Showcasing All 3 CLRA-32B Engineering Primitives."""
+"""1-Command CPU Quickstart Showcasing All 4 CLRA-32B Engineering Primitives."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
 from toolkit.tsvm_lora_merge import run_demo as run_tsvm_demo
 from toolkit.fixed_anchor_kl import run_demo as run_kl_demo
 from toolkit.cascaded_verifier import run_demo as run_cascade_demo
+from toolkit.clra_calibrator import run_demo as run_calibrator_demo
 
 
 def main() -> int:
@@ -22,6 +23,8 @@ def main() -> int:
     run_kl_demo()
     print("\n=== 3. Tier-1 AST/Subprocess + Tier-2 PRM Cascade (Theorems 4.8 & 4.9) ===")
     run_cascade_demo()
+    print("\n=== 4. Finite-Sample ANOVA, Crossover & Quantization Audit (Theorems 4.11 & 4.12) ===")
+    run_calibrator_demo()
     print("\nQUICKSTART_OK")
     return 0
 

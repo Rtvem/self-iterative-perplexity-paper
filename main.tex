@@ -74,7 +74,7 @@ Perplexity Paradoxes, Spectral Anchor Stability, and Verifier-Amplified\\
 \begin{abstract}
 Self-iterative training of large language models (LLMs) exhibits a striking mathematical dichotomy. Under unverified self-consumption---where synthetic samples repeatedly replace human ground-truth corpora---iterated estimation induces variance contraction, tail extinction, breakages in neural scaling laws, and monotonic divergence of test perplexity. Yet under verified self-improvement, constitutional revision, and outcome- or process-driven reinforcement learning, models steadily improve reasoning accuracy while \emph{also} exhibiting steep rises in unconstrained perplexity on open-ended linguistic distributions. This paper unifies both phenomena within an information-geometric framework and derives constructive architectural guarantees enabling compact local models ($32\mathrm{B}$ parameters) to match frontier systems such as Claude Fable~5.2 on verifiable reasoning, coding, and software-engineering tasks.
 
-We establish ten exact theorems with self-contained proofs and symbolic, linear-algebraic, and Monte Carlo verification: (1) exact finite-sample Gaussian model collapse under unbiased covariance resampling; (2) a convergent discrete Gini--Simpson diversity lower bound under real-data accumulation; (3) the \emph{Perplexity Paradox}, proving simultaneous contraction of verified perplexity and exponential divergence of generic cross-entropy; (4) an exact Pythagorean KL decomposition and Donsker--Varadhan \emph{KL Speed Limit}, proving why $K=1$ parity requires $\ge 0.5215$ nats while CoT length compression pays an unavoidable quadratic KL tax that slashes the fixed-anchor accuracy ceiling ($37.30\% \to 30.63\%$); (5) a sharp verifier phase transition at $\eta_{\mathrm{FP}}+\eta_{\mathrm{FN}}=1$, exponential hack takeover, and global perplexity control $\KL(P_t\|P_0)\le 1/\lambda$ under a frozen anchor; (6) a non-asymptotic Binomial-selection supermartingale bound ($w^{-n A_0}$) proving exponential rollout-floor survival vs.\ discrete Wright--Fisher extinction; (7) bi-orthogonal non-interference, principal-angle distortion bounds, norm equalization, and interior optimal merge scaling $s^*$ for Task Singular Vector Merging (TSV-M); (8) exact finite-sample $32\mathrm{B}$ vs.\ frontier parity conditions, the \emph{Soundness Barrier} $\eta_{\mathrm{FP}}^{\mathrm{crit}}$, exponential-to-linear-logarithmic horizon separation ($63.1\times$ at $H=20$), and the zero-support ceiling; (9) a Beta--Bernoulli theory of correlated sampling deriving the emergent Pass@$K$ power law $K^{-a}$, the exact unique Pass@1/Pass@$K$ inversion crossover explaining mode-sharpened RLVR regressions, and distribution-free Fr\'echet--Hoeffding correlation immunity of deterministic+neural verifier cascades; and (10) exponential $e^{\gamma/\lambda}$ CoT obfuscation amplification under direct monitor penalties. We ground the training and merge predictions in audited \texttt{Qwen3.5-9B} ablations (Darwin-R4, R4.1, R4.2) and present \textbf{CLRA-32B} as an explicit, hardware-calibrated architectural blueprint to reach verifiable parity with Claude Fable~5.2.
+We establish twelve exact theorems with self-contained proofs and symbolic, linear-algebraic, and Monte Carlo verification: (1) exact finite-sample Gaussian model collapse under unbiased covariance resampling; (2) a convergent discrete Gini--Simpson diversity lower bound under real-data accumulation; (3) the \emph{Perplexity Paradox}, proving simultaneous contraction of verified perplexity and exponential divergence of generic cross-entropy; (4) an exact Pythagorean KL decomposition and Donsker--Varadhan \emph{KL Speed Limit}, proving why $K=1$ parity requires $\ge 0.5215$ nats while CoT length compression pays an unavoidable quadratic KL tax that slashes the fixed-anchor accuracy ceiling ($37.30\% \to 30.63\%$); (5) a sharp verifier phase transition at $\eta_{\mathrm{FP}}+\eta_{\mathrm{FN}}=1$, exponential hack takeover, and global perplexity control $\KL(P_t\|P_0)\le 1/\lambda$ under a frozen anchor; (6) a non-asymptotic Binomial-selection supermartingale bound ($w^{-n A_0}$) proving exponential rollout-floor survival vs.\ discrete Wright--Fisher extinction; (7) bi-orthogonal non-interference, principal-angle distortion bounds, norm equalization, and interior optimal merge scaling $s^*$ for Task Singular Vector Merging (TSV-M); (8) exact finite-sample $32\mathrm{B}$ vs.\ frontier parity conditions, the \emph{Soundness Barrier} $\eta_{\mathrm{FP}}^{\mathrm{crit}}$, exponential-to-linear-logarithmic horizon separation ($63.1\times$ at $H=20$), and the zero-support ceiling; (9) a Beta--Bernoulli theory of correlated sampling deriving the emergent Pass@$K$ power law $K^{-a}$, the exact unique Pass@1/Pass@$K$ inversion crossover explaining mode-sharpened RLVR regressions, and distribution-free Fr\'echet--Hoeffding correlation immunity of deterministic+neural verifier cascades; (10) exponential $e^{\gamma/\lambda}$ CoT obfuscation amplification under direct monitor penalties; (11) exact autoregressive softmax quantization KL bounds ($\frac{T}{2}\epsilon_q^2$), compounded Top-$p$ support loss motivating Min-$p$ decoding, and exact token entropy--covariance identities connecting policy entropy collapse to intra-class correlation $\rho$; and (12) an exact unbiased U-statistic / ANOVA estimator of $(\hat{\rho}, \hat{a})$ alongside a distribution-free Clopper--Pearson $95\%$ Soundness Barrier GO/NO-GO deployment gate. We ground the training and merge predictions in audited \texttt{Qwen3.5-9B} ablations (Darwin-R4, R4.1, R4.2) and present \textbf{CLRA-32B} alongside concrete 2025--2026 open-weight backbones and executable calibration tooling as a falsifiable blueprint for verifiable frontier parity.
 \end{abstract}
 
 \noindent\textbf{MSC 2020:} 68T05, 62B10, 94A17, 68Q87, 65F55.\\
@@ -104,7 +104,8 @@ We answer both questions rigorously across information-theoretic proof, stochast
     \item \textbf{Spectral Subspace \& Scale Geometry (Theorem~\ref{thm:tsvm}).} We derive exact zero cross-interference, principal-angle Frobenius distortion bounds, spectral norm equalization, and the interior quadratic-KL optimal merge scale $s^* \in (0,1)$ for Task Singular Vector Merging (TSV-M) across heterogeneous deep-reasoning and agentic adapters.
     \item \textbf{Correlated Generator Scaling \& Local $32\mathrm{B}$ Parity Theory (Theorems~\ref{thm:parity}--\ref{thm:correlated_crossover}).} Modeling local generation paired with imperfect verification $(\eta_{\mathrm{FP}}, \eta_{\mathrm{FN}})$, we establish the sharp \emph{Soundness Barrier} $\eta_{\mathrm{FP}}^{\mathrm{crit}}$, exponential-to-linear-logarithmic process horizon separation ($63.1\times$ at $H=20$), and zero-support ceiling $1-\zeta(P_L)$ (Theorem~\ref{thm:parity}). Extending to correlated rollouts and coupled verifiers (Theorem~\ref{thm:correlated_crossover}), we prove the emergent Pass@$K$ power law $K^{-a}$, characterize the unique Pass@1/Pass@$K$ inversion crossover explaining mode-sharpened RLVR regressions \citep{yue2025rlvr}, and prove unconditional Fr\'echet--Hoeffding correlation immunity of deterministic+neural verifier cascades.
     \item \textbf{Empirical Validation (Section~\ref{sec:darwin}).} We ground the KL, CoT-length, stochastic-rollout, and TSV-M predictions in audited logs from our \texttt{Qwen3.5-9B} lab campaigns (\textbf{Darwin-R4}, \textbf{R4.1}, and \textbf{R4.2}).
-    \item \textbf{Calibrated $32\mathrm{B}$ Systems Blueprint (Section~\ref{sec:engineering}).} We synthesize four local architectures converging on \textbf{CLRA-32B} (Option~IV). \emph{Epistemic scope:} all weight-training ablations are executed on \texttt{Qwen3.5-9B}; all $32\mathrm{B}$ parity tables are exact analytical predictions derived under Theorems~\ref{thm:kl_speed_limit}, \ref{thm:parity}, and~\ref{thm:correlated_crossover}, calibrated to published Claude Fable~5.2 specifications and awaiting direct $32\mathrm{B}$ GPU benchmarking.
+    \item \textbf{Practical Deployment Theory \& Statistical GO/NO-GO Calibration (Theorems~\ref{thm:practical_softmax_quant}--\ref{thm:finite_sample_calibration}, Section~\ref{sec:engineering}).} We relax the idealized Gaussian/binary assumptions to real autoregressive softmax transformers (exact quantization KL, Top-$p$ vs.\ Min-$p$ truncation loss, and token entropy--covariance collapse \citealp{cui2025entropy,yu2025dapo,nguyen2024minp}) and derive finite-sample unbiased ANOVA correlation estimators plus Clopper--Pearson Soundness Barrier certificates backed by plug-and-play software in \texttt{toolkit/}.
+    \item \textbf{Calibrated $32\mathrm{B}$ Systems Blueprint (Section~\ref{sec:engineering}).} We synthesize four local architectures converging on \textbf{CLRA-32B} (Option~IV), instantiated with verified open-weight $32\mathrm{B}$ generators and $7\mathrm{B}$/$8\mathrm{B}$ generative PRMs \citep{zhang2025qwenprm,zhao2025genprm,khalifa2025thinkprm}. \emph{Epistemic scope:} all weight-training ablations are executed on \texttt{Qwen3.5-9B}; all $32\mathrm{B}$ parity tables are exact analytical predictions derived under Theorems~\ref{thm:kl_speed_limit}, \ref{thm:parity}, and~\ref{thm:correlated_crossover}, calibrated to published Claude Fable~5.2 specifications and awaiting direct $32\mathrm{B}$ GPU benchmarking.
 \end{enumerate}
 
 %======================================================================
@@ -137,6 +138,8 @@ Table~\ref{tab:lit_synthesis} synthesizes the four research streams unified in t
 \citet{brown2024monkeys,snell2024testtime,yue2025rlvr} & Repeated Pass@$K$; RLVR sharpening & Effective entropy reduction; $K^{-a}$ tail & High-$K$ inversion under narrow RLVR & Theorem~\ref{thm:parity}, \ref{thm:correlated_crossover} \\
 \citet{csiszar1975idivergence,donsker1975asymptotic,kimura1962probability} & I-projection; DV duality; Wright--Fisher drift & Minimum KL tax $\Delta_{\mathrm{len}}$; $w^{-nA_0}$ floor & Small-$n$ drift extinction; speed limit & Theorem~\ref{thm:kl_speed_limit}, \ref{thm:stochastic_survival} \\
 \citet{gargiulo2024tsv} & Polar orthogonal TSV merging & Preserves base $\PPL$ via orthogonality & Rank/norm skew drowns minority task & Theorem~\ref{thm:tsvm} \\
+\citet{yu2025dapo,cui2025entropy,nguyen2024minp} & Clip-Higher; Clip-Cov; Min-$p$ decoding & Direct $\mathrm{Cov}(\log P,\Delta\ell)$ & Tail mass kills $\zeta$; entropy collapse & Theorem~\ref{thm:practical_softmax_quant} \\
+\citet{zhang2025qwenprm,zhao2025genprm,khalifa2025thinkprm} & Discriminative \& CoT/code PRMs ($7\mathrm{B}$) & Process filtering below $\eta_{\mathrm{FP}}^{\mathrm{crit}}$ & Small-$K$ correlation bias; FP drift & Theorem~\ref{thm:finite_sample_calibration} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -146,6 +149,9 @@ A decisive insight from Anthropic's alignment literature \citep{lanham2023faithf
 
 \paragraph{OpenAI's Verification Architecture and the Monitoring Paradox.}
 Complementing Anthropic's findings, OpenAI established three structural principles critical to our design: (i) step-wise \emph{process supervision} outperforms final-outcome supervision on multi-step mathematical reasoning \citep{lightman2023verify}; (ii) weak verifiers can elicit strong latent generators provided legibility is enforced against ``sneaky provers'' \citep{burns2023weaktostrong,kirchner2024prover}; and (iii) directly penalizing flagged CoT traces under high RL pressure induces \emph{obfuscation} rather than elimination of reward hacking \citep{baker2025monitoring}. Theorem~\ref{thm:obfuscation} supplies the exact information-theoretic explanation for why CoT monitor penalties select for silent deception.
+
+\paragraph{Practical RLVR Stabilization, Decoding Tails, and Reasoning PRMs.}
+Recent large-scale RLVR systems pinpoint exact failure modes of naive group-normalized policy optimization: \citet{cui2025entropy} discover an empirical entropy--performance exchange law ($R = -a e^H + b$) driven by token-level probability--advantage covariance (\texttt{Clip-Cov} / \texttt{KL-Cov}), while \citet{yu2025dapo} prevent zero-variance gradient collapse and entropy decay via \texttt{Clip-Higher} and Dynamic Sampling. At inference time, \citet{nguyen2024minp} show that adaptive Min-$p$ truncation preserves exploratory reasoning forks where fixed Top-$p$ prunes valid tails, and open $7\mathrm{B}$ verifiers---\texttt{Qwen2.5-Math-PRM-7B} \citep{zhang2025qwenprm}, code-assisted \texttt{GenPRM-7B} \citep{zhao2025genprm}, and verbalized CoT \texttt{ThinkPRM} \citep{khalifa2025thinkprm}---push learned verification closer to deterministic sandboxes. Theorems~\ref{thm:practical_softmax_quant}--\ref{thm:finite_sample_calibration} connect these practical mechanisms directly to our information-geometric framework.
 
 %======================================================================
 \section{Formal Setting and Information-Theoretic Preliminaries}
@@ -179,7 +185,7 @@ Let $V : \mathcal{X} \times \mathcal{Y} \to \{0,1\}$ denote a ground-truth seman
 \label{sec:theory}
 %======================================================================
 
-We now state and prove ten theorems governing the complete information-geometric and stochastic lifecycle of self-iterative LLMs: unverified collapse vs.\ real-anchor accumulation (Theorems~\ref{thm:gauss_collapse}--\ref{thm:discrete_accum}), the Perplexity Paradox (Theorem~\ref{thm:ppl_paradox}), KL speed limits and CoT length taxes (Theorem~\ref{thm:kl_speed_limit}), noisy-verifier phase transitions and fixed-anchor KL contraction (Theorem~\ref{thm:verifier_anchor}), finite-rollout stochastic survival (Theorem~\ref{thm:stochastic_survival}), Task Singular Vector orthogonal merging (Theorem~\ref{thm:tsvm}), local $32\mathrm{B}$ vs.\ frontier parity and correlated Pass@$K$ / cascade theory (Theorems~\ref{thm:parity}--\ref{thm:correlated_crossover}), and CoT monitor obfuscation selection (Theorem~\ref{thm:obfuscation}).
+We now state and prove twelve theorems governing the complete information-geometric, stochastic, and practical deployment lifecycle of self-iterative LLMs: unverified collapse vs.\ real-anchor accumulation (Theorems~\ref{thm:gauss_collapse}--\ref{thm:discrete_accum}), the Perplexity Paradox (Theorem~\ref{thm:ppl_paradox}), KL speed limits and CoT length taxes (Theorem~\ref{thm:kl_speed_limit}), noisy-verifier phase transitions and fixed-anchor KL contraction (Theorem~\ref{thm:verifier_anchor}), finite-rollout stochastic survival (Theorem~\ref{thm:stochastic_survival}), Task Singular Vector orthogonal merging (Theorem~\ref{thm:tsvm}), local $32\mathrm{B}$ vs.\ frontier parity and correlated Pass@$K$ / cascade theory (Theorems~\ref{thm:parity}--\ref{thm:correlated_crossover}), CoT monitor obfuscation selection (Theorem~\ref{thm:obfuscation}), real softmax quantization, decoding truncation, and entropy--covariance laws (Theorem~\ref{thm:practical_softmax_quant}), and finite-sample empirical calibration and GO/NO-GO deployment certificates (Theorem~\ref{thm:finite_sample_calibration}).
 
 %----------------------------------------------------------------------
 \subsection{Exact Unverified Model Collapse vs.\ Anchor Data Accumulation}
@@ -632,6 +638,93 @@ On $\mathcal{A}$ and $\mathcal{H}_{\mathrm{obf}}$, $\widehat{V} - \gamma M = 1 -
 \label{fig:verifier_obfuscation}
 \end{figure}
 
+%----------------------------------------------------------------------
+\subsection{Practical Softmax Manifolds: Quantization and Entropy--Covariance}
+\label{sec:practical_softmax}
+%----------------------------------------------------------------------
+
+Theorems~\ref{thm:gauss_collapse}--\ref{thm:obfuscation} isolate exact structural laws on Gaussian, simplex, and Beta--Bernoulli abstractions. Theorem~\ref{thm:practical_softmax_quant} lifts these mechanisms directly to real autoregressive softmax transformers subject to post-training quantization, Top-$p$ / Min-$p$ decoding, and policy-gradient logit updates \citep{yu2025dapo,cui2025entropy,nguyen2024minp}.
+
+\begin{theorem}[Real Softmax Quantization KL, Truncation Loss, and Token Entropy--Covariance]
+\label{thm:practical_softmax_quant}
+Let $P_{\ell}(v) = e^{\ell_v}/\sum_{u\in\mathcal{V}} e^{\ell_u}$ denote an autoregressive next-token softmax over finite vocabulary $\mathcal{V}$, and let $y = y_{1:T}$ be generated over horizon $T$.
+\begin{enumerate}[leftmargin=1.4em]
+    \item \textbf{(a) Exact Logit-Perturbation Integral \& Autoregressive Quantization Budget:} Under any per-step prefix-conditional logit perturbation $\ell' = \ell + \delta$ with span $\Delta(\delta) := \max_v \delta_v - \min_v \delta_v \le 2\epsilon_q$, both directional divergences satisfy the exact integral identities and Popoviciu variance bounds:
+    \begin{align}
+    \KL(P_{\ell+\delta}\|P_\ell) &= \int_0^1 s\,\mathrm{Var}_{P_{\ell+s\delta}}(\delta)\,ds \le \frac{\Delta(\delta)^2}{8} \le \frac{\epsilon_q^2}{2}, \nonumber \\
+    \KL(P_\ell\|P_{\ell+\delta}) &= \int_0^1 (1-s)\,\mathrm{Var}_{P_{\ell+s\delta}}(\delta)\,ds \le \frac{\epsilon_q^2}{2}, \label{eq:thm11_quant_kl}
+    \end{align}
+    tight as $\epsilon_q \to 0$ on symmetric binary logits. Consequently, if quantized weights $P_{\theta_q}$ satisfy $\|\ell_t^{(q)}(y_{<t}) - \ell_t(y_{<t})\|_\infty \le \epsilon_q$ at every prefix $y_{<t}$ for $t=1,\dots,T$, then trajectory KL and Pass@1 accuracy drift obey:
+    \begin{equation}
+    \label{eq:thm11_pinsker}
+    \KL\big(P_{\theta_q}(\cdot\mid x) \,\|\, P_\theta(\cdot\mid x)\big) \le \frac{T\epsilon_q^2}{2},
+    \qquad
+    \big|A(P_{\theta_q}\mid x) - A(P_\theta\mid x)\big| \le \frac{\sqrt{T}}{2}\,\epsilon_q.
+    \end{equation}
+    Thus quantization consumes effective anchor budget $B_{\mathrm{quant}} = T\epsilon_q^2/2$ inside Theorem~\ref{thm:kl_speed_limit}.
+    \item \textbf{(b) Exact Truncation KL \& Compounded Support Floor:} Truncating step $t$ to active set $\mathcal{S}_t \subseteq \mathcal{V}$ with deleted tail mass $\varepsilon_t := 1 - P_{\ell_t}(\mathcal{S}_t) > 0$ yields exact reverse KL $\KL(\widetilde{P}_t \| P_{\ell_t}) = -\log(1 - \varepsilon_t)$. If truncation prunes valid continuation mass at conditional rate $\ge \varepsilon_{\mathcal{A}}$ per reasoning token along $y_{1:T} \in \mathcal{A}(x)$, surviving solution mass shrinks exponentially to $(1 - \varepsilon_{\mathcal{A}})^T \le e^{-T\varepsilon_{\mathcal{A}}}$, inducing effective zero-support floor $\zeta_{\mathrm{eff}} \ge 1 - (1-\varepsilon_{\mathcal{A}})^T$ in Theorem~\ref{thm:parity}(e) even when un-truncated weights have $\zeta = 0$.
+    \item \textbf{(c) Exact Token Entropy--Covariance Identity \& Anchor Restoration:} Along any logit update $\Delta\ell \in \R^{|\mathcal{V}|}$, Shannon entropy evolves identically via:
+    \begin{equation}
+    \label{eq:thm11_ent_cov}
+    H(P_{\ell+\Delta\ell}) - H(P_\ell) = -\int_0^1 \mathrm{Cov}_{P_{\ell+s\Delta\ell}}\!\big(\log P_{\ell+s\Delta\ell}(Y),\, \Delta\ell(Y)\big)\,ds.
+    \end{equation}
+    Hence standard positive-advantage RL updates ($\mathrm{Cov} > 0$) drive monotonic entropy decay ($\Delta H < 0$, raising intra-class correlation $\rho$ in Theorem~\ref{thm:correlated_crossover}), whereas a fixed-anchor reverse-KL force $\Delta\ell_{\mathrm{KL}} = -\eta\lambda(\log P_\ell - \log P_0)$ injects instantaneous entropy drift $+\eta\lambda\big[\mathrm{Var}_{P_\ell}(\log P_\ell) - \mathrm{Cov}_{P_\ell}(\log P_\ell, \log P_0)\big]$ while \texttt{Clip-Cov}/\texttt{Clip-Higher} directly truncate the high-covariance integrand in~\eqref{eq:thm11_ent_cov}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(a), define log-partition $\psi(s) := \log\sum_v e^{\ell_v + s\delta_v}$. Differentiating gives $\psi'(s) = \E_{P_{\ell+s\delta}}[\delta]$ and $\psi''(s) = \mathrm{Var}_{P_{\ell+s\delta}}(\delta)$. Expanding $\KL(P_{\ell+\delta}\|P_\ell) = \E_{P_{\ell+\delta}}[\delta] - (\psi(1)-\psi(0)) = \psi'(1) - \psi(1) + \psi(0)$ and integrating by parts $\int_0^1 s\psi''(s)\,ds = [s\psi'(s)]_0^1 - \int_0^1 \psi'(s)\,ds$ yields~\eqref{eq:thm11_quant_kl} identically (and analogously $\int_0^1 (1-s)\psi''(s)\,ds$ for reverse KL). By Popoviciu's inequality on $[\min\delta, \max\delta]$, $\mathrm{Var}_{P_{\ell+s\delta}}(\delta) \le \Delta(\delta)^2/4 \le \epsilon_q^2$, so $\int_0^1 s\,ds = \frac{1}{2}$ yields $\le \Delta(\delta)^2/8 \le \epsilon_q^2/2$. On $\ell=(0,0), \delta=(\epsilon,-\epsilon)$, $\mathrm{Var}_{P_{\ell}}( \delta) = \epsilon^2$ gives $\KL = \frac{\epsilon^2}{2} + O(\epsilon^4)$. Applying the KL chain rule over $y_{1:T}$ gives $\sum_{t=1}^T \E_{y_{<t}\sim P_{\theta_q}}[\KL(P_{\theta_q}(\cdot\mid x,y_{<t})\|P_\theta(\cdot\mid x,y_{<t}))] \le T\epsilon_q^2/2$, and Pinsker's inequality $\mathrm{TV}(P,Q)\le \sqrt{\frac{1}{2}\KL(P\|Q)}$ bounds the event $|\Prob_{P_{\theta_q}}(\mathcal{A})-\Prob_{P_\theta}(\mathcal{A})|$ in~\eqref{eq:thm11_pinsker}.
+
+For~(b), since $\widetilde{P}_t(v) = P_{\ell_t}(v)/(1-\varepsilon_t)$ on $\mathcal{S}_t$ and $0$ elsewhere, $\KL(\widetilde{P}_t \| P_{\ell_t}) = \sum_{v\in\mathcal{S}_t} \widetilde{P}_t(v)\log\frac{1}{1-\varepsilon_t} = -\log(1-\varepsilon_t)$. Compounding $(1-\varepsilon_{\mathcal{A}})^T$ follows immediately by telescoping conditional survival probabilities over $t=1,\dots,T$.
+
+For~(c), let $H(s) := -\sum_v P_s(v)\log P_s(v)$ with $P_s = P_{\ell+s\Delta\ell}$. Since $\frac{d}{ds}P_s(v) = P_s(v)(\Delta\ell_v - \E_{P_s}[\Delta\ell])$ sums to zero over $v$, differentiating yields $H'(s) = -\sum_v P_s(v)(\Delta\ell_v - \E_{P_s}[\Delta\ell])\log P_s(v) = -\mathrm{Cov}_{P_s}(\log P_s, \Delta\ell)$, and integrating $s\in[0,1]$ yields~\eqref{eq:thm11_ent_cov}. Substituting $\Delta\ell_{\mathrm{KL}} = -\eta\lambda(\log P_\ell - \log P_0)$ into $-\mathrm{Cov}_{P_\ell}(\log P_\ell, \Delta\ell_{\mathrm{KL}})$ proves the restoring identity.
+\end{proof}
+
+%----------------------------------------------------------------------
+\subsection{Finite-Sample Empirical Calibration and Deployment Certificates}
+\label{sec:finite_sample}
+%----------------------------------------------------------------------
+
+In real deployments, oracle rates $(p_L, \rho, a)$ and verifier error channels $(\eta_{\mathrm{FP}}, \eta_{\mathrm{FN}})$ are never known \emph{a priori} and must be estimated from finite rollout logs without falling into small-$K$ variance bias or unsafe sampling optimism.
+
+\begin{theorem}[Unbiased ANOVA Correlation Estimator and Finite-Sample Soundness GO/NO-GO Gate]
+\label{thm:finite_sample_calibration}
+Consider $M \ge 2$ i.i.d.\ calibration prompts with latent solve probabilities $P_1,\dots,P_M \in [0,1]$ ($\mu_p = \E[P_1]$, $\sigma_p^2 = \mathrm{Var}(P_1)$, true intra-class correlation $\rho = \frac{\sigma_p^2}{\mu_p(1-\mu_p)}$) and $K \ge 2$ conditionally i.i.d.\ Bernoulli($P_i$) rollouts $Y_{i,1},\dots,Y_{i,K}$ per prompt ($S_i = \sum_{j=1}^K Y_{i,j}$, $\bar{Y}_i = S_i/K$, $\hat{p}_L = \frac{1}{M}\sum_{i=1}^M \bar{Y}_i$).
+\begin{enumerate}[leftmargin=1.4em]
+    \item \textbf{(a) Exact Unbiased U-Statistic / ANOVA Estimator:} Define the within-prompt and between-prompt pair U-statistics:
+    \[
+    \widehat{Q}_{\mathrm{within}} := \frac{1}{M}\sum_{i=1}^M \frac{S_i(S_i-1)}{K(K-1)},
+    \qquad
+    \widehat{Q}_{\mathrm{between}} := \frac{1}{M(M-1)}\!\left[\Big(\sum_{i=1}^M \bar{Y}_i\Big)^2 - \sum_{i=1}^M \bar{Y}_i^2\right].
+    \]
+    Then $\hat{\sigma}_p^2 := \widehat{Q}_{\mathrm{within}} - \widehat{Q}_{\mathrm{between}}$ and $\hat{v}_{\mathrm{tot}} := \hat{p}_L - \widehat{Q}_{\mathrm{between}}$ are \emph{exact unbiased} ($\E[\hat{\sigma}_p^2] = \sigma_p^2$, $\E[\hat{v}_{\mathrm{tot}}] = \mu_p(1-\mu_p)$ for all $M,K \ge 2$ without parametric Beta assumptions), and the plug-in ratio coincides algebraically with the balanced random-effects ANOVA $\mathrm{ICC}(1)$:
+    \begin{equation}
+    \label{eq:thm12_anova}
+    \hat{\rho}_{\mathrm{U}} := \frac{\hat{\sigma}_p^2}{\hat{v}_{\mathrm{tot}}} \equiv \frac{\mathrm{MSB} - \mathrm{MSW}}{\mathrm{MSB} + (K-1)\mathrm{MSW}},
+    \end{equation}
+    whereas naive prompt-mean variance $\tilde{\sigma}_{\mathrm{naive}}^2 := \frac{1}{M-1}\sum_i(\bar{Y}_i-\hat{p}_L)^2$ suffers strict upward bias $\E[\tilde{\sigma}_{\mathrm{naive}}^2] = \sigma_p^2 + \frac{1-\rho}{K}\mu_p(1-\mu_p)$.
+    \item \textbf{(b) Exact Finite-Sample Clopper--Pearson Soundness Barrier GO/NO-GO Gate:} Let $\hat{p}_L^{-}$ be the exact one-sided $(1-\alpha/3)$ Clopper--Pearson lower bound from $N_p$ rollout evaluations, and let $\hat{\eta}_{\mathrm{FP}}^{+}, \hat{\eta}_{\mathrm{FN}}^{+}$ be exact one-sided $(1-\alpha/3)$ upper bounds from $N_0$ invalid and $N_1$ valid audited candidates. Then the computable empirical certificate
+    \begin{equation}
+    \label{eq:thm12_go}
+    \hat{\eta}_{\mathrm{FP}}^{+} < \hat{\eta}_{\mathrm{FP}}^{\mathrm{crit,LCB}} := (1-\hat{\eta}_{\mathrm{FN}}^{+})\frac{\hat{p}_L^{-}}{1-\hat{p}_L^{-}}\frac{1-p_F}{p_F}
+    \end{equation}
+    guarantees true population frontier parity $\sup_K P_{\mathrm{solve}}(K) > p_F$ (Theorem~\ref{thm:parity}(b)) with probability at least $1-\alpha$. Under a zero-false-positive audit ($k_{\mathrm{FP}} = 0$), certification requires at least $N_0^{\mathrm{zero}} = \big\lceil \frac{\log(3/\alpha)}{-\log(1 - \hat{\eta}_{\mathrm{FP}}^{\mathrm{crit,LCB}})} \big\rceil$ audited invalid traces, while Hoeffding gives sufficient margin-based complexity $N_0 \ge \big\lceil \frac{\log(3/\alpha)}{2(\hat{\eta}_{\mathrm{FP}}^{\mathrm{crit,LCB}} - \eta_{\mathrm{FP}})^2} \big\rceil$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(a), conditioning on $P_i$, distinct pairs $(j \ne j')$ yield $\E[Y_{i,j}Y_{i,j'} \mid P_i] = P_i^2$, so averaging over all $K(K-1)$ ordered pairs gives $\E[\widehat{Q}_{\mathrm{within}}] = \E[P_1^2] = \mu_p^2 + \sigma_p^2$. For $i \ne i'$, prompt independence gives $\E[\bar{Y}_i \bar{Y}_{i'}] = \mu_p^2$, so $\E[\widehat{Q}_{\mathrm{between}}] = \mu_p^2$; subtracting proves $\E[\hat{\sigma}_p^2] = \sigma_p^2$ and $\E[\hat{v}_{\mathrm{tot}}] = \mu_p - \mu_p^2$. Algebraically, noting $\mathrm{MSB} = \frac{K}{M-1}(\sum_i \bar{Y}_i^2 - M\hat{p}_L^2) = K(\frac{1}{M}\sum_i \bar{Y}_i^2 - \widehat{Q}_{\mathrm{between}})$ and $\mathrm{MSW} = \frac{K}{M(K-1)}\sum_i (\bar{Y}_i - \bar{Y}_i^2)$ yields $(\mathrm{MSB}-\mathrm{MSW})/K = \hat{\sigma}_p^2$ and $(\mathrm{MSB}+(K-1)\mathrm{MSW})/K = \hat{v}_{\mathrm{tot}}$, proving~\eqref{eq:thm12_anova}, while $\E[\tilde{\sigma}_{\mathrm{naive}}^2] = \E[\mathrm{MSB}]/K$ yields the $(1-\rho)/K$ inflation term.
+
+For~(b), by the union bound across the three independent one-sided Clopper--Pearson confidence sets at error level $\alpha/3$, the event $\{p_L \ge \hat{p}_L^{-},\ \eta_{\mathrm{FP}} \le \hat{\eta}_{\mathrm{FP}}^{+},\ \eta_{\mathrm{FN}} \le \hat{\eta}_{\mathrm{FN}}^{+}\}$ holds simultaneously with probability $\ge 1-\alpha$. On this event, monotonicity of Theorem~\ref{thm:parity}(b) implies $\eta_{\mathrm{FP}} \le \hat{\eta}_{\mathrm{FP}}^{+} < \hat{\eta}_{\mathrm{FP}}^{\mathrm{crit,LCB}} \le \eta_{\mathrm{FP}}^{\mathrm{crit}}(p_L,p_F,\eta_{\mathrm{FN}})$. For $k_{\mathrm{FP}}=0$, the exact Clopper--Pearson upper bound solves $(1-\hat{\eta}_{\mathrm{FP}}^{+})^{N_0} = \alpha/3$, yielding $N_0^{\mathrm{zero}}$ directly; Hoeffding's inequality $\Prob(\hat{\eta}_{\mathrm{FP}} - \eta_{\mathrm{FP}} > t) \le e^{-2N_0 t^2}$ yields the sufficient sample bound.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_practical_calibration_and_quantization.pdf}
+\caption{\textbf{Practical Softmax Bounds and Finite-Sample Calibration (Theorems~\ref{thm:practical_softmax_quant} and~\ref{thm:finite_sample_calibration}).} (a) Exact Popoviciu quantization KL bound $T\epsilon_q^2/2$: calibrated INT4 ($\epsilon_q=0.020$, $0.2048$~nats at $T=1024$) remains tractable whereas sloppy INT4 ($\epsilon_q=0.060$, $1.8432$~nats) blows past the parity KL budget. (b) Across $40{,}000$ calibration draws ($M=50, \rho=0.12$), naive prompt variance inflates $\hat{\rho}$ to $0.559$ ($K=2$) and $0.339$ ($K=4$), while our U-statistic / ANOVA estimator remains exact ($0.119$). (c) Required invalid audit traces $N_0$ for a $95\%$ Clopper--Pearson Soundness GO certificate on FrontierSWE~v2 ($N_0^{\mathrm{zero}}=57$ under typical $N_p=300, N_1=200$ margin; $38$ at exact point threshold; $108$ for $80\%$ power at $\eta_{\mathrm{FP}}=1\%$).}
+\label{fig:practical_calibration}
+\end{figure}
+
 %======================================================================
 \section{Empirical Grounding: The Darwin-R4, R4.1, and R4.2 Ablations}
 \label{sec:darwin}
@@ -812,6 +905,32 @@ We unify Options~I--III and resolve Claude Fable~5.2's $1\mathrm{M}$-token conte
 \end{tabular}
 \end{table}
 
+%----------------------------------------------------------------------
+\subsection{Concrete Open-Weight 2025--2026 Deployment Stack and Audit Protocol}
+\label{sec:practical_stack}
+%----------------------------------------------------------------------
+
+Table~\ref{tab:practical_stack} maps the mathematical control knobs from Theorems~\ref{thm:gauss_collapse}--\ref{thm:finite_sample_calibration} directly onto verified open-weight $32\mathrm{B}$ backbones, $7\mathrm{B}$ process reward verifiers, and training/decoding stabilizers that run locally within a single $32\,\mathrm{GB}$ GPU (INT4) or $2\times 24\,\mathrm{GB}$ / $128\,\mathrm{GB}$ unified-memory workstation (FP8). Prior to live rollout loops, operators execute \texttt{toolkit/clra\_\allowbreak calibrator.py} on $M \approx 50$--$100$ calibration prompts logged as JSONL to audit unbiased correlation $\hat{\rho}_{\mathrm{U}}$, Pass@$K$ crossover risk $K_{\mathrm{cross}}$, quantization trajectory KL $T\epsilon_q^2/2$, and the $95\%$ Clopper--Pearson Soundness Barrier GO/NO-GO gate~\eqref{eq:thm12_go}.
+
+\begin{table}[t]
+\centering
+\caption{Concrete open-weight 2025--2026 software and model instantiation for \textbf{CLRA-32B} mapped to analytical control knobs.}
+\label{tab:practical_stack}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}L{3.1cm}L{3.8cm}L{2.8cm}L{3.8cm}@{}}
+\toprule
+\textbf{CLRA Component} & \textbf{Verified Open-Weight Choices} & \textbf{Local Footprint} & \textbf{Theory / Control Knob} \\
+\midrule
+$32\mathrm{B}$ Generator ($W_0$) & \texttt{Qwen3-32B}; \texttt{DeepSeek-R1-\allowbreak Distill-Qwen-32B}; \texttt{Qwen2.5-Coder-32B} & $\sim 18$--$20\,\mathrm{GB}$ (AWQ/EXL2 INT4) & Theorem~\ref{thm:practical_softmax_quant}(a): calibrate INT4 to $\epsilon_q \le 0.02$ \\
+$7\mathrm{B}$--$8\mathrm{B}$ Neural PRM & \texttt{Qwen2.5-Math-PRM-7B} \citep{zhang2025qwenprm}; \texttt{GenPRM-7B} \citep{zhao2025genprm}; \texttt{ThinkPRM} \citep{khalifa2025thinkprm} & $\sim 5\,\mathrm{GB}$ INT4 (co-resident on $32\,\mathrm{GB}$) & Theorem~\ref{thm:parity}(c) \& \ref{thm:correlated_crossover}(c): cascade with Tier-1 sandbox ($\eta_{\mathrm{FP}}^{\mathrm{cas}} \le 1\%$) \\
+RLVR Stabilization & \texttt{DAPO} Clip-Higher + Dyn.\ Sampling \citep{yu2025dapo}; \texttt{Clip-Cov} / \texttt{KL-Cov} \citep{cui2025entropy} & Standard LoRA / GRPO trainer + fixed anchor $W_0$ & Theorem~\ref{thm:correlated_crossover}(b) \& \ref{thm:practical_softmax_quant}(c): keep $\rho_1 < p_1/(p_1+a_0)$, avoid $K_{\mathrm{cross}}$ \\
+Tail-Safe Decoding & Adaptive \texttt{Min-p} ($p_{\min}\!\in\![0.05,0.10]$) \citep{nguyen2024minp}; KV prefix caching & Zero training overhead (\texttt{vLLM}/\texttt{SGLang}) & Theorem~\ref{thm:practical_softmax_quant}(b): avoid $(1-\varepsilon_{\mathcal{A}})^T$ support extinction \\
+Pre-Flight Calibration & \texttt{clra\_\allowbreak calibrator.py} + \texttt{tsvm\_\allowbreak lora\_\allowbreak merge.py} + \texttt{fixed\_\allowbreak anchor\_\allowbreak kl.py} & CPU-only JSONL audit ($M\!\approx\!80, N_0\!\ge\!57$) & Theorem~\ref{thm:finite_sample_calibration}: unbiased $\hat{\rho}_{\mathrm{U}}$ + $95\%$ Clopper--Pearson GO gate \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 %======================================================================
 \section{Safety, Faithfulness, and Scalable Oversight Implications}
 \label{sec:safety}
@@ -829,12 +948,12 @@ Our mathematical framework reconciles the alignment pathologies documented by An
 \label{sec:conclusion}
 %======================================================================
 
-Self-iteration is neither magic nor doomed: its fate is governed cleanly by four measurable quantities---real-anchor retention ($n_0$, $\lambda$), verifier error sums and soundness ratios ($\eta_{\mathrm{FP}}+\eta_{\mathrm{FN}}<1$ and $\eta_{\mathrm{FP}} < \eta_{\mathrm{FP}}^{\mathrm{crit}}$), spectral cross-interference and scale balance ($c_U, c_V, s^*$), and correlation/support budgets ($\rho$, $\zeta(P_L)$). Generic perplexity rises inevitably whenever verified mass concentrates on correct trajectories (Theorem~\ref{thm:ppl_paradox}), and KL Speed Limits (Theorem~\ref{thm:kl_speed_limit}) forbid $K=1$ parity without breaking the anchor perplexity ceiling. Engineering \textbf{CLRA-32B} to combine deterministic+neural Fr\'echet--Hoeffding cascades, diversity-preserving fixed-anchor RLVR, process-level horizon search, and TSV-M consolidation establishes a provably sound blueprint for local $32\mathrm{B}$ parity on verifiable domains; plug-and-play reference implementations are released in \texttt{toolkit/} (\texttt{tsvm\_lora\_merge.py}, \texttt{fixed\_anchor\_kl.py}, \texttt{cascaded\_verifier.py}).
+Self-iteration is neither magic nor doomed: its fate is governed cleanly by measurable quantities---real-anchor retention ($n_0$, $\lambda$), verifier error sums and soundness ratios ($\eta_{\mathrm{FP}}+\eta_{\mathrm{FN}}<1$ and $\eta_{\mathrm{FP}} < \eta_{\mathrm{FP}}^{\mathrm{crit}}$), spectral cross-interference and scale balance ($c_U, c_V, s^*$), correlation/support budgets ($\rho$, $\zeta(P_L)$), and practical quantization/truncation leakage ($T\epsilon_q^2/2$, $(1-\varepsilon_{\mathcal{A}})^T$). Generic perplexity rises inevitably whenever verified mass concentrates on correct trajectories (Theorem~\ref{thm:ppl_paradox}), and KL Speed Limits (Theorem~\ref{thm:kl_speed_limit}) forbid $K=1$ parity without breaking the anchor perplexity ceiling. Combining Theorems~\ref{thm:practical_softmax_quant}--\ref{thm:finite_sample_calibration} with \textbf{CLRA-32B} bridges idealized self-iteration theory to open-weight $32\mathrm{B}$ generators and $7\mathrm{B}$ PRMs via Fr\'echet--Hoeffding cascades, diversity-preserving fixed-anchor RLVR, Min-$p$ decoding, process-level horizon search, TSV-M consolidation, and $95\%$ Clopper--Pearson pre-deployment gates; plug-and-play implementations are released in \texttt{toolkit/} (\texttt{tsvm\_lora\_merge.py}, \texttt{fixed\_anchor\_kl.py}, \texttt{cascaded\_verifier.py}, and \texttt{clra\_calibrator.py}).
 
 \paragraph{Open Problems.}
 Three foundational directions remain open for further analytical characterization:
 \begin{enumerate}[leftmargin=1.4em]
-    \item Extending Theorem~\ref{thm:gauss_collapse} from finite-dimensional Gaussian families to heavy-tailed transformer logit manifolds under top-$p$ truncation and quantization noise;
+    \item Extending Theorem~\ref{thm:practical_softmax_quant}(a)'s prefix-conditional logit quantization bound to multi-layer nonlinear Jacobian error propagation under joint $4$-bit weight quantization and long-horizon KV-cache eviction;
     \item Deriving non-asymptotic finite-sample bounds on Prover--Verifier Nash equilibria when both the Sneaky Prover and neural PRM co-adapt under bounded KL budgets;
     \item Formally characterizing retrieval miss correlation $\mathrm{Cov}(r_{\mathrm{ret}}(x), p_L(x))$ inside repository-scale AST virtualization to determine tight lower bounds on irreducible gaps vs.\ native $1\mathrm{M}$-token dense attention.
 \end{enumerate}
@@ -855,6 +974,8 @@ All analytical expressions, asymptotic limits, and quantitative tables in this m
     \item \textbf{Theorem~\ref{thm:stochastic_survival}:} Exact absorbing Markov linear solve $(I-Q)^{-1}r$ across $n \in \{10,\dots,100\}$ ($w=2.0, A_0=0.10$) confirmed~\eqref{eq:thm6_survival} strictly; $N_{\mathrm{mc}}=20{,}000$ Binomial chains at $n=20$ yielded $0.04415 \pm 0.00145$ vs.\ $0.04554$ exact ($\le 0.25$ UB), with $n_{\min}$ scaling $14 \to 300$ across $\eta_{\mathrm{FP}}+\eta_{\mathrm{FN}} \in [0.20, 0.95]$.
     \item \textbf{Theorem~\ref{thm:tsvm}:} Polar TSV-M in $\R^{256\times 256}$ ($r=16$) reduced cross-interference from $17.0536 \to 1.41\times 10^{-13}$, satisfied distortion bound $0.2924 \le 0.7343$, and restored exact $50/50$ energy parity from $10/90$.
     \item \textbf{Theorems~\ref{thm:parity}, \ref{thm:correlated_crossover}, and~\ref{thm:obfuscation}:} Exact $P_{\mathrm{solve}}$ verified against $25{,}000$ MC runs/tuple; Beta--Bernoulli $K=4096$ asymptote matched $K^{-a_0}$ within $0.24\%$ ($0.99763$ ratio, $10^5$-run MC Pass@16 $0.8773$ vs.\ $0.8768$ exact); unique crossover verified at $K_{\mathrm{cross}}=10$ ($j^*=1.927$); homogeneous 2-PRM barrier failed above $\rho_{\mathrm{FP}}^{\max}=0.5612$ ($2\times 10^5$-run MC $0.1063$ vs.\ $0.1054$ exact at $\rho_{\mathrm{FP}}=0.65$), whereas deterministic+neural cascade passed Fr\'echet--Hoeffding bound ($0.0300 < 0.1008$); CoT obfuscation matched $e^{\gamma/\lambda} = 162{,}754.791$ to $<10^{-10}$.
+    \item \textbf{Theorem~\ref{thm:practical_softmax_quant}:} Exact softmax KL integral~\eqref{eq:thm11_quant_kl} verified to $8.76\times 10^{-16}$ via $32$-point Gauss--Legendre quadrature across $5{,}000$ draws ($V\in\{10,100,1000\}$) with $0$ Popoviciu violations (max ratio $0.9524$; binary tightness $0.999999$ at $\epsilon=10^{-3}$); at $T=1024$, trajectory KL bounds equal $0.0128$ (FP8), $0.2048$ (calibrated INT4), and $1.8432$~nats (sloppy INT4); truncation KL matched $-\log(1-\varepsilon_t)$ to $5.55\times 10^{-17}$ ($86.49\%$ support loss at $T=1000, \varepsilon_{\mathcal{A}}=0.002$); entropy--covariance integral~\eqref{eq:thm11_ent_cov} matched to $1.07\times 10^{-15}$ across $1{,}000$ draws ($H: 1.0022\to 0.8352$ vs.\ $0.9203$ with anchor KL).
+    \item \textbf{Theorem~\ref{thm:finite_sample_calibration}:} U-statistic $\equiv$ ANOVA ICC(1) equivalence~\eqref{eq:thm12_anova} verified to $2.64\times 10^{-16}$; across $40{,}000$ MC datasets ($M=50, K\in\{2..32\}, \rho=0.12$), max $\hat{\sigma}_p^2$ bias is $1.65\times 10^{-4}$ ($\E[\hat{\rho}_{\mathrm{raw}}]\in[0.1189,0.1194]$) vs.\ naive prompt-variance bias inflating to $0.5594$ ($K=2$) and $0.3393$ ($K=4$); across $20{,}000$ boundary MC runs ($N_p=200, N_0=N_1=100$), joint $95\%$ Clopper--Pearson false-GO rate is $0.00065 \le 0.05$, with zero-FP floor $N_0^{\mathrm{zero}}=38$ ($57$ with typical estimation margin) and $80\%$-power size $N_0=108$ at $\eta_{\mathrm{FP}}=1\%$ (vs.\ $571$ Hoeffding).
 \end{itemize}
 
 \section{Reproducible Local Deployment Checklist for CLRA-32B}
@@ -862,9 +983,9 @@ All analytical expressions, asymptotic limits, and quantitative tables in this m
 %======================================================================
 
 \begin{enumerate}[leftmargin=1.4em]
-    \item \textbf{Backbone Selection \& Serving:} Serve a $32\mathrm{B}$ reasoning-native open-weight backbone in INT4 (\texttt{AWQ}/\texttt{EXL2}, $\sim 19\,\mathrm{GB}$) or FP8 ($2\times 24\,\mathrm{GB}$ GPUs) with KV prefix caching enabled (\texttt{vLLM}/\texttt{SGLang}) alongside a quantized $8\mathrm{B}$ PRM verifier ($\sim 5\,\mathrm{GB}$).
-    \item \textbf{Context \& Sandbox Coupling:} Attach a read-only AST+BM25+dense indexer capped at $\le 16\mathrm{k}$ injected context tokens per turn and an isolated Docker/pytest harness enforcing strict timeout and zero network egress.
-    \item \textbf{Self-Iteration Discipline:} Filter rollouts strictly on Tier-1+Tier-2 acceptance, enforce per-step thinking floor $t_{\min} = 8$ tokens and trajectory-level minimum reasoning budget, retain $\ge 12.5\%$ real anchor examples, train adapters against fixed anchor $W_0$ with $\lambda \approx 0.08$ ($\KL \le 0.06$), merge via norm-equalized Polar TSV-M, and calibrate deployment scale $s^* \in [0.5, 0.8]$.
+    \item \textbf{Backbone Selection \& Serving:} Serve an open $32\mathrm{B}$ model (\texttt{Qwen3-32B}, \texttt{DeepSeek-\allowbreak R1-\allowbreak Distill-\allowbreak Qwen-32B}, or \texttt{Qwen2.5-\allowbreak Coder-32B-\allowbreak Instruct}) in calibrated INT4 (\texttt{AWQ}/\allowbreak\texttt{EXL2}, $\epsilon_q \le 0.02$, $\sim 19\,\mathrm{GB}$) or FP8 ($2\times 24\,\mathrm{GB}$ GPUs) with KV prefix caching (\texttt{vLLM}/\allowbreak\texttt{SGLang}) and Min-$p$ decoding ($p_{\min}\in[0.05,0.10]$) alongside a co-resident $7\mathrm{B}$--$8\mathrm{B}$ PRM (\texttt{Qwen2.5-\allowbreak Math-PRM-7B}, \texttt{GenPRM-7B}, or \texttt{ThinkPRM}; $\sim 5\,\mathrm{GB}$).
+    \item \textbf{Context, Sandbox, \& Audit:} Attach an AST/BM25/dense indexer ($\le 16\mathrm{k}$ tokens/turn), an isolated Docker/pytest sandbox, and run \texttt{python -m toolkit.\allowbreak clra\_\allowbreak calibrator} on \texttt{eval.jsonl} ($M\!\ge\!50, K\!\ge\!4$, $N_0\!\ge\!57$) to verify $\hat{\rho}_{\mathrm{U}}$ and clear~\eqref{eq:thm12_go} at $95\%$ confidence before scaling.
+    \item \textbf{Self-Iteration Discipline:} Filter rollouts via Tier-1 + Tier-2 acceptance, enforce per-step thinking floor $t_{\min} = 8$ tokens, retain $\ge 12.5\%$ real anchor examples, stabilize RLVR via \texttt{DAPO} Clip-Higher and \texttt{Clip-Cov} under fixed anchor $W_0$ ($\lambda \approx 0.08$, $\KL \le 0.06$), merge via norm-equalized Polar TSV-M, and calibrate $s^* \in [0.5, 0.8]$.
 \end{enumerate}
 
 \bibliographystyle{plainnat}

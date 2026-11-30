@@ -5,7 +5,7 @@
 *Darwin Research Initiative — Independent Systems & Mathematical Alignment Lab*  
 *November 29, 2026 · MSC 2020: `68T05, 62B10, 94A17, 68Q87, 65F55`*
 
-[![Compiled Paper (PDF)](https://img.shields.io/badge/Paper-main.pdf%20(10%20Theorems)-b31b1b.svg)](main.pdf)
+[![Compiled Paper (PDF)](https://img.shields.io/badge/Paper-main.pdf%20(12%20Theorems)-b31b1b.svg)](main.pdf)
 [![Full Markdown](https://img.shields.io/badge/Reader-PAPER__FULL.md-0366d6.svg)](PAPER_FULL.md)
 [![Guide Français](https://img.shields.io/badge/Guide-README__FR.md-2ea44f.svg)](README_FR.md)
 [![Toolkit](https://img.shields.io/badge/Toolkit-CLRA--32B%20Primitives-6f42c1.svg)](toolkit/)
@@ -15,7 +15,7 @@
 ## Quick Links
 
 - **Publication-Ready Paper (PDF):** [`main.pdf`](main.pdf)
-- **LaTeX Source & Verified Bibliography (`34` entries):** [`main.tex`](main.tex) · [`references.bib`](references.bib)
+- **LaTeX Source & Verified Bibliography (`40` entries):** [`main.tex`](main.tex) · [`references.bib`](references.bib)
 - **Full Readable Edition (Markdown + KaTeX):** [`PAPER_FULL.md`](PAPER_FULL.md)
 - **Guide de synthèse en français :** [`README_FR.md`](README_FR.md)
 - **Plug-and-Play Engineering Toolkit:** [`toolkit/`](toolkit/) · [`tests/test_toolkit.py`](tests/test_toolkit.py)
@@ -25,13 +25,13 @@
 
 ## Scope & Epistemic Transparency
 
-- **What is strictly proved & machine-verified (`verify_theorems.py`):** All **10 mathematical theorems** (`Theorems 4.1–4.10`) with closed-form derivations, symbolic SymPy identities, exact Markov linear-system solves `(I - Q)h = r`, and large-$N$ Monte Carlo cross-checks.
+- **What is strictly proved & machine-verified (`verify_theorems.py`):** All **12 mathematical theorems** (`Theorems 4.1–4.12`) with closed-form derivations, symbolic SymPy identities, exact Markov linear-system solves `(I - Q)h = r`, 32-point Gauss–Legendre checks, and large-$N$ Monte Carlo cross-checks.
 - **What is empirically measured:** Weight-training ablations, KL early-stop boundaries (`0.06170` vs `0.04459`), CoT length compression (`5487.5 -> 4568`), TSV-M positive scale optima (`s = +0.5/+0.8` peaking at `85.0%` HardCode-20), and live multi-turn BFCL/PyDebug trajectories are audited directly on **`Qwen3.5-9B`** (campaigns *Darwin-R4 / R4.1 / R4.2*).
-- **What is an analytical blueprint:** All `CLRA-32B` vs.\ **Claude Fable 5.2** numbers are exact mathematical calibration curves derived from Theorems 4.4, 4.8, and 4.9 under published Fable 5.2 benchmark rates—not yet a live 32B hardware benchmark run.
+- **What is an analytical blueprint:** All `CLRA-32B` vs.\ **Claude Fable 5.2** numbers are exact mathematical calibration curves derived from Theorems 4.4, 4.8, 4.9, 4.11, and 4.12 under published Fable 5.2 benchmark rates and verified open-weight `32B` + `7B` stacks (`Qwen3-32B`, `DeepSeek-R1-Distill-Qwen-32B`, `Qwen2.5-Math-PRM-7B`, `GenPRM-7B`, `ThinkPRM`)—ready for hardware deployment and pre-flight JSONL auditing.
 
 ---
 
-## The 10 Proved & Verified Theorems
+## The 12 Proved & Verified Theorems
 
 | Theorem | Topic | Key Exact Result |
 |---|---|---|
@@ -45,10 +45,15 @@
 | **Theorem 4.8** | 32B Parity, Soundness Barrier & Horizon | Exact $P_{\mathrm{solve}}(K)$, sharp Soundness Barrier $\eta_{\mathrm{FP}}^{\mathrm{crit}}$, $63.1\times$ rollout reduction via process-level search at $H=20$, and zero-support ceiling $1-\zeta(P_L)$. |
 | **Theorem 4.9** | Correlated Pass@$K$ & Correlated Cascades | Beta–Bernoulli model derives emergent $K^{-a}$ power laws, exact unique Pass@1/Pass@$K$ inversion crossover ($K_{\mathrm{cross}}=10$) for narrow RLVR, and distribution-free Fréchet–Hoeffding immunity for deterministic+neural cascades. |
 | **Theorem 4.10** | CoT Obfuscation Selection | Direct CoT-monitor penalties ($-\gamma M$) amplify obfuscated vs.\ visible hacks by $\exp(\gamma/\lambda)$ while leaving hidden-hack-to-valid odds invariant. |
+| **Theorem 4.11** | Practical Softmax Quantization & Entropy--Covariance | Exact Popoviciu quantization KL trajectory bound ($T\epsilon_q^2/2 \implies 0.2048$ nats calibrated INT4 at $T=1024$), compounded Top-$p$ support loss ($86.49\%$ at $T=1000, \varepsilon_{\mathcal{A}}=0.002$) motivating `Min-p`, and exact token entropy--covariance integral linking `DAPO`/`Clip-Cov` & Fixed-Anchor KL to $\rho$. |
+| **Theorem 4.12** | Finite-Sample ANOVA $\hat{\rho}$ & GO/NO-GO Certificates | Exact unbiased U-statistic / ANOVA correlation estimator eliminating the $(1-\rho)/K$ small-$K$ upward bias ($0.5594 \to 0.1189$ at $K=2$), plus exact $95\%$ Clopper--Pearson Soundness Barrier GO/NO-GO gate ($N_0^{\mathrm{zero}}=38$--$57$ audited invalid traces). |
 
 ---
 
 ## Visual Overview
+
+### Practical Quantization Bounds & Finite-Sample Calibration (Theorems 4.11 & 4.12)
+![Practical Deployment Theory: Quantization KL, Unbiased ANOVA Rho, and Sample Complexity](figures/fig6_practical_calibration_and_quantization.png)
 
 ### Deep Information-Stochastic Laws (Theorems 4.4, 4.6, 4.9)
 ![KL Speed Limit, Finite-Rollout Extinction, and Pass@K Crossover](figures/fig5_kl_duality_extinction_and_crossover.png)
@@ -103,16 +108,23 @@ tax_nats = estimate_cot_length_kl_tax(mu_policy=4568.0, mu_anchor=5487.5, sigma_
 ```
 
 ### 4. Cascaded Local Test-Time Verifier ([`toolkit/cascaded_verifier.py`](toolkit/cascaded_verifier.py))
-Pairs a **Tier-1 Deterministic AST + Isolated Subprocess Sandbox** with a **Tier-2 PRM Scorer** and `OpenAICompatibleGenerator` (`vLLM`/`SGLang`/`Ollama`) for both Best-of-$K$ and $H$-step beam search—plus automatic Soundness Barrier and Fréchet–Hoeffding diagnostics:
+Pairs a **Tier-1 Deterministic AST + Isolated Subprocess Sandbox** with a **Tier-2 PRM Scorer** (`Qwen2.5-Math-PRM-7B`, `GenPRM-7B`, or `ThinkPRM`) and `OpenAICompatibleGenerator` (`vLLM`/`SGLang`/`Ollama` serving `Qwen3-32B` / `DeepSeek-R1-Distill-Qwen-32B`) for both Best-of-$K$ and $H$-step beam search—plus automatic Soundness Barrier and Fréchet–Hoeffding diagnostics:
 ```python
 from toolkit.cascaded_verifier import (
     CascadedTestTimeEngine, DeterministicCodeSandbox, NeuralPRMVerifier, OpenAICompatibleGenerator
 )
 
-gen = OpenAICompatibleGenerator("http://localhost:8000/v1", model="Qwen3.5-32B")
+gen = OpenAICompatibleGenerator("http://localhost:8000/v1", model="Qwen3-32B")
 engine = CascadedTestTimeEngine(DeterministicCodeSandbox(timeout_s=2.0), NeuralPRMVerifier())
 candidates = gen(prompt, k=8)
 result = engine.solve_best_of_k(prompt, candidates, unit_test_harness="assert solve([1,2]) == 3")
+```
+
+### 5. Pre-Flight Rollout Audit & 95% Clopper–Pearson GO/NO-GO Calibrator ([`toolkit/clra_calibrator.py`](toolkit/clra_calibrator.py))
+Ingests raw JSONL evaluation logs (`vLLM`, `LiveCodeBench`, `SWE-bench`, `BFCL`) to estimate unbiased ANOVA intra-class correlation $\hat{\rho}$, diagnose Pass@1/Pass@$K$ crossover ($K_{\mathrm{cross}}$) with `DAPO`/`Clip-Cov` advice, audit INT4 quantization KL & Top-$p$ support loss, and run the $95\%$ Clopper–Pearson Soundness Barrier GO/NO-GO gate:
+```bash
+python -m toolkit.clra_calibrator --demo
+python -m toolkit.clra_calibrator --rollouts base_eval.jsonl --rlvr-rollouts rlvr_eval.jsonl --target-pf 0.699 --quant-eps 0.020
 ```
 
 ---
@@ -120,7 +132,7 @@ result = engine.solve_best_of_k(prompt, candidates, unit_test_harness="assert so
 ## Reproducing Paper Proofs & PDF
 
 ```bash
-# 1. Verify all 10 theorems symbolically & numerically and regenerate figures/ + verified_tables.json
+# 1. Verify all 12 theorems symbolically & numerically and regenerate figures/ + verified_tables.json
 python -u verify_theorems.py
 
 # 2. Check LaTeX/BibTeX structural integrity

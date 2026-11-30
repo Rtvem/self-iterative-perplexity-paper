@@ -4,6 +4,7 @@ Modules:
   - tsvm_lora_merge: Norm-equalized Polar Task Singular Vector Merging (TSV-M) for LoRA adapters.
   - fixed_anchor_kl: Fixed-anchor KL guardrail, asymmetric token weighting, and DV CoT length-tax monitor.
   - cascaded_verifier: Tier-1 deterministic AST/subprocess sandbox + Tier-2 PRM test-time compute engine.
+  - clra_calibrator: Finite-sample ANOVA rho, Crossover, Clopper-Pearson GO/NO-GO, and Quantization KL audit.
 """
 
 from .tsvm_lora_merge import (
@@ -30,6 +31,16 @@ from .cascaded_verifier import (
     frechet_hoeffding_safe,
     soundness_barrier_report,
 )
+from .clra_calibrator import (
+    audit_quantization_and_truncation,
+    beta_bernoulli_pass_k,
+    calibrate_jsonl,
+    certify_soundness_barrier,
+    clopper_pearson_ci,
+    estimate_unbiased_rho,
+    load_rollouts_jsonl,
+    predict_pass_k_crossover,
+)
 
 __all__ = [
     "TSVMReport",
@@ -50,4 +61,12 @@ __all__ = [
     "SandboxResult",
     "frechet_hoeffding_safe",
     "soundness_barrier_report",
+    "audit_quantization_and_truncation",
+    "beta_bernoulli_pass_k",
+    "calibrate_jsonl",
+    "certify_soundness_barrier",
+    "clopper_pearson_ci",
+    "estimate_unbiased_rho",
+    "load_rollouts_jsonl",
+    "predict_pass_k_crossover",
 ]
