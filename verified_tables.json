@@ -401,5 +401,69 @@
       2287,
       5160
     ]
+  },
+  "theorem_4_13_tricritical_gittins_ttc": {
+    "max_closed_form_err": 1.478604289799611e-13,
+    "c_inf_base_a161": 10.3261,
+    "c_inf_anchor_rlvr_a221": 4.2453,
+    "sharpened_pareto_exponent_passive": 0.62,
+    "sharpened_pareto_exponent_stopped": 1.6316,
+    "sharpened_exponent_gain": 2.6316,
+    "sim_solvable_frac": 0.7375,
+    "target_acc_70_cost_fixed": 34.375,
+    "target_acc_70_cost_naive": 18.208,
+    "target_acc_70_cost_gittins": 14.709,
+    "speedup_gittins_vs_fixed_at_70pct": 2.34,
+    "speedup_gittins_vs_naive_at_70pct": 1.24,
+    "smith_optimal_order": [
+      "AST",
+      "UnitTests",
+      "PRM-1.5B",
+      "ThinkPRM-7B"
+    ],
+    "smith_opt_cost_ms": 79.4,
+    "neural_first_cost_ms": 425.66,
+    "smith_cascade_speedup_vs_reverse": 5.4
+  },
+  "theorem_4_14_fisher_tsvm": {
+    "ftsv_fisher_cross": -1.3956679143948005e-13,
+    "ftsv_pythagorean_err": 4.547473508864641e-13,
+    "euclid_tsvm_fisher_leak_ratio": 0.0411,
+    "biorth_45deg_kl_corr_emp": 0.994018,
+    "biorth_45deg_kl_corr_exact": 0.994018,
+    "cauchy_schwarz_slsqp_max_diff": 7.61159740791939e-09,
+    "util_optimal_scales": 1.4879,
+    "util_uniform_scales": 0.9863,
+    "utility_gain_pct": 50.85,
+    "canonical_2x2_kx4000_speedup": 1000.0,
+    "kappa_sweep": [
+      1.0,
+      10.0,
+      100.0,
+      1000.0,
+      10000.0
+    ],
+    "euc_comp_kl_curve": [
+      9.2042,
+      40.8144,
+      186.1674,
+      1352.3404,
+      10223.062
+    ],
+    "fey_comp_kl_curve": [
+      6.4437,
+      24.6186,
+      108.1936,
+      649.1362,
+      3808.3671
+    ],
+    "biorth_leak_curve": [
+      0.0,
+      0.66942,
+      0.96079,
+      0.99601,
+      0.9996
+    ],
+    "k10000_kl_reduction_ratio": 2.68
   }
 }

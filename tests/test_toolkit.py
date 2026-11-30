@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import math
 import struct
 import sys
 import tempfile
@@ -18,7 +19,9 @@ if str(ROOT) not in sys.path:
 
 from toolkit.tsvm_lora_merge import (
     _fast_lora_svd,
+    compute_kl_optimal_scales,
     load_safetensors_as_numpy,
+    merge_lora_fisher_tsvm,
     merge_lora_matrices,
     merge_peft_adapters,
     save_numpy_as_safetensors,
@@ -45,6 +48,16 @@ from toolkit.clra_calibrator import (
     estimate_unbiased_rho,
     main as calibrator_main,
     predict_pass_k_crossover,
+)
+from toolkit.adaptive_ttc_scheduler import (
+    GittinsTTCScheduler,
+    TaskPrior,
+    bayesian_hazard,
+    expected_compute_closed_form,
+    main as scheduler_main,
+    optimal_cascade_order,
+    speculative_escalation_check,
+    u_k_beta,
 )
 
 
@@ -322,6 +335,126 @@ class TestPracticalCalibrator(unittest.TestCase):
             rc = calibrator_main(["--demo", "--json-out", str(out_json)])
             self.assertEqual(rc, 0)
             self.assertTrue(out_json.is_file())
+
+
+class TestAdaptiveTTCScheduler(unittest.TestCase):
+    def test_closed_form_expected_compute_tricritical(self) -> None:
+        # Compare closed form across a<1, a=1, a>1 against brute-force sum
+        for (a, b) in [(0.62, 1.011579), (1.0, 4.0), (1.613333, 5.72), (2.211429, 3.931429)]:
+            for zt in (0.0, 0.2):
+                for K in (1, 8, 32):
+                    brute = sum(zt + (1.0 - zt) * u_k_beta(k, a, b) for k in range(K))
+                    cf = expected_compute_closed_form(K, a, b, zeta=zt)
+                    self.assertAlmostEqual(brute, cf, places=10)
+        # Finite ceiling check for a > 1, zeta = 0 (at K = 10^9)
+        c_inf = expected_compute_closed_form(10**9, 1.613333, 5.72, zeta=0.0)
+        self.assertAlmostEqual(c_inf, (1.613333 + 5.72 - 1.0) / 0.613333, places=3)
+        # Bayesian hazard strictly decreases
+        hs = [bayesian_hazard(k, 1.6, 5.7, zeta=0.2) for k in range(25)]
+        self.assertTrue(all(hs[k + 1] < hs[k] for k in range(24)))
+
+    def test_gittins_scheduler_beats_fixed_and_naive(self) -> None:
+        rng = np.random.default_rng(4130)
+        strata = [(100, 3.0, 1.5, 0.04, 0.5), (100, 1.5, 3.5, 0.15, 1.0), (100, 0.7, 5.5, 0.45, 2.5)]
+        priors = []
+        outcomes = {}
+        for idx_s, (cnt, a, b, zt, cc) in enumerate(strata):
+            for i in range(cnt):
+                tid = f"s{idx_s}_{i}"
+                priors.append(TaskPrior(tid, a, b, zt, cc))
+                outcomes[tid] = (
+                    np.zeros(32, dtype=int) if rng.random() < zt else rng.binomial(1, float(rng.beta(a, b)), size=32)
+                )
+        mean_c = float(np.mean([p.cost for p in priors]))
+        budget = len(priors) * 6 * mean_c
+        fixed_acc = sum(1 for arr in outcomes.values() if np.any(arr[:6] == 1)) / len(priors)
+
+        # Compute Naive early-stop accuracy at matched cost budget via cap sweep
+        naive_best = 0.0
+        for cap in range(1, 20):
+            cost_sum = 0.0
+            sol_sum = 0
+            for p in priors:
+                w = np.flatnonzero(outcomes[p.task_id][:cap] == 1)
+                if len(w) > 0:
+                    sol_sum += 1
+                    cost_sum += (int(w[0]) + 1) * p.cost
+                else:
+                    cost_sum += cap * p.cost
+            if cost_sum <= budget:
+                naive_best = max(naive_best, sol_sum / len(priors))
+
+        sched = GittinsTTCScheduler(priors, max_k_per_task=32)
+        res = sched.run_batch(lambda tid, k: bool(outcomes[tid][k]), total_budget=budget)
+        self.assertGreater(res["solve_rate"], fixed_acc)
+        self.assertGreaterEqual(res["solve_rate"], naive_best)
+
+    def test_smith_rule_cascade_order_and_speculative_pareto(self) -> None:
+        out = optimal_cascade_order([
+            {"name": "ThinkPRM", "reject_prob": 0.4, "cost": 400.0},
+            {"name": "AST", "reject_prob": 0.35, "cost": 0.1},
+            {"name": "PRM-1.5B", "reject_prob": 0.45, "cost": 40.0},
+            {"name": "Unit", "reject_prob": 0.55, "cost": 5.0},
+        ])
+        self.assertEqual(out["optimal_order"], ["AST", "Unit", "PRM-1.5B", "ThinkPRM"])
+        self.assertGreater(out["speedup_vs_worst_order"], 5.0)
+        sp_ok = speculative_escalation_check(p_draft=0.45, c_draft=1.0, p_big=0.70, c_big=8.0)
+        self.assertTrue(sp_ok["pareto_dominant"])
+        sp_bad = speculative_escalation_check(p_draft=0.10, c_draft=4.0, p_big=0.70, c_big=8.0)
+        self.assertFalse(sp_bad["pareto_dominant"])
+
+    def test_adaptive_scheduler_cli_demo(self) -> None:
+        self.assertEqual(scheduler_main(["--demo"]), 0)
+
+
+class TestFisherTSVM(unittest.TestCase):
+    def test_fisher_tsvm_zero_kl_cross_and_optimal_scales(self) -> None:
+        rng = np.random.default_rng(4140)
+        d_out, d_in, r = 64, 64, 6
+        act_rms = np.sqrt(np.geomspace(1000.0, 1.0, d_in))
+        out_rms = np.sqrt(np.geomspace(500.0, 1.0, d_out))
+        B1 = rng.normal(scale=0.04, size=(d_out, r))
+        A1 = rng.normal(scale=0.04, size=(r, d_in))
+        B2 = rng.normal(scale=0.04, size=(d_out, r))
+        A2 = rng.normal(scale=0.04, size=(r, d_in))
+
+        Bm, Am, rep = merge_lora_fisher_tsvm(
+            [(B1, A1), (B2, A2)],
+            activation_rms=act_rms,
+            output_fisher_rms=out_rms,
+            branch_gains=[2.5, 0.8],
+            kl_budget=0.06,
+        )
+        self.assertEqual(Bm.shape, (d_out, 2 * r))
+        self.assertLess(rep.kl_cross_fisher, 1e-10)
+        self.assertGreater(rep.optimal_scales[0], rep.optimal_scales[1])
+
+        # Verify Cauchy-Schwarz scales beat uniform scales at equal KL budget
+        gains = [2.4, 1.0]
+        nus = [0.6, 1.2]
+        s_opt = compute_kl_optimal_scales(gains, nus, kl_budget=0.06)
+        util_opt = sum(g * s for g, s in zip(gains, s_opt))
+        s_unif = math.sqrt(2.0 * 0.06 / sum(nu * nu for nu in nus))
+        util_unif = sum(gains) * s_unif
+        self.assertGreater(util_opt, util_unif)
+
+    def test_fisher_eckart_young_zero_latency_compression(self) -> None:
+        # Canonical diagonal separation + PEFT directory Fisher zero-latency rank-r test
+        act_2 = np.sqrt(np.array([4000.0, 1.0]))
+        B1 = np.array([[1.0], [0.0]])
+        A1 = np.array([[1.0, 0.0]])
+        B2 = np.array([[0.0], [2.0]])
+        A2 = np.array([[0.0, 1.0]])
+        Bm, Am, rep = merge_lora_fisher_tsvm(
+            [(B1, A1), (B2, A2)],
+            activation_rms=act_2,
+            equalize_kl_norm=False,
+            scale=1.0,
+            target_rank=1,
+        )
+        self.assertEqual(Bm.shape, (2, 1))
+        self.assertEqual(Am.shape, (1, 2))
+        self.assertGreater(rep.kl_compression_speedup, 100.0)
 
 
 if __name__ == "__main__":

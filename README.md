@@ -5,7 +5,7 @@
 *Darwin Research Initiative — Independent Systems & Mathematical Alignment Lab*  
 *November 29, 2026 · MSC 2020: `68T05, 62B10, 94A17, 68Q87, 65F55`*
 
-[![Compiled Paper (PDF)](https://img.shields.io/badge/Paper-main.pdf%20(12%20Theorems)-b31b1b.svg)](main.pdf)
+[![Compiled Paper (PDF)](https://img.shields.io/badge/Paper-main.pdf%20(14%20Theorems)-b31b1b.svg)](main.pdf)
 [![Full Markdown](https://img.shields.io/badge/Reader-PAPER__FULL.md-0366d6.svg)](PAPER_FULL.md)
 [![Guide Français](https://img.shields.io/badge/Guide-README__FR.md-2ea44f.svg)](README_FR.md)
 [![Toolkit](https://img.shields.io/badge/Toolkit-CLRA--32B%20Primitives-6f42c1.svg)](toolkit/)
@@ -15,7 +15,7 @@
 ## Quick Links
 
 - **Publication-Ready Paper (PDF):** [`main.pdf`](main.pdf)
-- **LaTeX Source & Verified Bibliography (`40` entries):** [`main.tex`](main.tex) · [`references.bib`](references.bib)
+- **LaTeX Source & Verified Bibliography (`44` entries):** [`main.tex`](main.tex) · [`references.bib`](references.bib)
 - **Full Readable Edition (Markdown + KaTeX):** [`PAPER_FULL.md`](PAPER_FULL.md)
 - **Guide de synthèse en français :** [`README_FR.md`](README_FR.md)
 - **Plug-and-Play Engineering Toolkit:** [`toolkit/`](toolkit/) · [`tests/test_toolkit.py`](tests/test_toolkit.py)
@@ -25,13 +25,13 @@
 
 ## Scope & Epistemic Transparency
 
-- **What is strictly proved & machine-verified (`verify_theorems.py`):** All **12 mathematical theorems** (`Theorems 4.1–4.12`) with closed-form derivations, symbolic SymPy identities, exact Markov linear-system solves `(I - Q)h = r`, 32-point Gauss–Legendre checks, and large-$N$ Monte Carlo cross-checks.
+- **What is strictly proved & machine-verified (`verify_theorems.py`):** All **14 mathematical theorems** (`Theorems 4.1–4.14`) with closed-form derivations, symbolic SymPy identities, exact Markov linear-system solves `(I - Q)h = r`, 32-point Gauss–Legendre checks, SLSQP vs. Cauchy–Schwarz optimality, and large-$N$ Monte Carlo cross-checks.
 - **What is empirically measured:** Weight-training ablations, KL early-stop boundaries (`0.06170` vs `0.04459`), CoT length compression (`5487.5 -> 4568`), TSV-M positive scale optima (`s = +0.5/+0.8` peaking at `85.0%` HardCode-20), and live multi-turn BFCL/PyDebug trajectories are audited directly on **`Qwen3.5-9B`** (campaigns *Darwin-R4 / R4.1 / R4.2*).
-- **What is an analytical blueprint:** All `CLRA-32B` vs.\ **Claude Fable 5.2** numbers are exact mathematical calibration curves derived from Theorems 4.4, 4.8, 4.9, 4.11, and 4.12 under published Fable 5.2 benchmark rates and verified open-weight `32B` + `7B` stacks (`Qwen3-32B`, `DeepSeek-R1-Distill-Qwen-32B`, `Qwen2.5-Math-PRM-7B`, `GenPRM-7B`, `ThinkPRM`)—ready for hardware deployment and pre-flight JSONL auditing.
+- **What is an analytical blueprint:** All `CLRA-32B` vs.\ **Claude Fable 5.2** numbers are exact mathematical calibration curves derived from Theorems 4.4, 4.8, 4.9, 4.11, 4.12, 4.13, and 4.14 under published Fable 5.2 benchmark rates and verified open-weight `32B` + `7B` stacks (`Qwen3-32B`, `DeepSeek-R1-Distill-Qwen-32B`, `Qwen2.5-Math-PRM-7B`, `GenPRM-7B`, `ThinkPRM`)—ready for hardware deployment and pre-flight JSONL auditing.
 
 ---
 
-## The 12 Proved & Verified Theorems
+## The 14 Proved & Verified Theorems
 
 | Theorem | Topic | Key Exact Result |
 |---|---|---|
@@ -47,10 +47,15 @@
 | **Theorem 4.10** | CoT Obfuscation Selection | Direct CoT-monitor penalties ($-\gamma M$) amplify obfuscated vs.\ visible hacks by $\exp(\gamma/\lambda)$ while leaving hidden-hack-to-valid odds invariant. |
 | **Theorem 4.11** | Practical Softmax Quantization & Entropy--Covariance | Exact Popoviciu quantization KL trajectory bound ($T\epsilon_q^2/2 \implies 0.2048$ nats calibrated INT4 at $T=1024$), compounded Top-$p$ support loss ($86.49\%$ at $T=1000, \varepsilon_{\mathcal{A}}=0.002$) motivating `Min-p`, and exact token entropy--covariance integral linking `DAPO`/`Clip-Cov` & Fixed-Anchor KL to $\rho$. |
 | **Theorem 4.12** | Finite-Sample ANOVA $\hat{\rho}$ & GO/NO-GO Certificates | Exact unbiased U-statistic / ANOVA correlation estimator eliminating the $(1-\rho)/K$ small-$K$ upward bias ($0.5594 \to 0.1189$ at $K=2$), plus exact $95\%$ Clopper--Pearson Soundness Barrier GO/NO-GO gate ($N_0^{\mathrm{zero}}=38$--$57$ audited invalid traces). |
+| **Theorem 4.13** | Tricritical TTC Phase ($a=1$), Gittins Scheduler & Smith's Rule | Exact closed-form $\mathbb{E}[\tau(K)]$, tricritical transition at $\rho_{\mathrm{crit}}=p/(1+p)$ ($C_\infty=4.25$–$10.33$ for $a>1$; $2.6316\times$ Pareto speedup for $a_1=0.62$), globally optimal Gittins index $I_i(k)=h_i(k)/c_i$ (**$2.34\times$** TTC compute savings on $M=1{,}200$ tasks), Smith's $r_j/c_j$ cascade order (**$5.4\times$**), & speculative $c_1/c_2 < p_1$. |
+| **Theorem 4.14** | Riemannian Fisher-Whitened TSV-M & Rank Compression | Proves condition-number breakdown $\frac{\kappa_Y-1}{\kappa_Y+1}\frac{\kappa_X-1}{\kappa_X+1}$ (`99.40%` KL leak on Euclidean $45^\circ$ bi-orthogonal adapters), exact second-order KL additivity via K-FAC whitening, closed-form Cauchy--Schwarz branch scales ($+50.85\%$ utility gain), & **zero-latency** Fisher-Eckart--Young rank-$r$ compression (**$1000\times$** lower KL on outlier-aligned updates at $\kappa_X=4000$, **$2.68\times$** on dense isotropic merges). |
 
 ---
 
 ## Visual Overview
+
+### Breakthrough Optimization Laws: Gittins TTC & Fisher-Whitened TSV-M (Theorems 4.13 & 4.14)
+![Tricritical TTC Phase Transition, Multi-Task Gittins Allocation, and Fisher-Eckart-Young Compression](figures/fig7_gittins_ttc_and_fisher_tsvm.png)
 
 ### Practical Quantization Bounds & Finite-Sample Calibration (Theorems 4.11 & 4.12)
 ![Practical Deployment Theory: Quantization KL, Unbiased ANOVA Rho, and Sample Complexity](figures/fig6_practical_calibration_and_quantization.png)
@@ -70,30 +75,38 @@
 
 Everything you need to apply these theorems immediately to LoRA fine-tuning, PEFT merging, and local test-time compute—with zero GPU required to run the demos/tests and clean PyTorch/HF `.safetensors` compatibility:
 
-### 1. One-Command Quickstart (Runs All 3 Modules End-to-End)
+### 1. One-Command Quickstart (Runs All 5 Modules End-to-End)
 ```bash
 pip install -r requirements.txt
 python toolkit/quickstart_demo.py
 python -m unittest discover -s tests -v
 ```
 
-### 2. Norm-Equalized Polar TSV-M for PEFT LoRA `.safetensors` ([`toolkit/tsvm_lora_merge.py`](toolkit/tsvm_lora_merge.py))
-Eliminates cross-adapter interference via fast $O((d_{\mathrm{out}}+d_{\mathrm{in}}) r^2)$ QR-SVD + Löwdin polar factors without materializing dense matrices, equalizes Frobenius energy skew (e.g., 90/10 $\to$ 50/50), and outputs a valid HF PEFT folder:
+### 2. Norm-Equalized & Fisher-Whitened TSV-M with Zero-Latency Rank-$r$ Compression ([`toolkit/tsvm_lora_merge.py`](toolkit/tsvm_lora_merge.py))
+Eliminates cross-adapter interference via fast $O((d_{\mathrm{out}}+d_{\mathrm{in}}) r^2)$ QR-SVD + Löwdin polar factors, supports **Riemannian Fisher-Whitened merging** (`merge_lora_fisher_tsvm`) + closed-form Cauchy–Schwarz KL scales + **zero-latency Fisher-Eckart–Young rank-$r$ compression** (`--target-rank r`, cutting functional KL distortion up to **$1000\times$** under activation outliers vs. naive Euclidean SVD):
 ```bash
+# Standard Euclidean Polar TSV-M:
 python -m toolkit.tsvm_lora_merge \
   --adapters ./adapters/code_lora ./adapters/agent_lora \
   --output ./adapters/merged_tsvm_s065 \
   --scale 0.65 --equalize-norm
+
+# Zero-Latency Fisher-Whitened Rank-r Consolidation (Theorem 4.14):
+python -m toolkit.tsvm_lora_merge \
+  --adapters ./adapters/code_lora ./adapters/agent_lora \
+  --output ./adapters/merged_ftsvm_r16 \
+  --activation-rms-json ./act_rms.json --target-rank 16 --kl-budget 0.06 --gains 2.4 1.2
 ```
 Or in Python:
 ```python
-from toolkit.tsvm_lora_merge import merge_peft_adapters
+from toolkit.tsvm_lora_merge import merge_lora_fisher_tsvm, merge_peft_adapters
 
-report = merge_peft_adapters(
-    ["./adapters/code_lora", "./adapters/agent_lora"],
-    "./adapters/merged_tsvm",
-    equalize_norm=True,
-    scale=0.65,  # target interior quadratic-KL s* (Theorem 4.7(d))
+Bm, Am, frep = merge_lora_fisher_tsvm(
+    [(B1, A1), (B2, A2)],
+    activation_rms=act_rms,
+    branch_gains=[2.4, 1.2],
+    kl_budget=0.06,
+    target_rank=r,  # zero extra inference latency vs single adapter!
 )
 ```
 
@@ -127,12 +140,29 @@ python -m toolkit.clra_calibrator --demo
 python -m toolkit.clra_calibrator --rollouts base_eval.jsonl --rlvr-rollouts rlvr_eval.jsonl --target-pf 0.699 --quant-eps 0.020
 ```
 
+### 6. Optimal Gittins Test-Time Compute Scheduler & Smith's Rule Cascade Optimizer ([`toolkit/adaptive_ttc_scheduler.py`](toolkit/adaptive_ttc_scheduler.py))
+Implements the globally optimal multi-prompt Gittins allocation index $I_i(k_i) = h_i(k_i)/c_i$ (`2.34x` TTC compute reduction vs. Fixed Best-of-$K$), Smith's $r_j/c_j$ cascade ordering (`5.4x` faster than neural-first verification), and the $c_1/c_2 < p_1$ speculative draft-then-escalate check:
+```bash
+python -m toolkit.adaptive_ttc_scheduler --demo
+```
+```python
+from toolkit.adaptive_ttc_scheduler import GittinsTTCScheduler, TaskPrior, optimal_cascade_order
+
+priors = [
+    TaskPrior.from_p_rho("task_fast", p=0.65, rho=0.22, zeta=0.05, cost=0.5),
+    TaskPrior.from_p_rho("task_hard", p=0.20, rho=0.45, zeta=0.40, cost=2.5),
+]
+sched = GittinsTTCScheduler(priors)
+summary = sched.run_batch(my_vllm_eval_fn, total_budget=100.0)
+cascade = optimal_cascade_order(verifier_stages)
+```
+
 ---
 
 ## Reproducing Paper Proofs & PDF
 
 ```bash
-# 1. Verify all 12 theorems symbolically & numerically and regenerate figures/ + verified_tables.json
+# 1. Verify all 14 theorems symbolically & numerically and regenerate figures/ + verified_tables.json
 python -u verify_theorems.py
 
 # 2. Check LaTeX/BibTeX structural integrity

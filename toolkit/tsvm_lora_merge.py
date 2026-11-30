@@ -155,6 +155,198 @@ class TSVMReport:
     scale: float
 
 
+@dataclass
+class FisherTSVMReport:
+    c_u_whitened: float
+    c_v_whitened: float
+    kl_cross_euclid_ratio: float
+    kl_cross_fisher: float
+    optimal_scales: List[float]
+    fisher_kl_compression_loss: float
+    euclid_kl_compression_loss: float
+    kl_compression_speedup: float
+    target_rank: int
+
+
+def compute_kl_optimal_scales(
+    gains: Sequence[float],
+    fisher_norms: Sequence[float],
+    kl_budget: float,
+    task_weights: Optional[Sequence[float]] = None,
+) -> List[float]:
+    """Exact Cauchy-Schwarz closed-form KL-optimal per-branch scales s_m* (Theorem 4.14c)."""
+    M = len(gains)
+    if M == 0:
+        raise ValueError("Need at least one branch")
+    if kl_budget <= 0.0:
+        return [0.0] * M
+    weights = list(task_weights) if task_weights is not None else [1.0] * M
+    ag = [max(0.0, float(a) * float(g)) for a, g in zip(weights, gains)]
+    denom_sq = sum((ag_m / max(float(nu), 1e-12)) ** 2 for ag_m, nu in zip(ag, fisher_norms))
+    if denom_sq <= 1e-30:
+        return [0.0] * M
+    pref = math.sqrt(2.0 * kl_budget) / math.sqrt(denom_sq)
+    return [float(pref * ag_m / (max(float(nu), 1e-12) ** 2)) for ag_m, nu in zip(ag, fisher_norms)]
+
+
+def _to_spd_factors(metric: Optional[np.ndarray], dim: int) -> Tuple[np.ndarray, np.ndarray]:
+    """Return (M^{1/2}, M^{-1/2}) supporting None (identity), 1D RMS diagonal vector, or 2D SPD matrix."""
+    if metric is None:
+        eye = np.eye(dim, dtype=np.float64)
+        return eye, eye
+    arr = np.asarray(metric, dtype=np.float64)
+    if arr.ndim == 1:
+        if arr.shape[0] != dim:
+            raise ValueError(f"Expected 1D RMS metric of length {dim}, got {arr.shape}")
+        # Clamp strictly positive activation/output RMS (sqrt of second moment -> directly sqrt of diagonal Sigma!)
+        rms = np.maximum(arr, 1e-8)
+        return np.diag(rms), np.diag(1.0 / rms)
+    if arr.ndim == 2 and arr.shape == (dim, dim):
+        eigvals, eigvecs = np.linalg.eigh(0.5 * (arr + arr.T))
+        eigvals = np.maximum(eigvals, 1e-10)
+        sq = eigvecs @ np.diag(np.sqrt(eigvals)) @ eigvecs.T
+        isq = eigvecs @ np.diag(1.0 / np.sqrt(eigvals)) @ eigvecs.T
+        return sq, isq
+    raise ValueError(f"Unsupported Fisher factor shape {arr.shape} for dim={dim}")
+
+
+def merge_lora_fisher_tsvm(
+    branch_pairs: Sequence[Tuple[np.ndarray, np.ndarray]],
+    activation_rms: Optional[np.ndarray] = None,
+    output_fisher_rms: Optional[np.ndarray] = None,
+    scalings: Optional[Sequence[float]] = None,
+    branch_gains: Optional[Sequence[float]] = None,
+    task_weights: Optional[Sequence[float]] = None,
+    kl_budget: Optional[float] = None,
+    equalize_kl_norm: bool = True,
+    scale: float = 0.65,
+    target_rank: Optional[int] = None,
+) -> Tuple[np.ndarray, np.ndarray, FisherTSVMReport]:
+    """Riemannian Fisher-Whitened TSV-M with KL-optimal scales & zero-latency rank-r compression (Theorem 4.14).
+
+    Eliminates functional KL cross-interference even when activation outlier condition numbers kappa_X >> 1
+    break Euclidean bi-orthogonal merging, computes closed-form Cauchy-Schwarz per-branch scales s_m* under
+    a KL budget B, and compresses back to `target_rank` via exact Fisher-Eckart-Young optimality.
+    """
+    M = len(branch_pairs)
+    if M == 0:
+        raise ValueError("Need at least one LoRA branch pair")
+    scalings = list(scalings) if scalings is not None else [1.0] * M
+    weights = list(task_weights) if task_weights is not None else [1.0 / M] * M
+
+    d_out = branch_pairs[0][0].shape[0]
+    d_in = branch_pairs[0][1].shape[1]
+    Gy_s, Gy_is = _to_spd_factors(output_fisher_rms, d_out)
+    Sx_s, Sx_is = _to_spd_factors(activation_rms, d_in)
+
+    U_hat_list, s_hat_list, Vt_hat_list, ranks, f_norms = [], [], [], [], []
+    U_euc_list, s_euc_list, Vt_euc_list = [], [], []
+    for (B_m, A_m), sc_m in zip(branch_pairs, scalings):
+        # Fast O((d_out + d_in) r^2) whitened SVD: Gy^{1/2} (sc*B) @ (A Sx^{1/2})
+        B64 = Gy_s @ np.asarray(B_m, dtype=np.float64)
+        A64 = np.asarray(A_m, dtype=np.float64) @ Sx_s
+        U_w, s_w, Vt_w = _fast_lora_svd(B64, A64, scaling=sc_m)
+        U_hat_list.append(U_w)
+        s_hat_list.append(s_w)
+        Vt_hat_list.append(Vt_w)
+        ranks.append(s_w.shape[0])
+        f_norms.append(float(np.linalg.norm(s_w)))
+
+        Ue, se, Vte = _fast_lora_svd(B_m, A_m, scaling=sc_m)
+        U_euc_list.append(Ue)
+        s_euc_list.append(se)
+        Vt_euc_list.append(Vte)
+
+    R = sum(ranks)
+    if R > min(d_out, d_in):
+        raise ValueError(f"Combined rank R={R} exceeds min(d_out={d_out}, d_in={d_in})")
+
+    U_cat = np.concatenate(U_hat_list, axis=1)
+    V_cat = np.concatenate([vt.T for vt in Vt_hat_list], axis=1)
+    U_til, c_u = _polar_orthogonalize(U_cat)
+    V_til, c_v = _polar_orthogonalize(V_cat)
+    offsets = np.cumsum([0] + ranks)
+
+    if kl_budget is not None and branch_gains is not None:
+        scales_used = compute_kl_optimal_scales(branch_gains, f_norms, kl_budget, task_weights=weights)
+    elif equalize_kl_norm and M > 1:
+        nu_bar = float(np.mean(f_norms))
+        scales_used = [float(scale * weights[m] * (nu_bar / max(fn, 1e-12))) for m, fn in enumerate(f_norms)]
+    else:
+        scales_used = [float(scale * weights[m]) for m in range(M)]
+
+    # Measure Euclidean TSV-M functional KL leak ratio vs F-TSV-M zero leak on first two branches
+    kl_cross_euc_ratio = 0.0
+    kl_cross_fisher = 0.0
+    if M >= 2:
+        r0, r1 = ranks[0], ranks[1]
+        kl_cross_fisher = abs(
+            float(
+                np.trace(
+                    ((U_til[:, :r0] * s_hat_list[0][None, :]) @ V_til[:, :r0].T).T
+                    @ ((U_til[:, r0 : r0 + r1] * s_hat_list[1][None, :]) @ V_til[:, r0 : r0 + r1].T)
+                )
+            )
+        )
+        Ue_cat = np.concatenate(U_euc_list, axis=1)
+        Ve_cat = np.concatenate([vt.T for vt in Vt_euc_list], axis=1)
+        Ue_til, _ = _polar_orthogonalize(Ue_cat)
+        Ve_til, _ = _polar_orthogonalize(Ve_cat)
+        B1_e = Gy_s @ (Ue_til[:, :r0] * (scales_used[0] * s_euc_list[0])[None, :])
+        A1_e = Ve_til[:, :r0].T @ Sx_s
+        B2_e = Gy_s @ (Ue_til[:, r0 : r0 + r1] * (scales_used[1] * s_euc_list[1])[None, :])
+        A2_e = Ve_til[:, r0 : r0 + r1].T @ Sx_s
+        # <dW1_e, dW2_e>_Fisher = tr((A1_e^T B1_e^T)(B2_e A2_e)) = tr((B1_e^T B2_e)(A2_e A1_e^T))
+        inner_e = abs(float(np.sum((B1_e.T @ B2_e) * (A1_e @ A2_e.T))))
+        n1_e = math.sqrt(max(float(np.sum((B1_e.T @ B1_e) * (A1_e @ A1_e.T))), 1e-30))
+        n2_e = math.sqrt(max(float(np.sum((B2_e.T @ B2_e) * (A2_e @ A2_e.T))), 1e-30))
+        kl_cross_euc_ratio = float(inner_e / (n1_e * n2_e))
+
+    sigma_cat = np.concatenate([scales_used[m] * s_hat_list[m] for m in range(M)])
+    out_rank = R if target_rank is None else min(int(target_rank), R)
+
+    # Full whitened factors B_w @ A_w = W_hat_merged (rank R)
+    B_w_full = U_til * sigma_cat[None, :]
+    A_w_full = V_til.T
+
+    fisher_loss = 0.0
+    euclid_loss = 0.0
+    if out_rank < R:
+        # Exact Fisher-Eckart-Young rank-r truncation via SVD of merged whitened matrix
+        Uw_m, sw_m, Vtw_m = _fast_lora_svd(B_w_full, A_w_full, scaling=1.0)
+        fisher_loss = 0.5 * float(np.sum(sw_m[out_rank:] ** 2))
+        B_w_out = Uw_m[:, :out_rank] * sw_m[:out_rank][None, :]
+        A_w_out = Vtw_m[:out_rank, :]
+
+        # Compare Euclidean SVD truncation KL loss on un-whitened merged matrix
+        B_unw_full = Gy_is @ B_w_full
+        A_unw_full = A_w_full @ Sx_is
+        Ue_m, se_m, Vte_m = _fast_lora_svd(B_unw_full, A_unw_full, scaling=1.0)
+        B_res_left = Gy_s @ (Ue_m[:, out_rank:] * se_m[out_rank:][None, :])
+        A_res_right = Vte_m[out_rank:, :] @ Sx_s
+        euclid_loss = 0.5 * float(np.sum((B_res_left.T @ B_res_left) * (A_res_right @ A_res_right.T)))
+    else:
+        B_w_out = B_w_full
+        A_w_out = A_w_full
+
+    B_out = Gy_is @ B_w_out
+    A_out = A_w_out @ Sx_is
+    speedup = float(euclid_loss / fisher_loss) if fisher_loss > 1e-18 else (1.0 if euclid_loss <= 1e-18 else float("inf"))
+
+    rep = FisherTSVMReport(
+        c_u_whitened=round(c_u, 6),
+        c_v_whitened=round(c_v, 6),
+        kl_cross_euclid_ratio=round(kl_cross_euc_ratio, 6),
+        kl_cross_fisher=kl_cross_fisher,
+        optimal_scales=[round(s, 6) for s in scales_used],
+        fisher_kl_compression_loss=round(fisher_loss, 8),
+        euclid_kl_compression_loss=round(euclid_loss, 8),
+        kl_compression_speedup=round(speedup, 2) if math.isfinite(speedup) else speedup,
+        target_rank=out_rank,
+    )
+    return B_out.astype(np.float32), A_out.astype(np.float32), rep
+
+
 def _fast_lora_svd(
     B: np.ndarray,
     A: np.ndarray,
@@ -367,8 +559,15 @@ def merge_peft_adapters(
     equalize_norm: bool = True,
     scale: float = 0.65,
     target_rank: Optional[int] = None,
+    activation_rms_map: Optional[Dict[str, Sequence[float]]] = None,
+    kl_budget_per_layer: Optional[float] = None,
+    branch_gains: Optional[Sequence[float]] = None,
 ) -> Dict[str, Any]:
-    """Merge M HF PEFT LoRA adapter directories cleanly into `output_dir`."""
+    """Merge M HF PEFT LoRA adapter directories cleanly into `output_dir`.
+
+    When `activation_rms_map` (mapping module prefix -> input RMS vector) is provided, uses
+    Riemannian Fisher-Whitened TSV-M and Fisher-Eckart-Young rank-r compression (Theorem 4.14).
+    """
     dirs = [Path(d) for d in adapter_dirs]
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -398,6 +597,7 @@ def merge_peft_adapters(
     merged_tensors: Dict[str, np.ndarray] = {}
     layer_reports: List[Dict[str, Any]] = []
     out_r: Optional[int] = None
+    used_fisher = bool(activation_rms_map)
 
     for prefix in sorted(all_prefixes):
         present = [m for m in range(len(dirs)) if prefix in key_maps[m]]
@@ -415,20 +615,40 @@ def merge_peft_adapters(
         if w_sum > 0 and len(present) < len(dirs):
             branch_weights = [bw / w_sum for bw in branch_weights]
 
-        Bm, Am, rep = merge_lora_matrices(
-            branch_pairs,
-            scalings=branch_scalings,
-            weights=branch_weights,
-            equalize_norm=equalize_norm,
-            scale=scale,
-            target_rank=target_rank,
-        )
-        out_r = Bm.shape[1]
-        kA_out = key_maps[present[0]][prefix][0]
-        kB_out = key_maps[present[0]][prefix][1]
-        merged_tensors[kA_out] = Am
-        merged_tensors[kB_out] = Bm
-        layer_reports.append({"module": prefix, "n_branches": len(present), **rep.__dict__})
+        if activation_rms_map is not None and prefix in activation_rms_map:
+            gains_p = [branch_gains[m] for m in present] if branch_gains is not None else None
+            Bm, Am, frep = merge_lora_fisher_tsvm(
+                branch_pairs,
+                activation_rms=np.asarray(activation_rms_map[prefix], dtype=np.float64),
+                scalings=branch_scalings,
+                branch_gains=gains_p,
+                task_weights=branch_weights,
+                kl_budget=kl_budget_per_layer,
+                equalize_kl_norm=equalize_norm,
+                scale=scale,
+                target_rank=target_rank,
+            )
+            out_r = Bm.shape[1]
+            kA_out = key_maps[present[0]][prefix][0]
+            kB_out = key_maps[present[0]][prefix][1]
+            merged_tensors[kA_out] = Am
+            merged_tensors[kB_out] = Bm
+            layer_reports.append({"module": prefix, "n_branches": len(present), "mode": "fisher_tsvm", **frep.__dict__})
+        else:
+            Bm, Am, rep = merge_lora_matrices(
+                branch_pairs,
+                scalings=branch_scalings,
+                weights=branch_weights,
+                equalize_norm=equalize_norm,
+                scale=scale,
+                target_rank=target_rank,
+            )
+            out_r = Bm.shape[1]
+            kA_out = key_maps[present[0]][prefix][0]
+            kB_out = key_maps[present[0]][prefix][1]
+            merged_tensors[kA_out] = Am
+            merged_tensors[kB_out] = Bm
+            layer_reports.append({"module": prefix, "n_branches": len(present), "mode": "euclid_tsvm", **rep.__dict__})
 
     save_numpy_as_safetensors(merged_tensors, out / "adapter_model.safetensors", metadata={"format": "pt"})
     base_cfg = dict(configs[0]) if configs and configs[0] else {"peft_type": "LORA"}
@@ -437,15 +657,18 @@ def merge_peft_adapters(
     base_cfg["lora_alpha"] = final_r  # exact scaling = 1.0 matches merged B @ A
     (out / "adapter_config.json").write_text(json.dumps(base_cfg, indent=2), encoding="utf-8")
 
+    euclid_layers = [r for r in layer_reports if r.get("mode") == "euclid_tsvm"]
     summary = {
         "n_adapters": len(dirs),
         "n_modules_merged": len(layer_reports),
+        "fisher_whitened_used": used_fisher,
         "equalize_norm": equalize_norm,
         "scale": scale,
-        "mean_cross_before_fro": round(float(np.mean([r["cross_before_fro"] for r in layer_reports])), 6) if layer_reports else 0.0,
-        "max_cross_after_fro": float(np.max([r["cross_after_fro"] for r in layer_reports])) if layer_reports else 0.0,
-        "mean_energy_shares_before": np.mean([r["energy_shares_before"] for r in layer_reports], axis=0).tolist() if layer_reports and len(dirs) > 1 else [],
-        "mean_energy_shares_after": np.mean([r["energy_shares_after"] for r in layer_reports], axis=0).tolist() if layer_reports and len(dirs) > 1 else [],
+        "target_rank": final_r,
+        "mean_cross_before_fro": round(float(np.mean([r["cross_before_fro"] for r in euclid_layers])), 6) if euclid_layers else 0.0,
+        "max_cross_after_fro": float(np.max([r["cross_after_fro"] for r in euclid_layers])) if euclid_layers else 0.0,
+        "mean_energy_shares_before": np.mean([r["energy_shares_before"] for r in euclid_layers], axis=0).tolist() if euclid_layers and len(dirs) > 1 else [],
+        "mean_energy_shares_after": np.mean([r["energy_shares_after"] for r in euclid_layers], axis=0).tolist() if euclid_layers and len(dirs) > 1 else [],
         "layers": layer_reports,
     }
     (out / "merge_report.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
@@ -490,6 +713,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--equalize-norm", dest="equalize_norm", action="store_true", default=True)
     parser.add_argument("--no-equalize-norm", dest="equalize_norm", action="store_false")
     parser.add_argument("--target-rank", type=int, default=None, help="Optional truncated output rank")
+    parser.add_argument("--activation-rms-json", type=Path, default=None, help="Optional JSON mapping module prefix -> input RMS vector for Fisher-Whitened TSV-M")
+    parser.add_argument("--kl-budget", type=float, default=None, help="Optional per-layer Fisher KL budget B for closed-form Cauchy-Schwarz scales")
+    parser.add_argument("--gains", nargs="+", type=float, default=None, help="Optional per-branch capability gains g_m for --kl-budget scaling")
     parser.add_argument("--demo", action="store_true", help="Run synthetic 2-adapter safetensors merge demo")
     args = parser.parse_args(argv)
 
@@ -498,6 +724,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0
     if not args.adapters or not args.output:
         parser.error("Provide --adapters <dir1> <dir2> ... --output <out_dir> or use --demo")
+    act_map = (
+        json.loads(args.activation_rms_json.read_text(encoding="utf-8"))
+        if args.activation_rms_json is not None
+        else None
+    )
     summary = merge_peft_adapters(
         args.adapters,
         args.output,
@@ -505,6 +736,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         equalize_norm=args.equalize_norm,
         scale=args.scale,
         target_rank=args.target_rank,
+        activation_rms_map=act_map,
+        kl_budget_per_layer=args.kl_budget,
+        branch_gains=args.gains,
     )
     print(json.dumps({k: v for k, v in summary.items() if k != "layers"}, indent=2))
     return 0

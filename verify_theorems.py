@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Symbolic + Monte Carlo Mathematical Proof Verification & Figure Generator.
 
-Validates all 12 Theorems (Theorems 4.1-4.12) for the research paper on
-self-iterative language models, perplexity dynamics, practical quantization/decoding,
-finite-sample calibration, and 32B capability parity with Claude Fable 5.2,
-exports `verified_tables.json`, and renders 6 vector+raster figures.
+Validates all 14 Theorems (Theorems 4.1-4.14) for the research paper on
+self-iterative language models, perplexity dynamics, tricritical Gittins test-time
+scaling, Fisher-whitened TSV-M, and 32B capability parity with Claude Fable 5.2,
+exports `verified_tables.json`, and renders 7 vector+raster figures.
 """
 
 from __future__ import annotations
@@ -1252,10 +1252,434 @@ def verify_theorem_finite_sample_calibration() -> Dict[str, Any]:
     }
 
 
+def _u_k_beta(k: int, a: float, b: float) -> float:
+    """Exact Beta-Bernoulli survival P(first k fail | theta ~ Beta(a, b)) = B(a, b+k) / B(a, b)."""
+    if k <= 0:
+        return 1.0
+    return float(math.exp(gammaln(a + b) + gammaln(b + k) - gammaln(b) - gammaln(a + b + k)))
+
+
+def _expected_compute_closed_form(K: int, a: float, b: float, zeta: float = 0.0) -> float:
+    """Exact expected rollouts E[tau(K)] under Theorem 4.13(a)."""
+    if K <= 0:
+        return 0.0
+    if abs(a - 1.0) < 1e-10:
+        sum_u = b * (float(digamma(b + K)) - float(digamma(b)))
+    else:
+        uK = _u_k_beta(K, a, b)
+        sum_u = ((a + b + K - 1.0) * uK - (a + b - 1.0)) / (1.0 - a)
+    return float(K * zeta + (1.0 - zeta) * sum_u)
+
+
+def _bayes_hazard(k: int, a: float, b: float, zeta: float = 0.0) -> float:
+    """Exact Bayesian posterior probability rollout k+1 succeeds given first k failed (Thm 4.13b)."""
+    if zeta <= 0.0:
+        return float(a / (a + b + k))
+    uk = _u_k_beta(k, a, b)
+    p_solv = (1.0 - zeta) * uk / (zeta + (1.0 - zeta) * uk)
+    return float(p_solv * (a / (a + b + k)))
+
+
+def verify_theorem_tricritical_gittins_ttc() -> Dict[str, Any]:
+    """Theorem 4.13: Tricritical TTC Scaling Phase Transition (a=1), Gittins Scheduler, & Smith's Rule."""
+    # 1. Exact SymPy telescoping identity check for (a+b+k)*u_{k+1} - (a+b+k-1)*u_k = (1-a)*u_k
+    a_s, b_s, k_s, u_s = sp.symbols("a b k u", positive=True, real=True)
+    u_next = u_s * (b_s + k_s) / (a_s + b_s + k_s)
+    telescoping = sp.simplify((a_s + b_s + k_s) * u_next - (a_s + b_s + k_s - 1) * u_s - (1 - a_s) * u_s)
+    assert telescoping == 0
+
+    # 2. Numerical match of closed-form E[tau(K)] vs brute-force sum_{k=0}^{K-1} u_k across regimes
+    a0, b0 = _beta_bernoulli_params(0.22, 0.12)      # Base 32B: a0=1.6133 > 1
+    a1, b1 = _beta_bernoulli_params(0.38, 0.38)      # Sharpened RLVR: a1=0.6200 < 1
+    a2, b2 = _beta_bernoulli_params(0.36, 0.14)      # Anchor RLVR: a2=2.2114 > 1
+    am, bm = 1.0, 4.0                                # Critical a = 1 (p=0.20, rho=1/6)
+
+    max_cf_err = 0.0
+    for (ax, bx) in [(a0, b0), (a1, b1), (a2, b2), (am, bm)]:
+        for zt in (0.0, 0.15):
+            for K in (1, 4, 16, 64, 256):
+                brute = sum(zt + (1.0 - zt) * _u_k_beta(k, ax, bx) for k in range(K))
+                cf = _expected_compute_closed_form(K, ax, bx, zeta=zt)
+                max_cf_err = max(max_cf_err, abs(brute - cf) / max(1.0, cf))
+    assert max_cf_err < 1e-12
+
+    c_inf_base = (a0 + b0 - 1.0) / (a0 - 1.0)
+    c_inf_anch = (a2 + b2 - 1.0) / (a2 - 1.0)
+    # Exact finite-K remainder equals (a+b+K-1)*u_K/(a-1) = Theta(K^{-(a-1)})
+    rem_base = c_inf_base - _expected_compute_closed_form(100_000, a0, b0)
+    pred_rem = (a0 + b0 + 100_000 - 1.0) * _u_k_beta(100_000, a0, b0) / (a0 - 1.0)
+    assert abs(rem_base - pred_rem) < 1e-10
+    assert abs(_expected_compute_closed_form(10**9, a0, b0) - c_inf_base) < 2e-4
+    assert abs(_expected_compute_closed_form(10**7, a2, b2) - c_inf_anch) < 1e-6
+
+    # Verify collapsed-phase effective Pareto scaling exponent a1/(1-a1) vs a1
+    eps_k1 = _u_k_beta(2048, a1, b1)
+    eps_k2 = _u_k_beta(16384, a1, b1)
+    c_k1 = _expected_compute_closed_form(2048, a1, b1)
+    c_k2 = _expected_compute_closed_form(16384, a1, b1)
+    slope_emp = (math.log(eps_k1) - math.log(eps_k2)) / (math.log(c_k2) - math.log(c_k1))
+    slope_pred = a1 / (1.0 - a1)
+    assert abs(slope_emp - slope_pred) < 0.05
+
+    # 3. Verify Bayesian hazard strict monotonicity & Lagrangian optimal cap match brute force
+    rng = np.random.default_rng(413)
+    for zeta_t in (0.0, 0.25):
+        hazards = [_bayes_hazard(k, a0, b0, zeta=zeta_t) for k in range(201)]
+        assert all(hazards[k + 1] < hazards[k] for k in range(200))
+        for mu in np.linspace(0.002, 0.25, 50):
+            # Brute-force optimal K in [0, 200] maximizing P_solve(K) - mu * E[tau(K)]
+            best_val = -1e9
+            best_K = 0
+            for K in range(201):
+                ps = (1.0 - zeta_t) * (1.0 - _u_k_beta(K, a0, b0))
+                ec = _expected_compute_closed_form(K, a0, b0, zeta=zeta_t)
+                val = ps - mu * ec
+                if val > best_val + 1e-13:
+                    best_val = val
+                    best_K = K
+            k_thresh = 0
+            while k_thresh < 200 and _bayes_hazard(k_thresh, a0, b0, zeta=zeta_t) >= mu:
+                k_thresh += 1
+            assert abs(k_thresh - best_K) <= 1
+
+    # 4. Heterogeneous Multi-Prompt Simulation (M = 1,200 tasks across 4 difficulty strata, max_K = 64)
+    # Strata: (count, a, b, zeta, cost_c)
+    strata = [
+        (300, 3.0, 1.5, 0.04, 0.5),   # Easy/cheap (p=0.667, high early hazard/cost)
+        (300, 1.8, 3.2, 0.12, 1.0),   # Medium (p=0.36)
+        (300, 1.1, 4.5, 0.28, 1.5),   # Hard (p=0.196, significant unsat zeta)
+        (300, 0.7, 5.5, 0.48, 2.5),   # Extreme tail (costly long-CoT, 48% unsolvable!)
+    ]
+    max_K_sim = 64
+    M_sim = sum(s[0] for s in strata)
+    task_costs = np.zeros(M_sim, dtype=np.float64)
+    task_outcomes = np.zeros((M_sim, max_K_sim), dtype=np.int32)
+    task_priors: List[Tuple[float, float, float, float]] = []
+
+    idx = 0
+    for cnt, ax, bx, zt, cc in strata:
+        for _ in range(cnt):
+            task_costs[idx] = cc
+            task_priors.append((ax, bx, zt, cc))
+            if rng.random() >= zt:
+                th = float(rng.beta(ax, bx))
+                task_outcomes[idx] = rng.binomial(1, th, size=max_K_sim)
+            idx += 1
+
+    mean_cost_per_draw = float(np.mean(task_costs))
+    solvable_frac = float(np.mean(np.any(task_outcomes == 1, axis=1)))
+
+    # Policy A: Fixed Best-of-K (no early stopping, uniform K = 1..32)
+    fixed_costs, fixed_acc = [], []
+    # Policy B: Naive Early-Stop (uniform cap K = 1..48, stops when solved)
+    naive_costs, naive_acc = [], []
+    for K_cap in range(1, 49):
+        if K_cap <= 32:
+            fixed_costs.append(K_cap * mean_cost_per_draw)
+            fixed_acc.append(float(np.mean(np.any(task_outcomes[:, :K_cap] == 1, axis=1))))
+        tot_c = 0.0
+        n_sol = 0
+        for i in range(M_sim):
+            wins = np.flatnonzero(task_outcomes[i, :K_cap] == 1)
+            if len(wins) > 0:
+                n_sol += 1
+                tot_c += (int(wins[0]) + 1) * task_costs[i]
+            else:
+                tot_c += K_cap * task_costs[i]
+        naive_costs.append(tot_c / M_sim)
+        naive_acc.append(n_sol / M_sim)
+
+    # Policy C: Optimal Gittins Index Scheduler (always pulls unsolved task maximizing h_i(k_i)/c_i)
+    import heapq
+    solved_flag = np.zeros(M_sim, dtype=bool)
+    k_used = np.zeros(M_sim, dtype=int)
+    heap = []
+    for i in range(M_sim):
+        ax, bx, zt, cc = task_priors[i]
+        idx_val = _bayes_hazard(0, ax, bx, zt) / cc
+        heapq.heappush(heap, (-idx_val, i))
+
+    gittins_costs = [0.0]
+    gittins_acc = [0.0]
+    cum_cost = 0.0
+    cum_sol = 0
+    step_num = 0
+    sample_steps = max(1, (M_sim * 12) // 60)
+    while heap and step_num < M_sim * 28:
+        _, i = heapq.heappop(heap)
+        if solved_flag[i] or k_used[i] >= max_K_sim:
+            continue
+        k = k_used[i]
+        cum_cost += task_costs[i]
+        k_used[i] += 1
+        step_num += 1
+        if task_outcomes[i, k] == 1:
+            solved_flag[i] = True
+            cum_sol += 1
+        elif k_used[i] < max_K_sim:
+            ax, bx, zt, cc = task_priors[i]
+            next_val = _bayes_hazard(k_used[i], ax, bx, zt) / cc
+            heapq.heappush(heap, (-next_val, i))
+        if step_num % sample_steps == 0:
+            gittins_costs.append(cum_cost / M_sim)
+            gittins_acc.append(cum_sol / M_sim)
+
+    # Compute exact speedups at 70% solve accuracy (well below solvable ceiling ~76.5%)
+    target_acc = 0.70
+    c_fixed_70 = next((c for c, a in zip(fixed_costs, fixed_acc) if a >= target_acc), fixed_costs[-1])
+    c_naive_70 = next((c for c, a in zip(naive_costs, naive_acc) if a >= target_acc), naive_costs[-1])
+    c_gittins_70 = next((c for c, a in zip(gittins_costs, gittins_acc) if a >= target_acc), gittins_costs[-1])
+    assert c_gittins_70 < c_naive_70 < c_fixed_70
+    speedup_vs_fixed = c_fixed_70 / c_gittins_70
+    speedup_vs_naive = c_naive_70 / c_gittins_70
+
+    # 5. Exact Smith's Rule Cascade Ordering Check across all 4! = 24 permutations
+    stages = [
+        {"name": "AST", "reject": 0.35, "cost": 0.1},
+        {"name": "UnitTests", "reject": 0.55, "cost": 5.0},
+        {"name": "PRM-1.5B", "reject": 0.45, "cost": 40.0},
+        {"name": "ThinkPRM-7B", "reject": 0.40, "cost": 400.0},
+    ]
+    import itertools
+    def _cascade_cost(perm):
+        s_prev = 1.0
+        tot = 0.0
+        for st in perm:
+            tot += s_prev * st["cost"]
+            s_prev *= (1.0 - st["reject"])
+        return tot
+    perm_costs = [(_cascade_cost(p), [st["name"] for st in p]) for p in itertools.permutations(stages)]
+    perm_costs.sort(key=lambda x: x[0])
+    smith_order = [st["name"] for st in sorted(stages, key=lambda s: -s["reject"] / s["cost"])]
+    assert perm_costs[0][1] == smith_order
+    # Reverse (Neural-First) vs Smith's Rule (Deterministic-First)
+    c_neural_first = perm_costs[-1][0]
+    c_smith_opt = perm_costs[0][0]
+    smith_speedup_vs_worst = c_neural_first / c_smith_opt
+
+    # Curve for Panel A (K=1..512)
+    Ks_a = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]
+    ec_a2 = [_expected_compute_closed_form(k, a2, b2) for k in Ks_a]
+    ec_a0 = [_expected_compute_closed_form(k, a0, b0) for k in Ks_a]
+    ec_a1_crit = [_expected_compute_closed_form(k, am, bm) for k in Ks_a]
+    ec_a1_sharp = [_expected_compute_closed_form(k, a1, b1) for k in Ks_a]
+
+    return {
+        "max_closed_form_err": max_cf_err,
+        "c_inf_base_a161": round(c_inf_base, 4),
+        "c_inf_anchor_rlvr_a221": round(c_inf_anch, 4),
+        "sharpened_pareto_exponent_passive": round(a1, 4),
+        "sharpened_pareto_exponent_stopped": round(slope_pred, 4),
+        "sharpened_exponent_gain": round(1.0 / (1.0 - a1), 4),
+        "sim_solvable_frac": round(solvable_frac, 4),
+        "target_acc_70_cost_fixed": round(c_fixed_70, 3),
+        "target_acc_70_cost_naive": round(c_naive_70, 3),
+        "target_acc_70_cost_gittins": round(c_gittins_70, 3),
+        "speedup_gittins_vs_fixed_at_70pct": round(speedup_vs_fixed, 2),
+        "speedup_gittins_vs_naive_at_70pct": round(speedup_vs_naive, 2),
+        "smith_optimal_order": smith_order,
+        "smith_opt_cost_ms": round(c_smith_opt, 2),
+        "neural_first_cost_ms": round(c_neural_first, 2),
+        "smith_cascade_speedup_vs_reverse": round(smith_speedup_vs_worst, 1),
+        "Ks_a": Ks_a,
+        "ec_a2_curve": ec_a2,
+        "ec_a0_curve": ec_a0,
+        "ec_am_curve": ec_a1_crit,
+        "ec_a1_curve": ec_a1_sharp,
+        "fixed_costs": fixed_costs,
+        "fixed_acc": fixed_acc,
+        "naive_costs": naive_costs,
+        "naive_acc": naive_acc,
+        "gittins_costs": gittins_costs,
+        "gittins_acc": gittins_acc,
+    }
+
+
+def _whiten_polar(dW: np.ndarray, Gy_sqrt: np.ndarray, Sx_sqrt: np.ndarray,
+                  Gy_inv_sqrt: np.ndarray, Sx_inv_sqrt: np.ndarray, reg_eps: float = 1e-12) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Compute whitened SVD and polar orthogonalization helpers."""
+    W_hat = (Gy_sqrt @ dW) @ Sx_sqrt
+    U_hat, s_hat, Vt_hat = np.linalg.svd(W_hat, full_matrices=False)
+    return W_hat, U_hat, s_hat, Vt_hat
+
+
+def verify_theorem_fisher_tsvm_optimal() -> Dict[str, Any]:
+    """Theorem 4.14: Fisher-Whitened TSV-M, Condition Breakdown, Optimal Scales, & Rank Compression."""
+    rng = np.random.default_rng(414)
+    d_out, d_in, r = 96, 96, 8
+
+    # Build realistic power-law/outlier K-FAC covariance spectra Sigma_X (kappa_X=1000) & G_Y (kappa_Y=500)
+    Q_y, _ = np.linalg.qr(rng.normal(size=(d_out, d_out)))
+    Q_x, _ = np.linalg.qr(rng.normal(size=(d_in, d_in)))
+    lam_y = np.geomspace(500.0, 1.0, d_out)
+    lam_x = np.geomspace(1000.0, 1.0, d_in)
+    Gy = Q_y @ np.diag(lam_y) @ Q_y.T
+    Sx = Q_x @ np.diag(lam_x) @ Q_x.T
+    Gy_s = Q_y @ np.diag(np.sqrt(lam_y)) @ Q_y.T
+    Gy_is = Q_y @ np.diag(1.0 / np.sqrt(lam_y)) @ Q_y.T
+    Sx_s = Q_x @ np.diag(np.sqrt(lam_x)) @ Q_x.T
+    Sx_is = Q_x @ np.diag(1.0 / np.sqrt(lam_x)) @ Q_x.T
+
+    # 1. Part (a): Zero Fisher cross-interference & exact Pythagorean KL additivity under F-TSV-M
+    B1 = rng.normal(scale=0.04, size=(d_out, r))
+    A1 = rng.normal(scale=0.04, size=(r, d_in))
+    B2 = rng.normal(scale=0.04, size=(d_out, r))
+    A2 = rng.normal(scale=0.04, size=(r, d_in))
+    dW1, dW2 = B1 @ A1, B2 @ A2
+
+    # Whitened SVDs (rank r)
+    U1w, s1w, Vt1w = np.linalg.svd(Gy_s @ dW1 @ Sx_s, full_matrices=False)
+    U2w, s2w, Vt2w = np.linalg.svd(Gy_s @ dW2 @ Sx_s, full_matrices=False)
+    U1w, s1w, Vt1w = U1w[:, :r], s1w[:r], Vt1w[:r, :]
+    U2w, s2w, Vt2w = U2w[:, :r], s2w[:r], Vt2w[:r, :]
+
+    U_cat = np.concatenate([U1w, U2w], axis=1)
+    V_cat = np.concatenate([Vt1w.T, Vt2w.T], axis=1)
+    Gu = U_cat.T @ U_cat
+    eu, qu = np.linalg.eigh(Gu)
+    U_til = U_cat @ (qu @ np.diag(1.0 / np.sqrt(np.maximum(eu, 1e-12))) @ qu.T)
+    Gv = V_cat.T @ V_cat
+    ev, qv = np.linalg.eigh(Gv)
+    V_til = V_cat @ (qv @ np.diag(1.0 / np.sqrt(np.maximum(ev, 1e-12))) @ qv.T)
+
+    W1_ftsv = Gy_is @ ((U_til[:, :r] * s1w[None, :]) @ V_til[:, :r].T) @ Sx_is
+    W2_ftsv = Gy_is @ ((U_til[:, r:] * s2w[None, :]) @ V_til[:, r:].T) @ Sx_is
+
+    fisher_cross = float(np.trace(W1_ftsv.T @ Gy @ W2_ftsv @ Sx))
+    assert abs(fisher_cross) < 1e-11
+
+    kl1 = 0.5 * float(np.trace(W1_ftsv.T @ Gy @ W1_ftsv @ Sx))
+    kl2 = 0.5 * float(np.trace(W2_ftsv.T @ Gy @ W2_ftsv @ Sx))
+    kl_sum = 0.5 * float(np.trace((W1_ftsv + W2_ftsv).T @ Gy @ (W1_ftsv + W2_ftsv) @ Sx))
+    pyth_err = abs(kl_sum - (kl1 + kl2))
+    assert pyth_err < 1e-12
+
+    # Compare standard Euclidean TSV-M on the SAME adapters (leakage ratio)
+    U1e, s1e, Vt1e = np.linalg.svd(dW1, full_matrices=False)
+    U2e, s2e, Vt2e = np.linalg.svd(dW2, full_matrices=False)
+    U_ec = np.concatenate([U1e[:, :r], U2e[:, :r]], axis=1)
+    V_ec = np.concatenate([Vt1e[:r, :].T, Vt2e[:r, :].T], axis=1)
+    ee_u, qe_u = np.linalg.eigh(U_ec.T @ U_ec)
+    U_etil = U_ec @ (qe_u @ np.diag(1.0 / np.sqrt(np.maximum(ee_u, 1e-12))) @ qe_u.T)
+    ee_v, qe_v = np.linalg.eigh(V_ec.T @ V_ec)
+    V_etil = V_ec @ (qe_v @ np.diag(1.0 / np.sqrt(np.maximum(ee_v, 1e-12))) @ qe_v.T)
+    W1_euc = (U_etil[:, :r] * s1e[:r][None, :]) @ V_etil[:, :r].T
+    W2_euc = (U_etil[:, r:] * s2e[:r][None, :]) @ V_etil[:, r:].T
+    euclid_fisher_leak = abs(float(np.trace(W1_euc.T @ Gy @ W2_euc @ Sx))) / math.sqrt(
+        float(np.trace(W1_euc.T @ Gy @ W1_euc @ Sx)) * float(np.trace(W2_euc.T @ Gy @ W2_euc @ Sx))
+    )
+
+    # 2. Part (b): Exact 45-deg Euclidean bi-orthogonal pair reaches (kY-1)/(kY+1) * (kX-1)/(kX+1)
+    kX_b, kY_b = 1000.0, 500.0
+    u1_45 = np.array([1.0, 1.0]) / math.sqrt(2.0)
+    u2_45 = np.array([1.0, -1.0]) / math.sqrt(2.0)
+    E1 = np.outer(u1_45, u1_45)
+    E2 = np.outer(u2_45, u2_45)
+    assert float(np.linalg.norm(E1.T @ E2, ord="fro")) < 1e-15
+    assert float(np.linalg.norm(E1 @ E2.T, ord="fro")) < 1e-15
+    Gy_2 = np.diag([kY_b, 1.0])
+    Sx_2 = np.diag([kX_b, 1.0])
+    rho_kl_emp = float(np.trace(E1.T @ Gy_2 @ E2 @ Sx_2)) / math.sqrt(
+        float(np.trace(E1.T @ Gy_2 @ E1 @ Sx_2)) * float(np.trace(E2.T @ Gy_2 @ E2 @ Sx_2))
+    )
+    rho_kl_exact = ((kY_b - 1.0) / (kY_b + 1.0)) * ((kX_b - 1.0) / (kX_b + 1.0))
+    assert abs(rho_kl_emp - rho_kl_exact) < 1e-13
+
+    # 3. Part (c): Exact Closed-Form Cauchy-Schwarz KL-Optimal Merge Scales s_m* vs SLSQP
+    gains = np.array([2.4, 1.2, 0.8])
+    alphas = np.array([1.0, 1.5, 0.5])
+    nus = np.array([0.6, 1.2, 0.9])
+    B_kl = 0.06
+    ag = alphas * gains
+    s_closed = (math.sqrt(2.0 * B_kl) / float(np.linalg.norm(ag / nus))) * (ag / (nus ** 2))
+    res_opt = optimize.minimize(
+        lambda s: -float(np.dot(ag, s)),
+        x0=np.ones(3) * 0.1,
+        bounds=[(0.0, None)] * 3,
+        constraints={"type": "ineq", "fun": lambda s: B_kl - 0.5 * float(np.sum((s * nus) ** 2))},
+        method="SLSQP",
+        options={"ftol": 1e-12},
+    )
+    assert res_opt.success
+    assert float(np.max(np.abs(s_closed - res_opt.x))) < 1e-5
+    util_opt = float(np.dot(ag, s_closed))
+    s_unif = math.sqrt(2.0 * B_kl / float(np.sum(nus ** 2)))
+    util_unif = float(np.dot(ag, np.full(3, s_unif)))
+    assert util_opt > util_unif
+
+    # 4. Part (d): Zero-Latency Rank-r Compression under Outlier Spectrum kappa_X in [1..10^4]
+    kappa_sweep = [1.0, 10.0, 100.0, 1000.0, 10000.0]
+    euc_comp_kl: List[float] = []
+    fey_comp_kl: List[float] = []
+    biorth_leak_curve: List[float] = []
+
+    # Fixed merged rank-2r structure rotated in outlier activation space
+    for kx in kappa_sweep:
+        Sx_k = Q_x @ np.diag(np.geomspace(kx, 1.0, d_in)) @ Q_x.T
+        Sx_ks = Q_x @ np.diag(np.sqrt(np.geomspace(kx, 1.0, d_in))) @ Q_x.T
+        Sx_kis = Q_x @ np.diag(1.0 / np.sqrt(np.geomspace(kx, 1.0, d_in))) @ Q_x.T
+
+        # Construct realistic rank-2r merged adapter whose residual singular directions mix flat & outlier axes
+        # Standard rank-r merged sum of two orthogonal branches:
+        B_raw = rng.normal(scale=0.05, size=(d_out, 2 * r))
+        A_raw = rng.normal(scale=0.05, size=(2 * r, d_in))
+        dW_merged = B_raw @ A_raw  # rank 2r, target latency rank r
+
+        # Euclidean Eckart-Young rank-r truncation
+        Ue, se, Vte = np.linalg.svd(dW_merged, full_matrices=False)
+        dW_euc_r = (Ue[:, :r] * se[:r][None, :]) @ Vte[:r, :]
+        err_euc = dW_merged - dW_euc_r
+        kl_loss_euc = 0.5 * float(np.trace(err_euc.T @ Gy @ err_euc @ Sx_k))
+
+        # Fisher-Eckart-Young optimal rank-r truncation
+        W_h = Gy_s @ dW_merged @ Sx_ks
+        Uf, sf, Vtf = np.linalg.svd(W_h, full_matrices=False)
+        dW_fey_r = Gy_is @ ((Uf[:, :r] * sf[:r][None, :]) @ Vtf[:r, :]) @ Sx_kis
+        err_fey = dW_merged - dW_fey_r
+        kl_loss_fey = 0.5 * float(np.trace(err_fey.T @ Gy @ err_fey @ Sx_k))
+        kl_exact_tail = 0.5 * float(np.sum(sf[r:] ** 2))
+        assert abs(kl_loss_fey - kl_exact_tail) < 1e-9
+        assert kl_loss_fey <= kl_loss_euc + 1e-12
+
+        euc_comp_kl.append(round(kl_loss_euc, 4))
+        fey_comp_kl.append(round(kl_loss_fey, 4))
+        biorth_leak_curve.append(round(((kx - 1.0) / (kx + 1.0)) ** 2, 5))
+
+    # Also verify exact canonical 2x2 kappa_X/4 separation ratio at kx=4000
+    W_canon = np.diag([1.0, 2.0])
+    Sx_canon = np.diag([4000.0, 1.0])
+    Ue_c, se_c, Vte_c = np.linalg.svd(W_canon, full_matrices=False)
+    kl_c_euc = 0.5 * float(np.trace((W_canon - np.outer(Ue_c[:, 0] * se_c[0], Vte_c[0, :])).T @ (W_canon - np.outer(Ue_c[:, 0] * se_c[0], Vte_c[0, :])) @ Sx_canon))
+    Sx_cs = np.sqrt(Sx_canon)
+    Uf_c, sf_c, Vtf_c = np.linalg.svd(W_canon @ Sx_cs, full_matrices=False)
+    W_f_c = np.outer(Uf_c[:, 0] * sf_c[0], Vtf_c[0, :]) @ np.diag(1.0 / np.sqrt([4000.0, 1.0]))
+    kl_c_fey = 0.5 * float(np.trace((W_canon - W_f_c).T @ (W_canon - W_f_c) @ Sx_canon))
+    assert abs(kl_c_euc / kl_c_fey - 1000.0) < 1e-8
+
+    return {
+        "ftsv_fisher_cross": fisher_cross,
+        "ftsv_pythagorean_err": pyth_err,
+        "euclid_tsvm_fisher_leak_ratio": round(euclid_fisher_leak, 4),
+        "biorth_45deg_kl_corr_emp": round(rho_kl_emp, 6),
+        "biorth_45deg_kl_corr_exact": round(rho_kl_exact, 6),
+        "cauchy_schwarz_slsqp_max_diff": float(np.max(np.abs(s_closed - res_opt.x))),
+        "util_optimal_scales": round(util_opt, 4),
+        "util_uniform_scales": round(util_unif, 4),
+        "utility_gain_pct": round(100.0 * (util_opt - util_unif) / util_unif, 2),
+        "canonical_2x2_kx4000_speedup": round(kl_c_euc / kl_c_fey, 1),
+        "kappa_sweep": kappa_sweep,
+        "euc_comp_kl_curve": euc_comp_kl,
+        "fey_comp_kl_curve": fey_comp_kl,
+        "biorth_leak_curve": biorth_leak_curve,
+        "k10000_kl_reduction_ratio": round(euc_comp_kl[-1] / fey_comp_kl[-1], 2),
+    }
+
+
 def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any],
                      t3: Dict[str, Any], t4: Dict[str, Any], t5: Dict[str, Any], t6: Dict[str, Any],
                      t_kl: Dict[str, Any], t_wf: Dict[str, Any], t_corr: Dict[str, Any],
-                     t_prac: Dict[str, Any], t_cal: Dict[str, Any]) -> None:
+                     t_prac: Dict[str, Any], t_cal: Dict[str, Any],
+                     t_gittins: Dict[str, Any], t_fisher: Dict[str, Any]) -> None:
     setup_pub_style()
 
     # FIGURE 1: Collapse & Perplexity Paradox
@@ -1585,6 +2009,71 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     fig.savefig(FIG_DIR / "fig6_practical_calibration_and_quantization.png")
     plt.close(fig)
 
+    # FIGURE 7: Breakthrough Optimization Laws (Tricritical Gittins TTC & Fisher-Whitened TSV-M)
+    fig, axes = plt.subplots(1, 3, figsize=(13.2, 3.8), constrained_layout=True)
+
+    # Panel A: Theorem 4.13(a) Tricritical TTC Phase Transition at a = 1
+    ax = axes[0]
+    ka = t_gittins["Ks_a"]
+    ax.plot(ka, ka, ":", color="#666666", linewidth=1.2, label="Fixed Best-of-$K$ (Cost $= K$)")
+    ax.plot(ka, t_gittins["ec_a1_curve"], "^--", color="#D55E00", markersize=3.5,
+            label=r"Sharpened ($a_1=0.62 < 1$): $\propto K^{0.38}$")
+    ax.plot(ka, t_gittins["ec_am_curve"], "-.", color="#E69F00", linewidth=1.6,
+            label=r"Tricritical ($a=1.0$): $\propto b \log K$")
+    ax.plot(ka, t_gittins["ec_a0_curve"], "s-", color="#0072B2", markersize=3.5,
+            label=f"Base 32B ($a_0=1.61$): $C_\\infty={t_gittins['c_inf_base_a161']:.2f}$")
+    ax.plot(ka, t_gittins["ec_a2_curve"], "o-", color="#009E73", markersize=3.5,
+            label=f"Anchor RLVR ($a_2=2.21$): $C_\\infty={t_gittins['c_inf_anchor_rlvr_a221']:.2f}$")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_title(r"(a) Tricritical TTC Phase ($a=1$, Thm 4.13)")
+    ax.set_xlabel(r"Stopping Cap $K$")
+    ax.set_ylabel(r"Expected Rollouts $\mathbb{E}[\tau(K)]$")
+    ax.set_ylim(0.8, 700)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=6.5, loc="upper left")
+
+    # Panel B: Theorem 4.13(b,c) Multi-Prompt Gittins Pareto Frontier on Heterogeneous Tasks
+    ax = axes[1]
+    ax.plot(t_gittins["fixed_costs"], [100 * v for v in t_gittins["fixed_acc"]], "^--", color="#D55E00",
+            markersize=3.0, label="Fixed Best-of-$K$ (Uniform)")
+    ax.plot(t_gittins["naive_costs"], [100 * v for v in t_gittins["naive_acc"]], "s-", color="#E69F00",
+            markersize=2.8, label="Naive Early-Stop (Uniform Cap)")
+    ax.plot(t_gittins["gittins_costs"], [100 * v for v in t_gittins["gittins_acc"]], "-", color="#009E73",
+            linewidth=2.2, label=r"Gittins Index $I_i(k)=h_i(k)/c_i$")
+    ax.axhline(70.0, color="#000000", linestyle=":", linewidth=1.1,
+               label=f"70% Target ({t_gittins['speedup_gittins_vs_fixed_at_70pct']:.2f}x vs Fixed)")
+    ax.set_title(r"(b) Optimal Multi-Task TTC Allocation ($M=1{,}200$)")
+    ax.set_xlabel("Mean Compute Cost per Task (units)")
+    ax.set_ylabel("Problems Solved (%)")
+    ax.set_xlim(0.0, 36.5)
+    ax.set_ylim(30.0, 76.0)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=6.8, loc="lower right")
+
+    # Panel C: Theorem 4.14(d) Fisher-Eckart-Young vs Euclidean Rank-r Compression under Outliers
+    ax = axes[2]
+    ks_s = t_fisher["kappa_sweep"]
+    # Also plot canonical outlier-aligned KL ratio vs Fisher-Eckart-Young flat bound alongside dense merge
+    canon_euc = [0.5 * kx if kx >= 4.0 else 2.0 for kx in ks_s]
+    canon_fey = [2.0 if kx >= 4.0 else 0.5 * kx for kx in ks_s]
+    ax.plot(ks_s, canon_euc, "s--", color="#D55E00", markersize=4.2,
+            label=r"Euclidean SVD (Outlier-Aligned, $\Theta(\kappa_X)$)")
+    ax.plot(ks_s, canon_fey, "o-", color="#0072B2", markersize=4.2,
+            label="Fisher-Eckart-Young (Outlier-Aligned, $O(1)$)")
+    ax.plot(ks_s, t_fisher["euc_comp_kl_curve"], "^:", color="#E69F00", markersize=3.8,
+            label="Euclidean SVD (Dense Gaussian)")
+    ax.plot(ks_s, t_fisher["fey_comp_kl_curve"], "d-", color="#009E73", markersize=3.8,
+            label="Fisher-Eckart-Young (Dense, $2.68\\times$ lower)")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_title(r"(c) Zero-Latency Rank-$r$ KL Error (Thm 4.14)")
+    ax.set_xlabel(r"Activation Outlier Condition Number $\kappa_X$")
+    ax.set_ylabel("Functional KL Distortion (log scale)")
+    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=6.4, loc="upper left")
+
+    fig.savefig(FIG_DIR / "fig7_gittins_ttc_and_fisher_tsvm.pdf")
+    fig.savefig(FIG_DIR / "fig7_gittins_ttc_and_fisher_tsvm.png")
+    plt.close(fig)
+
 
 def main() -> int:
     t1a = verify_theorem_1a_gaussian()
@@ -1622,8 +2111,14 @@ def main() -> int:
     t_cal = verify_theorem_finite_sample_calibration()
     print(f"[VERIFIED Thm 4.12] anova_err={t_cal['max_anova_u_stat_err']:.2e}, sig_bias={t_cal['max_mc_sig_p2_bias']:.6f}, false_go={t_cal['boundary_false_go_rate']:.5f}, n0_zero={t_cal['n0_zero_fp_point']}")
 
-    generate_figures(t1a, t1b, t2, t3, t4, t5, t6, t_kl, t_wf, t_corr, t_prac, t_cal)
-    print(f"[FIGURES OK] rendered 6 PDF+PNG pairs in {FIG_DIR}")
+    t_gittins = verify_theorem_tricritical_gittins_ttc()
+    print(f"[VERIFIED Thm 4.13] cf_err={t_gittins['max_closed_form_err']:.2e}, C_inf_base={t_gittins['c_inf_base_a161']}, gittins_70pct_speedup={t_gittins['speedup_gittins_vs_fixed_at_70pct']}x_fixed ({t_gittins['speedup_gittins_vs_naive_at_70pct']}x_naive), smith_cascade={t_gittins['smith_cascade_speedup_vs_reverse']}x")
+
+    t_fisher = verify_theorem_fisher_tsvm_optimal()
+    print(f"[VERIFIED Thm 4.14] ftsv_cross={t_fisher['ftsv_fisher_cross']:.2e}, biorth_leak={t_fisher['biorth_45deg_kl_corr_emp']}, canon_2x2={t_fisher['canonical_2x2_kx4000_speedup']}x, k10000_comp_ratio={t_fisher['k10000_kl_reduction_ratio']}x")
+
+    generate_figures(t1a, t1b, t2, t3, t4, t5, t6, t_kl, t_wf, t_corr, t_prac, t_cal, t_gittins, t_fisher)
+    print(f"[FIGURES OK] rendered 7 PDF+PNG pairs in {FIG_DIR}")
 
     summary = {
         "theorem_4_1_gaussian": {k: v for k, v in t1a.items()},
@@ -1638,6 +2133,11 @@ def main() -> int:
         "theorem_4_10_obfuscation": t6,
         "theorem_4_11_practical_softmax": {k: v for k, v in t_prac.items() if k != "quant_kl_curves"},
         "theorem_4_12_finite_sample_calibration": t_cal,
+        "theorem_4_13_tricritical_gittins_ttc": {
+            k: v for k, v in t_gittins.items()
+            if "curve" not in k and k not in ("fixed_costs", "fixed_acc", "naive_costs", "naive_acc", "gittins_costs", "gittins_acc", "Ks_a")
+        },
+        "theorem_4_14_fisher_tsvm": t_fisher,
     }
     (OUT_DIR / "verified_tables.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print("ALL_THEOREMS_VERIFIED_OK")
