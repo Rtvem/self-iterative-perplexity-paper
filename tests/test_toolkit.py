@@ -8,7 +8,10 @@ import math
 import struct
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import numpy as np
@@ -59,6 +62,21 @@ from toolkit.adaptive_ttc_scheduler import (
     speculative_escalation_check,
     u_k_beta,
 )
+from toolkit.extract_activation_rms import (
+    RunningRMSAccumulator,
+    compute_activation_rms_np,
+    main as extract_rms_main,
+)
+from toolkit.clra_engine import (
+    ASTRepoVirtualizer,
+    CLRAEngine,
+    CLRAEngineConfig,
+    CLRATask,
+    create_openai_proxy_server,
+    main as clra_engine_main,
+)
+from toolkit.clra_calibrator import load_rollouts_jsonl
+from benchmarks.run_local_parity_bench import main as bench_main, run_benchmark
 
 
 class TestTSVMLoRAMerge(unittest.TestCase):
@@ -455,6 +473,245 @@ class TestFisherTSVM(unittest.TestCase):
         self.assertEqual(Bm.shape, (2, 1))
         self.assertEqual(Am.shape, (1, 2))
         self.assertGreater(rep.kl_compression_speedup, 100.0)
+
+
+class TestActivationRMSExtractor(unittest.TestCase):
+    def test_streaming_rms_and_fisher_peft_merge_roundtrip(self) -> None:
+        rng = np.random.default_rng(77)
+        d_out, d_in, r = 48, 48, 6
+        mod_hf = "model.layers.0.self_attn.q_proj"
+        true_rms = np.sqrt(np.geomspace(1600.0, 1.0, d_in))
+
+        acc = RunningRMSAccumulator()
+        batches = [rng.normal(size=(20, 8, d_in)) * true_rms[None, None, :] for _ in range(3)]
+        full = np.concatenate([b.reshape(-1, d_in) for b in batches], axis=0)
+        for b in batches:
+            acc.update(mod_hf, b)
+
+        expected_rms = np.sqrt(np.mean(full * full, axis=0))
+        np.testing.assert_allclose(acc.rms_array(mod_hf), expected_rms, rtol=1e-6, atol=1e-6)
+        self.assertGreater(acc.condition_numbers()[mod_hf], 500.0)
+
+        one_shot = compute_activation_rms_np({mod_hf: full}, peft_prefix="")
+        self.assertIn(mod_hf, one_shot)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            act_json = root / "act_rms.json"
+            # Save WITHOUT `base_model.` prefix to verify _lookup_activation_rms resolves it cleanly
+            stats = acc.save_json(act_json, peft_prefix="")
+            self.assertEqual(stats["n_modules"], 1)
+            rms_map = json.loads(act_json.read_text(encoding="utf-8"))
+
+            for name, mult in [("exp_a", 1.0), ("exp_b", 2.5)]:
+                d = root / name
+                d.mkdir()
+                B = rng.normal(scale=0.04 * mult, size=(d_out, r)).astype(np.float32)
+                A = rng.normal(scale=0.04, size=(r, d_in)).astype(np.float32)
+                save_numpy_as_safetensors(
+                    {
+                        f"base_model.{mod_hf}.lora_B.weight": B,
+                        f"base_model.{mod_hf}.lora_A.weight": A,
+                    },
+                    d / "adapter_model.safetensors",
+                )
+                (d / "adapter_config.json").write_text(
+                    json.dumps({"peft_type": "LORA", "r": r, "lora_alpha": 12}), encoding="utf-8"
+                )
+
+            out_dir = root / "merged"
+            summary = merge_peft_adapters(
+                [root / "exp_a", root / "exp_b"],
+                out_dir,
+                activation_rms_map=rms_map,
+                branch_gains=[2.0, 1.0],
+                kl_budget_per_layer=0.06,
+                target_rank=r,
+            )
+            self.assertTrue(summary["fisher_whitened_used"])
+            self.assertEqual(summary["target_rank"], r)
+            self.assertLess(summary["layers"][0]["kl_cross_fisher"], 1e-10)
+            merged_t, _ = load_safetensors_as_numpy(out_dir / "adapter_model.safetensors")
+            self.assertEqual(merged_t[f"base_model.{mod_hf}.lora_B.weight"].shape, (d_out, r))
+
+    def test_extract_activation_rms_cli_demo(self) -> None:
+        self.assertEqual(extract_rms_main(["--demo"]), 0)
+
+
+class TestCLRAEngine(unittest.TestCase):
+    def test_ast_repo_virtualizer_bounds_and_retrieval(self) -> None:
+        virt = ASTRepoVirtualizer(ROOT / "toolkit")
+        self.assertGreater(len(virt.chunks), 20)
+        res = virt.retrieve("GittinsTTCScheduler optimal_cascade_order merge_lora_fisher_tsvm", max_tokens=600, top_k=6)
+        self.assertLessEqual(res["estimated_tokens"], 600)
+        self.assertTrue(len(res["chunks"]) >= 1)
+        self.assertTrue(len(res["context"]) > 0)
+
+    def test_smith_short_circuit_speculation_and_batch_jsonl(self) -> None:
+        prm_calls = [0]
+
+        def _counting_prm(_p: str, _c: str) -> float:
+            prm_calls[0] += 1
+            return 0.9
+
+        def _draft_gen(prompt: str, _k: int, _t: float) -> list[str]:
+            if "double_x" in prompt:
+                return ["```python\ndef double_x(x):\n    return 2 * x\n```"]
+            return ["```python\ndef broken(\n    return 0\n```"]
+
+        def _main_gen(prompt: str, _k: int, _t: float) -> list[str]:
+            if "square_x" in prompt:
+                return ["<think>Compute x * x.</think>\n```python\ndef square_x(x):\n    return x * x\n```"]
+            return ["```python\ndef double_x(x):\n    return 2 * x\n```"]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            log_path = Path(tmp) / "rollouts.jsonl"
+            engine = CLRAEngine(
+                main_generator=_main_gen,
+                draft_generator=_draft_gen,
+                prm=NeuralPRMVerifier(score_fn=_counting_prm, threshold=0.5),
+                repo_virtualizer=ASTRepoVirtualizer(ROOT / "toolkit"),
+                config=CLRAEngineConfig(cost_main=4.0, cost_draft=1.0, jsonl_log_path=log_path),
+            )
+            self.assertEqual(
+                engine.smith_plan["optimal_order"],
+                ["AST_Syntax_Safety", "UnitTests_Subprocess", "Neural_PRM"],
+            )
+
+            # Verify AST stage short-circuits before subprocess or PRM
+            prm_calls[0] = 0
+            bad = engine.verify_candidate("p", "```python\ndef f(:\n    pass\n```", "assert f() == 1")
+            self.assertFalse(bad["accepted"])
+            self.assertEqual(bad["reject_stage"], "AST_Syntax_Safety")
+            self.assertEqual(bad["stages_run"], ["AST_Syntax_Safety"])
+            self.assertEqual(prm_calls[0], 0)
+
+            # Solve single: draft fails AST -> main succeeds on attempt 1
+            res = engine.solve_single(
+                prompt="Implement square_x(x)",
+                unit_tests="assert square_x(4) == 16\nassert square_x(-3) == 9\n",
+                max_k=3,
+                task_id="square_x_single",
+            )
+            self.assertTrue(res["accepted"])
+            self.assertEqual(res["attempts"], 2)
+            self.assertEqual(res["tiers_used"], ["draft", "main"])
+            self.assertAlmostEqual(res["total_cost"], 5.0, places=4)
+
+            tasks = [
+                CLRATask("double_x", "Implement double_x(x)", "assert double_x(5) == 10\n", prior=TaskPrior("double_x", 3.0, 1.5, 0.05, 1.0)),
+                CLRATask("square_x", "Implement square_x(x)", "assert square_x(5) == 25\n", prior=TaskPrior("square_x", 2.0, 2.0, 0.05, 1.5)),
+            ]
+            batch = engine.solve_batch(tasks, total_budget=16.0, max_k_per_task=4, run_calibration=True)
+            self.assertEqual(batch["oracle_solved"], 2)
+            self.assertEqual(batch["draft_rollouts"], 2)
+            self.assertEqual(batch["main_rollouts"], 1)
+            self.assertTrue(log_path.is_file())
+            loaded = load_rollouts_jsonl(log_path)
+            self.assertGreaterEqual(loaded["n_p_total"], 3)
+
+    def test_openai_proxy_end_to_end(self) -> None:
+        def _draft(_p: str, _k: int, _t: float) -> list[str]:
+            return ["```python\ndef add1(x):\n    return x + 1\n```"]
+
+        def _main(_p: str, _k: int, _t: float) -> list[str]:
+            return ["Hello from CLRA-Local main model."]
+
+        engine = CLRAEngine(
+            main_generator=_main,
+            draft_generator=_draft,
+            repo_virtualizer=ASTRepoVirtualizer(ROOT / "toolkit"),
+            config=CLRAEngineConfig(model_name="CLRA-Test-32B", draft_model_name="CLRA-Test-8B"),
+        )
+        srv = create_openai_proxy_server("127.0.0.1", 0, engine, quiet=True)
+        port = srv.server_port
+        th = threading.Thread(target=srv.serve_forever, daemon=True)
+        th.start()
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=5) as r:
+                health = json.loads(r.read().decode("utf-8"))
+            self.assertEqual(health["status"], "ok")
+            self.assertEqual(health["model"], "CLRA-Test-32B")
+
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/v1/models", timeout=5) as r:
+                models = json.loads(r.read().decode("utf-8"))
+            self.assertEqual(models["data"][0]["id"], "CLRA-Test-32B")
+
+            # Code request with unit tests routed via draft
+            payload_code = json.dumps({
+                "model": "CLRA-Test-32B",
+                "messages": [{"role": "user", "content": "Write add1(x)"}],
+                "clra": {"unit_tests": "assert add1(2) == 3\n", "max_k": 2},
+            }).encode("utf-8")
+            req1 = urllib.request.Request(
+                f"http://127.0.0.1:{port}/v1/chat/completions",
+                data=payload_code,
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req1, timeout=10) as r:
+                resp1 = json.loads(r.read().decode("utf-8"))
+            self.assertTrue(resp1["clra_meta"]["accepted"])
+            self.assertEqual(resp1["clra_meta"]["tiers_used"], ["draft"])
+
+            # Plain chat fallback
+            payload_chat = json.dumps({
+                "messages": [{"role": "user", "content": "Say hello"}],
+            }).encode("utf-8")
+            req2 = urllib.request.Request(
+                f"http://127.0.0.1:{port}/v1/chat/completions",
+                data=payload_chat,
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req2, timeout=10) as r:
+                resp2 = json.loads(r.read().decode("utf-8"))
+            self.assertEqual(resp2["clra_meta"]["status"], "SINGLE_PASS_NO_TESTS")
+
+            # Malformed request -> 400
+            bad_req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/v1/chat/completions",
+                data=json.dumps({"messages": []}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(bad_req, timeout=5)
+            self.assertEqual(ctx.exception.code, 400)
+            ctx.exception.close()
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            th.join(timeout=2.0)
+
+    def test_clra_engine_cli_demo(self) -> None:
+        self.assertEqual(clra_engine_main(["--demo"]), 0)
+
+
+class TestLocalParityBenchmark(unittest.TestCase):
+    def test_parity_benchmark_mock_and_cli(self) -> None:
+        rep = run_benchmark(mode="mock", budget_per_task=10.0, repeats=1, seed=2026)
+        self.assertEqual(rep["mode"], "mock")
+        self.assertEqual(rep["n_tasks"], 12)
+        fixed_r, naive_r, clra_r = rep["results"]
+        self.assertGreater(clra_r["solve_rate"], fixed_r["solve_rate"])
+        self.assertGreaterEqual(clra_r["solve_rate"], naive_r["solve_rate"])
+        self.assertLess(clra_r["cost_per_solved"], fixed_r["cost_per_solved"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            md_out = root / "bench.md"
+            json_out = root / "bench.json"
+            roll_out = root / "rollouts.jsonl"
+            rc = bench_main([
+                "--mode", "mock",
+                "--budget-per-task", "10.0",
+                "--repeats", "1",
+                "--md-out", str(md_out),
+                "--json-out", str(json_out),
+                "--rollouts-out", str(roll_out),
+            ])
+            self.assertEqual(rc, 0)
+            self.assertTrue(md_out.is_file())
+            self.assertTrue(json_out.is_file())
+            self.assertTrue(roll_out.is_file())
 
 
 if __name__ == "__main__":

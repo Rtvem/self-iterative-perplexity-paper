@@ -1,11 +1,13 @@
-"""Plug-and-play engineering primitives backing the CLRA-32B architecture.
+"""Plug-and-play engineering primitives & turnkey engine backing CLRA-Local (CLRA-32B).
 
 Modules:
   - tsvm_lora_merge: Norm-equalized Polar TSV-M & Fisher-Whitened TSV-M + rank-r compression.
+  - extract_activation_rms: Diagonal K-FAC activation RMS collector (PyTorch hooks + pure-NumPy API).
   - fixed_anchor_kl: Fixed-anchor KL guardrail, asymmetric token weighting, and DV CoT length-tax monitor.
   - cascaded_verifier: Tier-1 deterministic AST/subprocess sandbox + Tier-2 PRM test-time compute engine.
   - clra_calibrator: Finite-sample ANOVA rho, Crossover, Clopper-Pearson GO/NO-GO, and Quantization KL audit.
   - adaptive_ttc_scheduler: Globally optimal Gittins Index TTC scheduler, Smith's Rule cascade, speculative check.
+  - clra_engine: Unified end-to-end orchestrator, AST/BM25 repo virtualizer, JSONL logger, and OpenAI proxy.
 """
 
 from .tsvm_lora_merge import (
@@ -54,6 +56,20 @@ from .adaptive_ttc_scheduler import (
     optimal_stopping_cap,
     speculative_escalation_check,
 )
+from .extract_activation_rms import (
+    RunningRMSAccumulator,
+    compute_activation_rms_np,
+    extract_hf_activation_rms,
+)
+from .clra_engine import (
+    ASTRepoVirtualizer,
+    CLRAEngine,
+    CLRAEngineConfig,
+    CLRATask,
+    VerifierStage,
+    create_openai_proxy_server,
+    serve_openai_proxy,
+)
 
 __all__ = [
     "FisherTSVMReport",
@@ -64,6 +80,9 @@ __all__ = [
     "merge_lora_fisher_tsvm",
     "merge_lora_matrices",
     "merge_peft_adapters",
+    "RunningRMSAccumulator",
+    "compute_activation_rms_np",
+    "extract_hf_activation_rms",
     "FixedAnchorKLConfig",
     "FixedAnchorKLMonitor",
     "KLStepMetrics",
@@ -92,4 +111,11 @@ __all__ = [
     "optimal_cascade_order",
     "optimal_stopping_cap",
     "speculative_escalation_check",
+    "ASTRepoVirtualizer",
+    "CLRAEngine",
+    "CLRAEngineConfig",
+    "CLRATask",
+    "VerifierStage",
+    "create_openai_proxy_server",
+    "serve_openai_proxy",
 ]

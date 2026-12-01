@@ -552,6 +552,26 @@ def _group_lora_keys(tensors: Dict[str, np.ndarray]) -> Dict[str, Tuple[str, str
     return {p: (d["A"], d["B"]) for p, d in pairs.items() if "A" in d and "B" in d}
 
 
+def _lookup_activation_rms(
+    activation_rms_map: Optional[Dict[str, Sequence[float]]],
+    prefix: str,
+) -> Optional[Sequence[float]]:
+    """Resolve PEFT module prefix against `activation_rms_map` with or without `base_model.`."""
+    if not activation_rms_map:
+        return None
+    if prefix in activation_rms_map:
+        return activation_rms_map[prefix]
+    if prefix.startswith("base_model."):
+        stripped = prefix[len("base_model.") :]
+        if stripped in activation_rms_map:
+            return activation_rms_map[stripped]
+    else:
+        prefixed = f"base_model.{prefix}"
+        if prefixed in activation_rms_map:
+            return activation_rms_map[prefixed]
+    return None
+
+
 def merge_peft_adapters(
     adapter_dirs: Sequence[Path | str],
     output_dir: Path | str,
@@ -615,11 +635,12 @@ def merge_peft_adapters(
         if w_sum > 0 and len(present) < len(dirs):
             branch_weights = [bw / w_sum for bw in branch_weights]
 
-        if activation_rms_map is not None and prefix in activation_rms_map:
+        rms_vec = _lookup_activation_rms(activation_rms_map, prefix)
+        if rms_vec is not None:
             gains_p = [branch_gains[m] for m in present] if branch_gains is not None else None
             Bm, Am, frep = merge_lora_fisher_tsvm(
                 branch_pairs,
-                activation_rms=np.asarray(activation_rms_map[prefix], dtype=np.float64),
+                activation_rms=np.asarray(rms_vec, dtype=np.float64),
                 scalings=branch_scalings,
                 branch_gains=gains_p,
                 task_weights=branch_weights,

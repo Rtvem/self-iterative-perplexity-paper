@@ -8,7 +8,7 @@
 [![Compiled Paper (PDF)](https://img.shields.io/badge/Paper-main.pdf%20(14%20Theorems)-b31b1b.svg)](main.pdf)
 [![Full Markdown](https://img.shields.io/badge/Reader-PAPER__FULL.md-0366d6.svg)](PAPER_FULL.md)
 [![Guide Français](https://img.shields.io/badge/Guide-README__FR.md-2ea44f.svg)](README_FR.md)
-[![Toolkit](https://img.shields.io/badge/Toolkit-CLRA--32B%20Primitives-6f42c1.svg)](toolkit/)
+[![Toolkit](https://img.shields.io/badge/Toolkit-CLRA--Local%20Stack%20(7%20Modules)-6f42c1.svg)](toolkit/)
 
 ---
 
@@ -18,7 +18,7 @@
 - **LaTeX Source & Verified Bibliography (`44` entries):** [`main.tex`](main.tex) · [`references.bib`](references.bib)
 - **Full Readable Edition (Markdown + KaTeX):** [`PAPER_FULL.md`](PAPER_FULL.md)
 - **Guide de synthèse en français :** [`README_FR.md`](README_FR.md)
-- **Plug-and-Play Engineering Toolkit:** [`toolkit/`](toolkit/) · [`tests/test_toolkit.py`](tests/test_toolkit.py)
+- **Turnkey CLRA-Local Toolkit & Benchmark:** [`toolkit/`](toolkit/) · [`benchmarks/run_local_parity_bench.py`](benchmarks/run_local_parity_bench.py) · [`tests/test_toolkit.py`](tests/test_toolkit.py)
 - **Symbolic / Markov / Monte Carlo Verification Suite:** [`verify_theorems.py`](verify_theorems.py) · [`verified_tables.json`](verified_tables.json) · [`check_latex.py`](check_latex.py)
 
 ---
@@ -75,7 +75,7 @@
 
 Everything you need to apply these theorems immediately to LoRA fine-tuning, PEFT merging, and local test-time compute—with zero GPU required to run the demos/tests and clean PyTorch/HF `.safetensors` compatibility:
 
-### 1. One-Command Quickstart (Runs All 5 Modules End-to-End)
+### 1. One-Command Quickstart (Runs All 7 Modules & Engine End-to-End)
 ```bash
 pip install -r requirements.txt
 python toolkit/quickstart_demo.py
@@ -156,6 +156,55 @@ sched = GittinsTTCScheduler(priors)
 summary = sched.run_batch(my_vllm_eval_fn, total_budget=100.0)
 cascade = optimal_cascade_order(verifier_stages)
 ```
+
+### 7. Diagonal K-FAC Activation RMS Collector ([`toolkit/extract_activation_rms.py`](toolkit/extract_activation_rms.py))
+Captures per-channel input activation RMS $\sqrt{\mathbb{E}[x_j^2]}$ in a single forward pass (zero backpropagation) via PyTorch forward pre-hooks on `Linear` LoRA target modules, exporting `act_rms.json` directly into `tsvm_lora_merge --activation-rms-json` (plus pure-NumPy streaming `RunningRMSAccumulator` and CPU `--demo`):
+```bash
+# 1. CPU end-to-end demo (streams heavy-tailed kappa_X ~ 4805 -> zero-latency Fisher TSV-M rank-r merge):
+python -m toolkit.extract_activation_rms --demo
+
+# 2. Extract from any Hugging Face model on ~64 calibration prompts (1 forward pass):
+python -m toolkit.extract_activation_rms \
+  --model Qwen/Qwen3-32B --prompts ./calib_prompts.jsonl --output ./act_rms.json
+```
+
+### 8. Turnkey CLRA-Local Engine, AST/BM25 Virtualizer & OpenAI Proxy ([`toolkit/clra_engine.py`](toolkit/clra_engine.py))
+Connects [`OpenAICompatibleGenerator`](toolkit/cascaded_verifier.py) (`Ollama`, `vLLM`, `SGLang`) with:
+- **AST + BM25 Repository Virtualizer** (`ASTRepoVirtualizer`, Section 6.4, strictly bounded at $\le 16\mathrm{k}$ tokens),
+- **Per-Task Speculative `8B -> 32B` Gate** ($c_1/c_2 < p_1(i)$, Theorem 4.13c),
+- **Smith's Rule Short-Circuit Verification Cascade** (`AST_Syntax_Safety -> UnitTests_Subprocess -> Neural_PRM`),
+- **Multi-Task Gittins Index Scheduler** + automatic JSONL rollout logging (`clra_calibrator`-ready), and
+- **Local OpenAI-compatible HTTP proxy** (`/v1/chat/completions`, `/v1/models`, `/health`):
+```bash
+# Self-contained CPU end-to-end demo (AST repo slicer + 8B->32B + Smith + Gittins + JSONL):
+python -m toolkit.clra_engine --demo
+
+# Serve any IDE / coding agent over OpenAI API backed by Ollama/vLLM/SGLang + repo indexing:
+python -m toolkit.clra_engine --serve --port 8080 \
+  --upstream http://localhost:11434/v1 --model qwen3:32b --draft-model qwen3:8b \
+  --repo-dir . --log-jsonl ./rollouts.jsonl
+```
+
+### 9. Reproducible 1-Command Parity Benchmark ([`benchmarks/run_local_parity_bench.py`](benchmarks/run_local_parity_bench.py))
+Compares **Fixed Best-of-$K$**, **Naive Early-Stop**, and **CLRA-Local** at strictly matched compute budget inside the real `DeterministicCodeSandbox` subprocess verifier:
+```bash
+# 1. Reproducible CPU sandbox simulation (`24` stratified Python tasks, matched budget `240.0`):
+python benchmarks/run_local_parity_bench.py --mode mock --md-out bench_report.md --json-out bench_report.json
+
+# 2. Live local LLM endpoint parity run (Ollama / vLLM / SGLang):
+python benchmarks/run_local_parity_bench.py --mode openai \
+  --base-url http://localhost:11434/v1 --model qwen3:32b --draft-model qwen3:8b
+```
+
+Verified CPU sandbox simulation (`--mode mock`, 24 stratified Python tasks with real subprocess verification at matched compute budget `240.0`, `seed=2026` — not a live GPU inference run):
+
+| Strategy | Solved | Accuracy | Total Cost | Cost / Solved | Rollouts | Wall (s) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Fixed Best-of-2 (Main only) | `12/24` | `50.0%` | `240.0` | `20.00` | `48` | `10.81s` |
+| Naive Early-Stop (Main only) | `13/24` | `54.2%` | `238.0` | `18.31` | `43` | `10.52s` |
+| **CLRA-Local (Gittins + Smith + `8B->32B`)** | **`17/24`** | **`70.8%`** | **`237.0`** | **`13.94`** | `54` | `12.42s` |
+
+*(Observed mock-suite audit: `n_fp=0/37`, baseline ANOVA `rho_unbiased=0.3808`; `26/26` unit tests pass cleanly on CPU via `python -m unittest discover -s tests -v`.)*
 
 ---
 

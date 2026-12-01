@@ -8,8 +8,9 @@ Ce projet contient un article complet prêt pour soumission académique (format 
 |---|---|
 | [`main.pdf`](main.pdf) | **PDF compilé prêt à publier** (compilé via Tectonic 0.17.0 / XeTeX avec bibliographie complète de 44 références et 7 figures vectorielles) |
 | [`main.tex`](main.tex) | Manuscrit LaTeX complet prêt à publier (Théorèmes 4.1--4.14 + preuves complètes, stack open-weight 2025--2026 **CLRA-32B**, tableaux empiriques et annexes) |
-| [`toolkit/`](toolkit/) | Boîte à outils plug-and-play exécutable sans GPU : [`tsvm_lora_merge.py`](toolkit/tsvm_lora_merge.py) (incl.\ Fisher-TSV-M rang $r$), [`fixed_anchor_kl.py`](toolkit/fixed_anchor_kl.py), [`cascaded_verifier.py`](toolkit/cascaded_verifier.py), [`clra_calibrator.py`](toolkit/clra_calibrator.py), [`adaptive_ttc_scheduler.py`](toolkit/adaptive_ttc_scheduler.py), [`quickstart_demo.py`](toolkit/quickstart_demo.py) |
-| [`tests/test_toolkit.py`](tests/test_toolkit.py) | Suite de 19 tests unitaires couvrant TSV-M & Fisher-TSV-M `.safetensors`, KL fixe, cascade AST/PRM, ANOVA $\hat{\rho}$, calibrateur JSONL et ordonnanceur Gittins TTC |
+| [`toolkit/`](toolkit/) | Boîte à outils clé-en-main exécutable sans GPU (**7 modules**) : [`tsvm_lora_merge.py`](toolkit/tsvm_lora_merge.py), [`extract_activation_rms.py`](toolkit/extract_activation_rms.py), [`fixed_anchor_kl.py`](toolkit/fixed_anchor_kl.py), [`cascaded_verifier.py`](toolkit/cascaded_verifier.py), [`clra_calibrator.py`](toolkit/clra_calibrator.py), [`adaptive_ttc_scheduler.py`](toolkit/adaptive_ttc_scheduler.py), [`clra_engine.py`](toolkit/clra_engine.py), [`quickstart_demo.py`](toolkit/quickstart_demo.py) |
+| [`benchmarks/run_local_parity_bench.py`](benchmarks/run_local_parity_bench.py) | Benchmark reproductible en 1 commande comparant Best-of-$K$ fixe, arrêt naïf et **CLRA-Local** dans le vrai sandbox Python (`--mode mock` CPU ou `--mode openai` Ollama/vLLM) |
+| [`tests/test_toolkit.py`](tests/test_toolkit.py) | Suite de **26 tests unitaires** couvrant TSV-M & Fisher-TSV-M `.safetensors`, extracteur RMS, KL fixe, cascade AST/PRM, ANOVA $\hat{\rho}$, calibrateur JSONL, Gittins TTC, proxy OpenAI HTTP & benchmark local |
 | [`references.bib`](references.bib) | Bibliographie BibTeX de **44 références réelles vérifiées** (Collapse, Csiszár, Donsker–Varadhan, Kimura, Anthropic, OpenAI, DAPO, Clip-Cov, Min-p, Qwen/Gen/ThinkPRM, Gittins, K-FAC, Eckart–Young, AWQ, Fable 5.2) |
 | [`PAPER_FULL.md`](PAPER_FULL.md) | Édition intégrale lisible directement en Markdown + KaTeX avec les 7 figures embarquées |
 | [`verify_theorems.py`](verify_theorems.py) | Script SymPy + NumPy + SciPy vérifiant symboliquement et numériquement (Monte Carlo) les 14 théorèmes et générant les 7 figures PDF/PNG |
@@ -52,7 +53,40 @@ Ce projet contient un article complet prêt pour soumission académique (format 
 
 ---
 
-## 4. Commandes de compilation LaTeX & vérification
+## 4. Stack clé-en-main `CLRA-Local` (Proxy OpenAI, RMS d'activation & Benchmark)
+
+1. **Démonstration complète & tests sans GPU (`26/26` OK)** :
+   ```powershell
+   python toolkit/quickstart_demo.py
+   python -m unittest discover -s tests -v
+   ```
+2. **Collecte des RMS d'activation diagonaux K-FAC $\to$ Fusion Fisher zéro-latence** :
+   ```powershell
+   python -m toolkit.extract_activation_rms --demo
+   # En prod HF (1 passe forward, 0 backprop) :
+   # python -m toolkit.extract_activation_rms --model Qwen/Qwen3-32B --prompts calib.jsonl --output act_rms.json
+   ```
+3. **Orchestrateur unifié + Virtualiseur AST/BM25 ($\le 16\mathrm{k}$ tokens) + Proxy OpenAI `/v1/chat/completions`** :
+   ```powershell
+   python -m toolkit.clra_engine --demo
+   # Branchement direct devant Ollama / vLLM / SGLang :
+   # python -m toolkit.clra_engine --serve --port 8080 --upstream http://localhost:11434/v1 --model qwen3:32b --draft-model qwen3:8b --repo-dir . --log-jsonl rollouts.jsonl
+   ```
+4. **Benchmark reproductible en 1 commande (`Fixed Best-of-2` vs `Naive Early-Stop` vs `CLRA-Local`)** :
+   ```powershell
+   python benchmarks/run_local_parity_bench.py --mode mock
+   ```
+   Résultats vérifiés sur CPU dans le sandbox Python déterministe (`--mode mock`, 24 tâches stratifiées, budget égal `240.0`, `n_fp=0/37` — simulation CPU, pas inférence GPU) :
+
+   | Stratégie | Résolues | Précision | Coût total | Coût / résolue | Rollouts |
+   |---|---:|---:|---:|---:|---:|
+   | Fixed Best-of-2 (Main seul) | `12/24` | `50.0%` | `240.0` | `20.00` | `48` |
+   | Naive Early-Stop (Main seul) | `13/24` | `54.2%` | `238.0` | `18.31` | `43` |
+   | **CLRA-Local (Gittins + Smith + `8B->32B`)** | **`17/24`** | **`70.8%`** | **`237.0`** | **`13.94`** | `54` |
+
+---
+
+## 5. Commandes de compilation LaTeX & vérification
 
 ```powershell
 # 1. Vérifier toutes les preuves et régénérer figures/ + verified_tables.json

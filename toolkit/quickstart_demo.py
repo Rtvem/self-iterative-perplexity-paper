@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""1-Command CPU Quickstart Showcasing All 4 CLRA-32B Engineering Primitives."""
+"""1-Command CPU Quickstart Showcasing All 7 CLRA-Local Engineering Primitives & Engine."""
 
 from __future__ import annotations
 
@@ -11,10 +11,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from toolkit.tsvm_lora_merge import merge_lora_fisher_tsvm, run_demo as run_tsvm_demo
+from toolkit.extract_activation_rms import run_demo as run_rms_demo
 from toolkit.fixed_anchor_kl import run_demo as run_kl_demo
 from toolkit.cascaded_verifier import run_demo as run_cascade_demo
 from toolkit.clra_calibrator import run_demo as run_calibrator_demo
 from toolkit.adaptive_ttc_scheduler import run_demo as run_gittins_demo
+from toolkit.clra_engine import run_demo as run_engine_demo
 
 
 def main() -> int:
@@ -42,6 +44,9 @@ def main() -> int:
         target_rank=8,
     )
     print(f"[Fisher-TSVM] zero_latency_rank={frep.target_rank}, fisher_cross={frep.kl_cross_fisher:.2e}, comp_KL_speedup={frep.kl_compression_speedup}x")
+    print("\n=== 6. Turnkey Activation RMS Collector & End-to-End CLRA-Local Engine ===")
+    run_rms_demo()
+    run_engine_demo()
     print("\nQUICKSTART_OK")
     return 0
 
