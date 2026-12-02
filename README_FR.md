@@ -2,6 +2,8 @@
 
 Ce projet contient un article complet prêt pour soumission académique (format Princeton Mathematics / CS / *JMLR*), accompagné des preuves symboliques/Monte-Carlo vérifiées et de 9 figures vectorielles haute résolution.
 
+> **Nouvelle percée autonome — Papier II ([`sleep_self_improvement/`](sleep_self_improvement/)) :** Dossier dédié contenant un article autonome ([PDF](sleep_self_improvement/paper/main.pdf), 26 tests, 5 figures vectorielles et notebook PyTorch/Colab) démontrant la **dichotomie exacte en deux régimes (mur de Lambert-$W$ vs. seuil critique en indice de Youden $J$ & horizon Wake-Sleep)** pour l'auto-amélioration continue face à *Language Models Need Sleep* (`arXiv:2606.03979`) et *Nested Learning* (`arXiv:2512.24695`) de Google Research.
+
 ## 1. Contenu du dossier
 
 | Fichier | Rôle |

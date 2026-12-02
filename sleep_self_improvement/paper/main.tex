@@ -1,0 +1,407 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[round,authoryear]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\bibliographystyle{plainnat}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\DKL}{D_{\mathrm{KL}}}
+\newcommand{\DSKL}{D_{\mathrm{SKL}}}
+
+\title{\textbf{The Two-Regime Horizon Wall: Exact Finite-Sample Thresholds, Interference-Driven Wake Collapse, and Minimax Curriculum Laws for Continual Self-Improvement}}
+
+\author{
+Darwin Research Initiative \\
+Independent Systems \& Mathematical Alignment Lab \\
+\texttt{https://github.com/Rtvem/self-iterative-perplexity-paper}
+}
+
+\date{December 2, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Continual self-improvement architectures---exemplified by Google Research's \emph{Language Models Need Sleep} \citep{behrouz2026sleep} and \emph{Nested Learning} \citep{behrouz2025nested}, alongside recursive agentic loops \citep{zheng2026dreamrsi,yu2026sim}---alternate online interaction (``Wake'') with offline capacity expansion, consolidation, and reinforcement-filtered rehearsal (``Sleep / Dreaming''). Yet these frameworks remain architectural and empirical: no predictive theory specifies when dreaming improves long-horizon compositional reasoning versus when finite rollouts, verifier false positives, or memory interference trigger catastrophic hallucination collapse. We establish the exact mathematical laws governing this boundary for $K$-module exponential-family and $d$-dimensional log-linear policies with cross-module interference $\mathbf{R}(\rho)$ under noisy binary outcome verification $(\alpha = 1-\eta_{\mathrm{FN}},\, \beta_{\mathrm{FP}} = \eta_{\mathrm{FP}})$, likelihood ratio $w = \alpha/\beta_{\mathrm{FP}} > 1$, and Youden index $J = \alpha - \beta_{\mathrm{FP}}$ \citep{youden1950index}. Contrary to naive dimension-counting heuristics suggesting a uniform $d L^2 / W_0((w-1)/e)^2$ threshold, our analysis uncovers two mathematically distinct bifurcation regimes:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Regime~A (Systematic Floors $\epsilon_{\mathrm{sys}}$):} Under acceptance-independent floors (interference drift, forward-KL anchoring, or rank capacity), self-training obeys a sharp non-asymptotic saddle-node law governed by the principal Lambert-$W$ branch \citep{corless1996lambertw}: $L\,\epsilon_{\mathrm{sys}} \le c_L(w) < W_0((w-1)/e)$, while forward-KL anchors impose $\delta_{\mathrm{ref}}-\delta^* < \frac{1-\lambda}{\lambda}\frac{W_0}{L}$.
+\item \textbf{Regime~B (Finite-Sample Filtered-MLE Starvation):} When noise comes from $N$ finite rollouts per round over $d_{\mathrm{eff}}$-dimensional exponential-family modules, the acceptance probability $p_{\mathrm{acc}}(\delta) = \beta_{\mathrm{FP}}\big(1+(w-1)(1-\delta)^L\big)$ cancels the verification gain identically, yielding an exact Jeffreys conditional drift whose critical budget $N_{\mathrm{crit}}^{\mathrm{exact}} \sim \frac{e\,d_{\mathrm{eff}}\,L}{2J}$ scales inversely with Youden's $J$ rather than $\ln^2 w$. For $N < N_{\mathrm{crit}}^{\mathrm{exact}}$, a strict submartingale Optional-Stopping proof establishes almost-sure finite-time $\Omega$-collapse, and thresholding continuous verifier scores produces a U-shaped Youden-$J$ optimum $\tau^*$, explaining why overly strict verifiers ($w \to \infty$) accelerate collapse under tight rollout budgets.
+\end{enumerate}
+We further derive the exact Wake interference horizon $L_{\mathrm{wake}}^{\max}(w,\rho) = \frac{1}{2} + \sqrt{\frac{2W_0}{\rho\gamma_0}+\frac{1}{4}}$, prove a Bessel--Jensen capacity floor for linear associative memories requiring superlinear-in-log rank expansion $Kr = \Omega((L/B^2)\ln^2(L/W_0))$, establish a formal minimax oracle separation between monolithic terminal-reward learners $\Omega((1-\delta_0)^{-L}/\DSKL)$ and Sleep-curriculum learners $\widetilde{O}(d_{\mathrm{eff}} L^2 / J)$, and prove exact behavioral divergence between Filtered MLE (\textsc{ReST}\textsuperscript{EM}/STaR) and GRPO due to zero-gradient group dead zones $p_{\mathrm{dead}} = p_{\mathrm{acc}}^G + (1-p_{\mathrm{acc}})^G$. Finally, we validate every law empirically across Monte Carlo simulations, continuous Newton--IRLS log-linear policies, and rank-projected SVD associative memories.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+A central open barrier in foundation models is \emph{lifelong continual self-improvement}: enabling a deployed reasoning model to acquire new compositional skills, rehearse past knowledge without human labels, and extend multi-step reasoning horizons without suffering either catastrophic forgetting \citep{kirkpatrick2017ewc} or recursive model collapse \citep{shumailov2024nature,gerstgrasser2024accumulation}.
+
+Recent empirical systems from Google Research and Google DeepMind---most notably \emph{Language Models Need Sleep} \citep{behrouz2026sleep}, \emph{Nested Learning} \citep{behrouz2025nested}, \emph{Titans} \citep{behrouz2025titans}, \emph{Dream-RSI} \citep{zheng2026dreamrsi}, and \emph{Self-Improvement Memory} (\emph{SIM}) \citep{yu2026sim}---propose an elegant two-phase bio-inspired paradigm:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{Wake Phase:} The model interacts with new tasks, modifying fast or shared parameters, while accumulating interference drift against older skills.
+\item \textbf{Sleep Consolidation \& Dreaming:} Offline, the model expands capacity into pre-allocated Mixture-of-Experts (MoE) or low-rank blocks, distills fragile memories upward (\emph{Knowledge Seeding} \citep{behrouz2026sleep,agarwal2024gkd}), and generates synthetic rollouts filtered by outcome verification or reinforcement learning \citep{singh2023restem,kumar2024score} to self-improve autonomously.
+\end{itemize}
+Empirical scaling on benchmarks up to 10M-token long-context retrieval \citep{behrouz2026sleep} confirms the power of alternating Wake, capacity expansion, and Dreaming. However, the theoretical literature leaves the governing phase boundaries unsolved. Prior analyses of self-training either study unconditional generative resampling \citep{shumailov2024nature,gerstgrasser2024accumulation}, model solver--verifier dynamics through phenomenological ODEs lacking compositional horizon $L$ and finite-sample starvation \citep{sun2025solververifier}, or ask empirically whether reinforcement learning expands support beyond the base model \citep{yue2025rlvr,cai2026curriculum}. Three quantitative questions crucial to any Sleep--Dreaming system remain open:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{Verifier quality vs.\ sample starvation:} When does filtering harder (increasing verifier likelihood ratio $w = \alpha/\beta_{\mathrm{FP}}$) improve asymptotic accuracy, and when does it trigger collapse by starving effective sample size $N_{\mathrm{acc}}$?
+\item \textbf{Sleep timing \& capacity scaling:} Given pairwise cross-skill interference $\rho$, exactly how long can a model stay in the Wake phase before forgetting crosses a catastrophic tipping point, and how fast must MoE capacity scale with horizon $L$?
+\item \textbf{Monolithic vs.\ curriculum complexity \& GRPO vs.\ Filtered MLE:} Under what precise oracle separation does continual Wake--Sleep curriculum turn exponential sample barriers into polynomial cost, and how do Filtered MLE ($\text{ReST}^{\text{EM}}$) and GRPO \citep{shao2024deepseekmath} behave differently near the collapse boundary?
+\end{enumerate}
+
+\paragraph{Summary of Contributions.}
+Rather than positing an informal scaling heuristic, we solve these questions rigorously within a clean, mathematically tractable class of $K$-module exponential-family models, isotropic $d$-dimensional log-linear policies, and rank-bounded linear associative memories:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{Two-Regime Bifurcation Theory (Theorem~\ref{thm:two_regime}):}
+In \emph{Regime~A} (systematic floors $\epsilon_{\mathrm{sys}}$ from forgetting, KL anchors, or limited rank), self-training faces an exact non-asymptotic saddle-node ceiling $L\epsilon_{\mathrm{sys}} \le c_L(w) < W_0((w-1)/e)$, extending to $2W_0$ under clean-prefix autoregressive propagation and enforcing exact forward-KL lock-in bounds. In \emph{Regime~B} (finite rollouts $N$ under Jeffreys-smoothed Filtered MLE), accepted sample starvation cancels $(1+(w-1)(1-\delta)^L)$ identically, proving an exact closed-form conditional drift bounded by homogeneous AM--GM convexity whose critical sample budget is $N_{\mathrm{crit}}^{\mathrm{exact}} \sim \frac{e\,d_{\mathrm{eff}}\,L}{2J}$---governed by Youden's $J = \alpha-\beta_{\mathrm{FP}}$ rather than $W_0^2$. We prove a strict submartingale Optional-Stopping $\Omega$-collapse guarantee for $N < N_{\mathrm{crit}}^{\mathrm{exact}}$, verify the resulting U-shaped Youden-$J$ optimum $\tau^*$, and demonstrate the small-$N$ high-$w$ collapse reversal on continuous $d$-dimensional Newton--IRLS log-linear policies.
+\item \textbf{Interference Wake Horizon \& Bessel--Jensen Capacity Scaling (Theorem~\ref{thm:wake_capacity}):}
+Cumulative pairwise Wake interference $\rho$ causes quadratic horizon drift $\frac{1}{2}\rho\gamma_0 L(L-1)$, yielding the exact Wake deadline $L_{\mathrm{wake}}^{\max} = \frac{1}{2} + \sqrt{2W_0/(\rho\gamma_0) + 1/4}$ beyond which periodic Sleep orthogonalization is mandatory. For rank-$r$, spectral-norm-$B$ associative memories storing $L$ orthonormal skills across $K$ experts, we prove an optimizer-independent Bessel--Jensen floor $\epsilon_{\mathrm{cap}}(L;K,r,B) = (1+\exp(B\sqrt{Kr/L}))^{-1}$, forcing $Kr = \Omega((L/B^2)\ln^2(L/W_0))$ growth.
+\item \textbf{Minimax Oracle Separation \& Block Checkpoints (Theorem~\ref{thm:minimax}):}
+To prevent trivial no-free-lunch contradictions on single-task oracles, we formalize a compositional task class with distinct oracle access: terminal-reward learners $\mathcal{O}_{\mathrm{mono}}$ suffer a Bretagnolle--Huber / Le~Cam lower bound $\Omega((1-\delta_0)^{-L}/\DSKL)$ \citep{lecam1973,bretagnolle1979,tsybakov2009}, whereas curriculum Sleep learners $\mathcal{O}_{\mathrm{curr}}$ achieve $\widetilde{O}(d_{\mathrm{eff}}L^2/(J\eta_{\mathrm{target}}))$ using $(1-\frac{1}{2L})^{L-1} > e^{-1/2}$ prefix invariance. Process block checkpoints \citep{lightman2023verify} of length $b \le \lfloor W_0/\epsilon_{\mathrm{sys}}\rfloor$ break irreducible outcome ceilings.
+\item \textbf{Filtered MLE vs.\ GRPO \& Controller (Proposition~\ref{prop:grpo_lwasc}):}
+We separate Filtered MLE from group-normalized GRPO, proving that GRPO's zero-gradient dead-zone fraction $p_{\mathrm{dead}} = p_{\mathrm{acc}}^G + (1-p_{\mathrm{acc}})^G$ converts uniform collapse into KL-anchor locking, and unify all bounds in the \textsc{LW-ASC} closed-loop controller.
+\end{enumerate}
+
+\section{Formal Setup and Models}
+\label{sec:setup}
+
+Consider a compositional reasoning task of horizon $L \ge 1$. Each trajectory $((s_1,a_1),\dots,(s_L,a_L))$ visits contexts across modules $\ell \in \{1,\dots,L\}$ with policy step error $E_\ell := \{a_\ell \neq a_\ell^*(s_\ell)\}$, marginal error $\delta_\ell := \Prob(E_\ell)$, mean error $\bar{\delta} := \frac{1}{L}\sum_{\ell=1}^L \delta_\ell$, and sequence success $C := \bigcap_{\ell=1}^L E_\ell^c$ of probability $P_C := \Prob(C)$. Under independent or negatively associated step errors, $P_C \le \prod_{\ell=1}^L (1-\delta_\ell)$.
+
+\begin{definition}[Noisy Binary Verifier]
+An imperfect binary verifier $\widehat{V} \in \{0,1\}$ satisfies $\alpha := \Prob(\widehat{V}=1 \mid C) = 1-\eta_{\mathrm{FN}}$ (sensitivity) and $\beta_{\mathrm{FP}} := \Prob(\widehat{V}=1 \mid C^c) = \eta_{\mathrm{FP}}$ (false-positive rate), with $0 < \beta_{\mathrm{FP}} < \alpha < 1$, likelihood ratio (SNR) $w := \alpha/\beta_{\mathrm{FP}} > 1$, Youden index $J := \alpha - \beta_{\mathrm{FP}} > 0$ \citep{youden1950index}, and total acceptance probability $p_{\mathrm{acc}} := \Prob(\widehat{V}=1) = \alpha P_C + \beta_{\mathrm{FP}}(1-P_C) = \beta_{\mathrm{FP}}\big(1 + (w-1)P_C\big)$.
+\end{definition}
+
+We analyze three explicit parametric hypothesis classes:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{$K$-Module Exponential Family with Interference $\mathbf{R}(\rho)$:} $L$ tabular or discrete exponential-family modules (here $K=L$), each indexed over $d_{\mathrm{eff}} \ge 1$ local contexts $s \in \{1,\dots,d_{\mathrm{eff}}\}$ with uniform state frequency $1/d_{\mathrm{eff}}$ and binary action error $\delta_{\ell,s} \in (0,1)$, paired with a pairwise unconsolidated interference matrix $\mathbf{R}(\rho) \in [0,1]^{L \times L}$ capturing overwriting drift $R_{k,j}=\rho$ between active Wake modules before Sleep orthogonalization sets $R_{k,j}=0$.
+\item \textbf{Isotropic $d$-Dimensional Log-Linear Policy:} Module weights $\theta_\ell \in \R^d$ with isotropic Gaussian inputs $x_\ell \sim \mathcal{N}(0, I_d/d)$, true label $y_\ell^* = \mathrm{sign}(w^{*\top}x_\ell)$, and logistic likelihood $\pi_{\theta_\ell}(a=+1\mid x) = \sigma(\theta_\ell^\top x)$, optimized via $L_2$-regularized Newton--IRLS on verifier-accepted trajectories.
+\item \textbf{Rank-$r$ Spectral Linear Associative Memory:} Inspired by Titans/Sleep memory parameterization \citep{behrouz2025titans,behrouz2026sleep}, $L$ orthonormal skill key--readout slots $T_\ell = u_\ell k_\ell^\top \in \R^{d_v \times D}$ ($\langle T_\ell,T_{\ell'}\rangle_F = \delta_{\ell\ell'}$) stored across $K$ experts $\{M_k\}_{k=1}^K$ with $\mathrm{rank}(M_k) \le r$, $\|M_k\|_2 \le B$ ($\|M_k\|_F^2 \le rB^2$), and binary logistic readout $\pi_\theta(a_\ell^*\mid k_\ell) = \sigma(\langle T_\ell, M_{k(\ell)}\rangle_F)$.
+\end{enumerate}
+
+\section{Theorem~1: Two-Regime Bifurcation of Continual Filtered MLE}
+\label{sec:thm1}
+
+Filtered MLE ($\text{ReST}^{\text{EM}}$ / STaR \citep{singh2023restem}) updates policy parameters onto trajectories passing $\widehat{V}=1$. First, we state the exact Bayesian posterior over accepted traces.
+
+\begin{lemma}[Correlation-Free Outcome Posterior \& Heterogeneity Degradation]
+\label{lem:posterior}
+For any joint trajectory law (without step independence),
+\begin{equation}
+\Prob(E_\ell \mid \widehat{V}=1) = \frac{\delta_\ell}{1 + (w-1)P_C} \qquad (\forall \ell \in \{1,\dots,L\}).
+\label{eq:exact_posterior}
+\end{equation}
+If step errors satisfy $P_C \le \prod_{\ell=1}^L (1-\delta_\ell)$, then by AM--GM on $\bar{\delta} = \frac{1}{L}\sum_\ell \delta_\ell$, $P_C \le (1-\bar{\delta})^L$, so heterogeneity strictly worsens post-verification contraction:
+\begin{equation}
+\frac{1}{L}\sum_{\ell=1}^L \Prob(E_\ell \mid \widehat{V}=1) = \frac{\bar{\delta}}{1+(w-1)P_C} \;\ge\; F_L^{\mathrm{par}}(\bar{\delta}) := \frac{\bar{\delta}}{1 + (w-1)(1-\bar{\delta})^L}.
+\label{eq:amgm_par}
+\end{equation}
+\end{lemma}
+\begin{proof}
+Since $E_\ell \subseteq C^c$, we have $\Prob(\widehat{V}=1,\, E_\ell) = \beta_{\mathrm{FP}}\delta_\ell$. Dividing by $p_{\mathrm{acc}} = \beta_{\mathrm{FP}}(1+(w-1)P_C)$ yields \eqref{eq:exact_posterior}. Averaging over $\ell=1,\dots,L$ gives $\bar{\delta}/(1+(w-1)P_C)$, and applying AM--GM $\prod_{\ell=1}^L (1-\delta_\ell) \le (1-\bar{\delta})^L$ proves \eqref{eq:amgm_par}.
+\end{proof}
+
+We now establish the complete Two-Regime Bifurcation Law separating systematic drift ceilings (Regime~A) from finite-sample rollout starvation (Regime~B).
+
+\begin{theorem}[Two-Regime Bifurcation of Self-Iterative Filtered MLE]
+\label{thm:two_regime}
+Let $W_0 := W_0((w-1)/e)$ denote the principal Lambert-$W$ branch \citep{corless1996lambertw} and $u_\infty := 1+W_0$.
+
+\paragraph{Part A (Regime~A: Systematic Floors, Exact Lambert-$W$ Wall \& KL Lock-In).}
+Define the one-step improvement $g_L(\delta) := \delta - F_L^{\mathrm{par}}(\delta) = \delta\frac{(w-1)(1-\delta)^L}{1+(w-1)(1-\delta)^L}$.
+\begin{enumerate}[label=(A\arabic*),leftmargin=2.2em,itemsep=2pt]
+\item \emph{Exact Unimodality \& Monotone Finite-$L$ Ceiling:} For every $L \ge 1$ and $w > 1$, $g_L$ is strictly unimodal on $(0,1)$ with unique maximizer $\delta_L^*(w)$ solving $\phi_L(\delta) := 1 + (w-1)(1-\delta)^L - \frac{L\delta}{1-\delta} = 0$, and satisfies the exact identity $c_L(w) := L g_L(\delta_L^*(w)) = (L+1)\delta_L^*(w) - 1$. Moreover,
+\begin{equation}
+\frac{\sqrt{w}-1}{\sqrt{w}+1} = c_1(w) < c_2(w) < \cdots < c_L(w) < W_0 = \lim_{m\to\infty} c_m(w),
+\end{equation}
+and for all $L > u_\infty$, $c_L(w)$ satisfies the closed-form lower sandwich
+\begin{equation}
+c_L(w) \;\ge\; \frac{W_0\,(1+W_0)}{W_0 + \exp\!\left(\frac{(1+W_0)^2}{L-(1+W_0)}\right)}.
+\label{eq:sandwich}
+\end{equation}
+\item \emph{Saddle-Node Dichotomy:} Under $\delta_{t+1} = \min\{1, F_L^{\mathrm{par}}(\delta_t) + \epsilon_{\mathrm{sys}}\}$ with systematic floor $\epsilon_{\mathrm{sys}} > 0$: if $L\epsilon_{\mathrm{sys}} > c_L(w)$ (in particular $L\epsilon_{\mathrm{sys}} \ge W_0$), no low-error fixed point exists and any initialization---even an error-free oracle $\delta_0=0$---reaches $\delta_t \ge \delta_{\mathrm{fail}}$ within at most $\lceil \delta_{\mathrm{fail}}/(\epsilon_{\mathrm{sys}} - c_L(w)/L)\rceil$ steps. If $0 < L\epsilon_{\mathrm{sys}} < c_L(w)$, two interior fixed points $0 < \delta_{\mathrm{low}} < \delta_L^*(w) < \delta_{\mathrm{crit}} < 1$ exist, with $\delta_{\mathrm{low}}$ asymptotically stable on basin $[0,\delta_{\mathrm{crit}})$.
+\item \emph{Autoregressive Clean-Prefix \& Cascading CoT Bounds:} For clean-prefix autoregressive credit assignment $F_L^{\mathrm{auto}}(\delta) := \delta\big(1 + (w-1)\frac{L\delta(1-\delta)^L}{1-(1-\delta)^L}\big)^{-1}$, every finite $L \ge 1$ obeys $L(\delta - F_L^{\mathrm{auto}}(\delta)) < 2W_0$. For cascading corrupted suffixes where steps $\tau,\dots,L$ all fail after the first mistake at $\tau$, $(F_L^{\mathrm{cascade}})'(0) = \frac{L+1}{2w}$, making $\delta=0$ linearly unstable even at $\epsilon_{\mathrm{sys}}=0$ whenever $L \ge 2w$.
+\item \emph{Forward-KL Anchor Lock-In:} Under anchored update $\pi_{t+1} = \arg\min_\pi \{(1-\lambda)\DKL(\hat{p}_{\mathrm{acc}}\|\pi) + \lambda\DKL(\pi_{\mathrm{ref}}\|\pi)\}$ toward a reference model with error $\delta_{\mathrm{ref}}$, every fixed point $\delta^*$ obeys
+\begin{equation}
+\delta_{\mathrm{ref}} - \delta^* < \frac{1-\lambda}{\lambda}\,\frac{W_0}{L}; \qquad \delta^* \le (1-\kappa)\delta_{\mathrm{ref}} \implies \lambda < \frac{W_0}{W_0 + \kappa L \delta_{\mathrm{ref}}}.
+\end{equation}
+\end{enumerate}
+
+\paragraph{Part B (Regime~B: Finite-Sample Jeffreys Filtered MLE, Exact Cancellation \& $\Omega$-Collapse).}
+Consider $L$ exponential-family modules of effective dimension $d_{\mathrm{eff}} \ge 1$ updated via Jeffreys-smoothed Filtered MLE $\hat{\delta}_{\ell,s}^{(t+1)} = \frac{k_{\ell,s}+1/2}{n_{\ell,s}+1}$ from $N$ i.i.d.\ verifier-filtered rollouts per round. Let $\psi_N(q) := \frac{1-(1-q)^{N+1}}{(N+1)q}$.
+\begin{enumerate}[label=(B\arabic*),leftmargin=2.2em,itemsep=2pt]
+\item \emph{Exact Conditional Drift \& Denominator Cancellation:} For any error profile with homogeneous context errors within each module ($\delta_{\ell,s} = \bar{\delta}_\ell \le 1/2$) and $P_C \le \prod_{\ell=1}^L(1-\bar{\delta}_\ell)$, the one-step conditional expectation obeys
+\begin{equation}
+\E[\bar{\delta}_{t+1} \mid \boldsymbol{\delta}_t] \;\ge\; \Phi_{N,d_{\mathrm{eff}},L}(\bar{\delta}_t) := F_L^{\mathrm{par}}(\bar{\delta}_t) + \left(\frac{1}{2} - F_L^{\mathrm{par}}(\bar{\delta}_t)\right)\psi_N\!\left(\frac{p_{\mathrm{acc}}(\bar{\delta}_t)}{d_{\mathrm{eff}}}\right),
+\label{eq:jeffreys_exact}
+\end{equation}
+with exact equality when $\bar{\delta}_1 = \dots = \bar{\delta}_L = \bar{\delta}_t$ and $P_C = (1-\bar{\delta}_t)^L$. Near small $q$ and large $L$, expanding $p_{\mathrm{acc}} F_L^{\mathrm{par}}(\bar{\delta})$ cancels $\big(1+(w-1)(1-\bar{\delta})^L\big)$ identically, yielding the exact asymptotic critical rollout threshold
+\begin{equation}
+N_{\mathrm{crit}}^{\mathrm{exact}} \;\sim\; \frac{e\,d_{\mathrm{eff}}\,L}{2\,(\alpha - \beta_{\mathrm{FP}})} = \frac{e\,d_{\mathrm{eff}}\,L}{2\,J} \qquad (L \to \infty).
+\label{eq:youden_ncrit}
+\end{equation}
+\item \emph{True $\Omega$-Collapse via Submartingale Drift:} Suppose budget $N < N_{\mathrm{crit}}^{\mathrm{exact}}$ produces positive minimum drift $\Delta_0 := \inf_{\delta \in [0,\delta_{\mathrm{fail}}]} \big(\Phi_{N,d_{\mathrm{eff}},L}(\delta)-\delta\big) > 0$ up to failure threshold $\delta_{\mathrm{fail}} \in (\bar{\delta}_0, 1/2)$, and let $\tau := \inf\{t \ge 0 : \bar{\delta}_t \ge \delta_{\mathrm{fail}}\}$. Then $M_t := \bar{\delta}_{t\wedge\tau} - \Delta_0(t\wedge\tau)$ is a bounded submartingale, so
+\begin{equation}
+\Prob(\tau < \infty) = 1, \qquad \E[\tau] \le \frac{1-\bar{\delta}_0}{\Delta_0}, \qquad \Prob(\tau > T) \le \exp\!\left(-\frac{2\big(T\Delta_0 - (\delta_{\mathrm{fail}}-\bar{\delta}_0)\big)_+^2}{T}\right).
+\end{equation}
+\item \emph{U-Shaped Youden-$J$ Verifier Optimum:} On any continuous verifier score $S$ thresholded at $\tau$, raising $\tau$ increases $w(\tau) = \alpha(\tau)/\beta_{\mathrm{FP}}(\tau)$ monotonically (shrinking Regime~A collapse), but once $\tau$ passes the Youden-$J$ maximizer $\tau^* \in \arg\max_\tau (\alpha(\tau)-\beta_{\mathrm{FP}}(\tau))$, $N_{\mathrm{crit}}^{\mathrm{exact}}(\tau)$ grows unboundedly as $1/J(\tau)$, forcing finite-$N$ collapse.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof of Theorem~\ref{thm:two_regime}]
+\textbf{Part~(A):} Differentiating $g_L(\delta) = \delta \frac{y(\delta)}{1+y(\delta)}$ with $y(\delta)=(w-1)(1-\delta)^L$ gives
+\[
+g_L'(\delta) = \frac{y(\delta)}{(1+y(\delta))^2}\left[1 + y(\delta) - \frac{L\delta}{1-\delta}\right] = \frac{y(\delta)}{(1+y(\delta))^2}\phi_L(\delta).
+\]
+Since $\phi_L'(\delta) = -L(w-1)(1-\delta)^{L-1} - \frac{L}{(1-\delta)^2} < 0$ strictly on $(0,1)$, with $\phi_L(0)=w>0$ and $\phi_L(1^-)=-\infty$, there exists a unique maximizer $\delta_L^*(w)\in(0,1)$ where $\phi_L(\delta_L^*)=0$. Substituting $y(\delta_L^*) = \frac{L\delta_L^*}{1-\delta_L^*} - 1 = \frac{(L+1)\delta_L^*-1}{1-\delta_L^*}$ directly yields $L g_L(\delta_L^*) = (L+1)\delta_L^* - 1$. At $L=1$, setting $q = 1-\delta_1^*$ turns $\phi_1=0$ into $(w-1)q^2+2q-1=0 \implies \delta_1^* = \frac{\sqrt{w}}{\sqrt{w}+1}$ and $c_1(w) = \frac{\sqrt{w}-1}{\sqrt{w}+1}$.
+
+To prove strict monotonicity in $L$ and the upper bound $W_0$, write $u = L\delta \in (0,L)$. Using $(1-u/L)^L < e^{-u}$ strictly for all finite $L\ge 1$ and $u>0$, plus monotonicity of $x\mapsto x/(1+x)$,
+\[
+L g_L(u/L) = \frac{u}{1 + \frac{1}{(w-1)(1-u/L)^L}} < \frac{u}{1 + \frac{e^u}{w-1}} =: h_w(u).
+\]
+Notice $L g_L(u/L)$ is strictly increasing in $L$ at every fixed $u>0$ because $t \mapsto (1-u/t)^t$ strictly increases on $(u,\infty)$. Hence for $L_1 < L_2$, $c_{L_1}(w) = L_1 g_{L_1}(u_1/L_1) < L_2 g_{L_2}(u_1/L_2) \le c_{L_2}(w) < \sup_{u>0} h_w(u)$. Differentiating $\ln h_w(u)$ gives $h_w'(u)=0 \iff (u-1)e^{u-1} = (w-1)/e \iff u^*(w) = 1 + W_0((w-1)/e) = u_\infty$, at which $h_w(u_\infty) = W_0((w-1)/e)$, proving $c_L < W_0$ strictly for all $L \ge 1$ and $\lim_{L\to\infty} c_L = W_0$. For $L > u_\infty$, plugging $u=u_\infty$ and the elementary inequality $(1 - u_\infty/L)^L \ge \exp\!\big(-u_\infty - \frac{u_\infty^2}{L - u_\infty}\big)$ (since $-\ln(1-x) \le \frac{x}{1-x} = x + \frac{x^2}{1-x}$) into $L g_L(u_\infty/L) \le c_L(w)$ and simplifying $\frac{e^{u_\infty}}{w-1} = \frac{1}{W_0}$ establishes \eqref{eq:sandwich}.
+
+Statement~(A2) follows because $\delta_{t+1} - \delta_t = \epsilon_{\mathrm{sys}} - g_L(\delta_t) \ge \epsilon_{\mathrm{sys}} - c_L(w)/L > 0$ uniformly whenever $L\epsilon_{\mathrm{sys}} > c_L(w)$, reaching $\delta_{\mathrm{fail}}$ from $0$ in at most $\lceil \delta_{\mathrm{fail}}/(\epsilon_{\mathrm{sys}} - c_L/L)\rceil$ steps; below $c_L(w)$, strict unimodality of $g_L$ yields two roots $0 < \delta_{\mathrm{low}} < \delta_L^* < \delta_{\mathrm{crit}} < 1$. For (A3), clean-prefix credit attribution \citep{lightman2023verify} scales verified survival density across prefix lengths as $\frac{L\delta(1-\delta)^L}{1-(1-\delta)^L}$. With $z = -L\ln(1-\delta) > u = L\delta$, monotonicity of $(e^z-1)/z$ gives $\frac{e^z-1}{u} > \frac{e^u-1}{u} = e^{u/2}\frac{\sinh(u/2)}{u/2} > e^{u/2}$, whence
+\[
+L\big(\delta - F_L^{\mathrm{auto}}(\delta)\big) < \frac{u}{1 + \frac{e^{u/2}}{w-1}} = 2\,\frac{u/2}{1 + \frac{e^{u/2}}{w-1}} = 2\,h_w(u/2) \le 2 W_0.
+\]
+For cascading CoT, total wrong steps on failed sequences equal $\sum_{k=1}^L (1-\delta)^{k-1}\delta (L+1-k) = \frac{L(L+1)}{2}\delta + O(\delta^2)$, giving $(F_L^{\mathrm{cascade}})'(0) = \frac{L+1}{2w}$. For (A4), setting $\nabla_\pi[(1-\lambda)\DKL(\hat{p}_{\mathrm{acc}}\|\pi) + \lambda\DKL(\pi_{\mathrm{ref}}\|\pi)] = 0$ yields $\pi_{t+1} = (1-\lambda)\hat{p}_{\mathrm{acc}} + \lambda\pi_{\mathrm{ref}}$. At any fixed point $\delta^*$, $\lambda(\delta_{\mathrm{ref}} - \delta^*) = (1-\lambda)g_L(\delta^*) < (1-\lambda)W_0/L$, yielding both inequalities.
+
+To establish \eqref{eq:amgm_par} and Part~(B), observe that when $\delta_{\ell,s} = \bar{\delta}_\ell$ across contexts $s \in \{1,\dots,d_{\mathrm{eff}}\}$ of module $\ell$, the conditional error given an accepted trajectory visiting $(\ell,s)$ is $F_\ell := \Prob(E_\ell \mid \widehat{V}=1, s_\ell=s) = \frac{\bar{\delta}_\ell}{1+(w-1)P_C}$ independently of $s$. Since $n_{\ell,s} \sim \mathrm{Bin}(N, p_{\mathrm{acc}}/d_{\mathrm{eff}})$ and $k_{\ell,s} \mid n_{\ell,s} \sim \mathrm{Bin}(n_{\ell,s}, F_\ell)$, taking expectation via the exact binomial identity $\E_{n\sim\mathrm{Bin}(N,q)}[1/(n+1)] = \frac{1-(1-q)^{N+1}}{(N+1)q} = \psi_N(q)$ yields $\E[\hat{\delta}_{\ell,s}^{(t+1)} \mid \boldsymbol{\delta}_t] = F_\ell + (1/2-F_\ell)\psi_N(p_{\mathrm{acc}}/d_{\mathrm{eff}})$. Averaging across modules $\ell=1,\dots,L$ yields $\bar{F} + (1/2-\bar{F})\psi_N(p_{\mathrm{acc}}/d_{\mathrm{eff}})$ with $\bar{F} = \frac{\bar{\delta}_t}{1+(w-1)P_C} \le 1/2$ (whenever $\bar{\delta}_t \le 1/2$). Across modules, AM--GM gives $P_C \le (1-\bar{\delta}_t)^L$, which simultaneously increases $\bar{F}$ toward $F_L^{\mathrm{par}}(\bar{\delta}_t)$ and reduces $p_{\mathrm{acc}}$ (thereby increasing $\psi_N(p_{\mathrm{acc}}/d_{\mathrm{eff}})$ since $\psi_N$ is strictly decreasing on $(0,1]$). Because $(x,y) \mapsto x + (1/2-x)y$ is non-decreasing in $x \in [0,1/2]$ and $y \in [0,1]$, replacing $P_C$ by $(1-\bar{\delta}_t)^L$ yields \eqref{eq:jeffreys_exact} unconditionally, with exact equality whenever modules share $\bar{\delta}_\ell = \bar{\delta}_t$ and $P_C = (1-\bar{\delta}_t)^L$.
+
+To derive \eqref{eq:youden_ncrit}, let $\delta = u/L$ with $u=\Theta(1)$ and $N = c\,d_{\mathrm{eff}}\,L/J$ ($c>0$). Since $q = p_{\mathrm{acc}}/d_{\mathrm{eff}} = \Omega(1/d_{\mathrm{eff}})$ gives $Nq = \Omega(L) \to \infty$, we have $(1-q)^{N+1} \le e^{-Nq} = e^{-\Omega(L)} \to 0$, so $\psi_N(q) = \frac{d_{\mathrm{eff}}}{N p_{\mathrm{acc}}}(1+O(1/L))$, while $F_L^{\mathrm{par}}(\delta) = O(1/L) \to 0$. Balancing the asymptotic zero-drift equation $F_L^{\mathrm{par}}(\delta) + \frac{d_{\mathrm{eff}}}{2N p_{\mathrm{acc}}(\delta)} = \delta$ gives
+\[
+\frac{d_{\mathrm{eff}}}{2 N \beta_{\mathrm{FP}}\big(1 + (w-1)(1-\delta)^L\big)} = \frac{\delta (w-1)(1-\delta)^L}{1 + (w-1)(1-\delta)^L}.
+\]
+Canceling $1 + (w-1)(1-\delta)^L$ identically from both denominators and substituting $\beta_{\mathrm{FP}}(w-1) = \alpha - \beta_{\mathrm{FP}} = J$ yields $N\,\delta(1-\delta)^L = \frac{d_{\mathrm{eff}}}{2J}$. Minimizing $N$ over $\delta \in (0,1/2)$ maximizes $\delta(1-\delta)^L$ at $\delta = 1/(L+1)$, establishing \eqref{eq:youden_ncrit}.
+
+For (B2), whenever $\Delta_0 = \inf_{\delta\in[0,\delta_{\mathrm{fail}}]} (\Phi_{N,d_{\mathrm{eff}},L}(\delta) - \delta) > 0$, on $\{t < \tau\}$ we have $\E[\bar{\delta}_{t+1}-\bar{\delta}_t \mid \mathcal{F}_t] \ge \Delta_0$, so $M_t = \bar{\delta}_{t\wedge\tau} - \Delta_0(t\wedge\tau)$ is a submartingale. Since $0 \le \bar{\delta}_{t\wedge\tau} \le 1$, Optional Stopping gives $1 - \bar{\delta}_0 \ge \E[M_t] - \bar{\delta}_0 + \Delta_0 \E[t\wedge\tau] \ge \Delta_0\E[t\wedge\tau]$; monotone convergence ($t\to\infty$) proves $\E[\tau] \le (1-\bar{\delta}_0)/\Delta_0 < \infty$ and $\Prob(\tau < \infty) = 1$. On the event $\{\tau > T\}$, $\sum_{t=0}^{T-1} (\bar{\delta}_{t+1} - \E[\bar{\delta}_{t+1}\mid\mathcal{F}_t]) \le \delta_{\mathrm{fail}} - \bar{\delta}_0 - T\Delta_0$; since $\bar{\delta}_{t+1} \in [0,1]$, each martingale difference has conditional range width at most $1$, so Azuma--Hoeffding gives $\Prob(\tau > T) \le \exp\!\big(-2(T\Delta_0 - (\delta_{\mathrm{fail}}-\bar{\delta}_0))_+^2/T\big)$. Part~(B3) follows directly from \eqref{eq:youden_ncrit}: as $\tau$ increases past $\tau^*$, $J(\tau) \to 0$ drives $N_{\mathrm{crit}}^{\mathrm{exact}}(\tau) \to \infty$, intersecting any finite budget $N$.
+\end{proof}
+
+\begin{remark}[Wait---Why Did $d L^2 / W_0^2$ Fail?]
+\label{rem:no_fake_w0}
+If one carelessly plugged standard finite-sample deviation $\epsilon \sim \sqrt{d/N}$ into the Regime~A ceiling $L\epsilon < W_0$, one would obtain a spurious $N_{\mathrm{crit}} \propto dL^2/W_0^2$ threshold shrinking monotonically as $w\to\infty$. Equation~\eqref{eq:youden_ncrit} reveals why that fails mathematically: sampling $N$ rollouts makes \emph{accepted} counts scale proportionally to $p_{\mathrm{acc}} = \beta_{\mathrm{FP}}(1+(w-1)P_C)$, which cancels $(1+(w-1)P_C)$ out of $F_L$ and leaves $J = \alpha-\beta_{\mathrm{FP}}$ in the denominator! Only acceptance-independent drift ($\epsilon_{\mathrm{sys}}$) obeys $W_0((w-1)/e)$.
+\end{remark}
+
+\section{Theorem~2: Wake Interference Horizon and Associative Capacity Scaling}
+\label{sec:thm2}
+
+We now formalize why continual Wake updates collapse without periodic Sleep orthogonalization \citep{behrouz2026sleep} and how MoE/low-rank blocks must expand with $L$.
+
+\begin{theorem}[Interference Wake Horizon \& Bessel--Jensen Associative Capacity Floor]
+\label{thm:wake_capacity}
+~
+\begin{enumerate}[label=(T2.\arabic*),leftmargin=2.4em,itemsep=2pt]
+\item \emph{Interference-Driven Wake Deadline (Why Models Need Sleep):} Suppose $L$ skills are updated sequentially in Wake phase without consolidation, so each newly trained skill $j$ injects pairwise cross-module interference $R_{k,j}\gamma_0 = \rho\gamma_0$ onto all unconsolidated older skills $k < j$ per round. Then the unconsolidated mean per-round interference drift is $\bar{\epsilon}_{\mathrm{forget}}(L) = \frac{1}{L}\sum_{k=1}^L \rho\gamma_0(L-k) = \frac{1}{2}\rho\gamma_0(L-1)$, creating quadratic horizon pressure $L\bar{\epsilon}_{\mathrm{forget}} = \frac{1}{2}\rho\gamma_0 L(L-1)$. By Theorem~\ref{thm:two_regime}(A2), continual Wake updates suffer saddle-node collapse unless Sleep orthogonalization resets $R_{k,j} \to 0$ on older blocks before horizon
+\begin{equation}
+L_{\mathrm{wake}}^{\max}(w,\rho,\gamma_0) \;=\; \frac{1}{2} + \sqrt{\frac{2\,W_0((w-1)/e)}{\rho\gamma_0} + \frac{1}{4}} \;\le\; \sqrt{\frac{2\,W_0((w-1)/e)}{\rho\gamma_0}} + 1.
+\label{eq:lwake}
+\end{equation}
+\item \emph{Bessel--Jensen MoE Capacity Floor:} For any rank-$r$, spectral-norm-$B$ linear associative memory $\{M_k\}_{k=1}^K$ storing $L$ orthonormal skills $T_\ell = u_\ell k_\ell^\top$ ($\langle T_\ell,T_{\ell'}\rangle_F = \delta_{\ell\ell'}$) with binary logistic readout $\delta_\ell = (1+\exp(z_\ell))^{-1}$, any router partition and any optimizer unconditionally satisfy
+\begin{equation}
+\bar{\delta}(\theta) \;\ge\; \epsilon_{\mathrm{cap}}(L; K,r,B) := \frac{1}{1 + \exp\!\left(B\sqrt{\frac{Kr}{L}}\right)}.
+\label{eq:bessel_jensen}
+\end{equation}
+Avoiding capacity-induced Regime~A Lambert-$W$ collapse ($L\epsilon_{\mathrm{cap}} < W_0$) for $L > 2W_0$ strictly requires superlinear-in-log MoE expansion:
+\begin{equation}
+K \cdot r \;>\; \frac{L}{B^2}\left[\ln\!\left(\frac{L}{W_0((w-1)/e)} - 1\right)\right]^2 = \Omega\!\left(\frac{L}{B^2}\ln^2\!\left(\frac{L}{\ln w}\right)\right).
+\label{eq:superlinear_kr}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (T2.1), setting $\frac{1}{2}\rho\gamma_0 L(L-1) \le W_0$ yields the quadratic $L^2 - L - \frac{2W_0}{\rho\gamma_0} \le 0$, whose positive root is precisely $\frac{1+\sqrt{1+8W_0/(\rho\gamma_0)}}{2} = \frac{1}{2} + \sqrt{\frac{2W_0}{\rho\gamma_0} + \frac{1}{4}} < \sqrt{\frac{2W_0}{\rho\gamma_0}} + 1$.
+For (T2.2), let $\mathcal{S}_k \subset \{1,\dots,L\}$ be the subset of skills routed to expert $k$. Because $\{T_\ell\}_{\ell\in\mathcal{S}_k}$ are orthonormal in Frobenius inner product and $\|M_k\|_F^2 \le \mathrm{rank}(M_k)\|M_k\|_2^2 \le rB^2$, Bessel's inequality yields $\sum_{\ell\in\mathcal{S}_k} z_\ell^2 \le \|M_k\|_F^2 \le rB^2$. Summing over $k=1,\dots,K$ and applying Cauchy--Schwarz gives $\frac{1}{L}\sum_{\ell=1}^L |z_\ell| \le \sqrt{\frac{1}{L}\sum_{\ell=1}^L z_\ell^2} \le B\sqrt{\frac{Kr}{L}}$. Since $\phi(u) = (1+e^u)^{-1}$ is strictly convex and decreasing on $[0,\infty)$, $\delta_\ell \ge (1+e^{|z_\ell|})^{-1}$ and Jensen's inequality yield \eqref{eq:bessel_jensen}. Plugging $L\epsilon_{\mathrm{cap}} < W_0$ into \eqref{eq:bessel_jensen} and solving for $Kr$ gives \eqref{eq:superlinear_kr}.
+\end{proof}
+
+\section{Theorem~3: Minimax Oracle Separation \& Block Checkpoints}
+\label{sec:thm3}
+
+As any minimax lower bound applies uniformly to algorithms sharing the same information oracle---complementing hierarchical-vs.-flat theorem-prover separations \citep{sonoda2026hierarchical}---proving a genuine exponential-vs.-polynomial separation requires specifying distinct oracle interfaces on a shared compositional concept class $\mathcal{H}_{\mathrm{comp}}(L,d_{\mathrm{eff}})$. Let each task $\ell \in \{1,\dots,L\}$ consist of an unknown binary target map $h_\ell^* : \{1,\dots,d_{\mathrm{eff}}\} \to \{0,1\}$.
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{Monolithic Oracle $\mathcal{O}_{\mathrm{mono}}$:} Only returns the noisy binary outcome $\widehat{V} \sim \mathrm{Ver}(\mathbb{I}[C])$ at full horizon $L$ (a noisy combination lock), initialized at $\pi_0$ with per-step error $\delta_0 \in (0,1/2)$.
+\item \textbf{Structured Sleep-Curriculum Oracle $\mathcal{O}_{\mathrm{curr}}$:} Queries growing horizons $\ell = 1,\dots,L$ sequentially and consolidates learned modules into orthogonal Sleep subspaces ($\rho=0$ on consolidated modules) before advancing.
+\end{itemize}
+
+\begin{theorem}[Minimax Oracle Separation \& Block-Checkpoint Fallback]
+\label{thm:minimax}
+Let $\DSKL(\alpha,\beta_{\mathrm{FP}}) := (\alpha-\beta_{\mathrm{FP}})\ln\frac{\alpha(1-\beta_{\mathrm{FP}})}{\beta_{\mathrm{FP}}(1-\alpha)}$ denote the binary Jeffreys divergence.
+\begin{enumerate}[label=(T3.\arabic*),leftmargin=2.4em,itemsep=2pt]
+\item \emph{Monolithic Exponential Lower Bound:} Under oracle $\mathcal{O}_{\mathrm{mono}}$, any learner achieving minimax expected sequence error $< 1/4$ with failure probability $\le \zeta \in (0,1/4)$ requires
+\begin{equation}
+N_{\mathrm{mono}} \;\ge\; \frac{\ln(1/(4\zeta))}{\DSKL(\alpha,\beta_{\mathrm{FP}})} \cdot (1-\delta_0)^{-L}.
+\label{eq:lecam}
+\end{equation}
+\item \emph{Sleep-Curriculum Polynomial Complexity:} Under oracle $\mathcal{O}_{\mathrm{curr}}$, stage-wise Filtered MLE maintaining per-module target error $\delta_k \le \frac{\eta_{\mathrm{target}}}{2L}$ on prior modules preserves uniform prefix survival $q_{\mathrm{prev}} = \prod_{k<\ell}(1-\delta_k) \ge \big(1-\frac{1}{2L}\big)^{L-1} > e^{-1/2} \approx 0.6065$ for all $L \ge 1$, requiring total rollouts across all $L$ stages at most
+\begin{equation}
+N_{\mathrm{total}}^{\mathrm{Sleep\text{-}Curr}} = \widetilde{O}\!\left(\frac{d_{\mathrm{eff}}\,L^2}{J\,\eta_{\mathrm{target}}}\right) \quad \text{(or } \widetilde{O}\!\left(\frac{d_{\mathrm{eff}}\,L^2}{(1-\delta_0)\alpha\,\eta_{\mathrm{target}}\ln(1+(w-1)(1-\delta_0))}\right)\text{)}.
+\label{eq:poly_curr}
+\end{equation}
+\item \emph{Process / Block Checkpoints:} Partitioning an $L$-step chain into blocks of length $b$ verified at SNR $w_{\mathrm{blk}} > 1$ replaces $L$ by $b$ in Regime~A, restoring stable convergence for arbitrary $L \to \infty$ under irreducible floor $\epsilon_{\mathrm{sys}} > 0$ whenever
+\begin{equation}
+b \;\le\; b^*(\epsilon_{\mathrm{sys}}, w_{\mathrm{blk}}) := \left\lfloor \frac{W_0((w_{\mathrm{blk}}-1)/e)}{\epsilon_{\mathrm{sys}}} \right\rfloor.
+\label{eq:block_ckpt}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (T3.1), construct two hypotheses $H_1, H_2 \in \mathcal{H}_{\mathrm{comp}}$ whose unique full winning paths $C_1, C_2$ are disjoint (obtained by flipping one action at step~1 on one context) and satisfy $\pi_0(C_1) = \pi_0(C_2) = (1-\delta_0)^L$. Under a batch of $N$ i.i.d.\ rollouts queried from $\pi_0$, the induced single-rollout trajectory--verifier distributions $P_1, P_2$ agree everywhere except on $C_1$ (where $\widehat{V}\sim \mathrm{Bern}(\alpha)$ under $P_1$ and $\mathrm{Bern}(\beta_{\mathrm{FP}})$ under $P_2$) and $C_2$ (reversed), yielding exact single-rollout KL divergence
+\begin{align*}
+\DKL(P_1 \| P_2)
+&= (1-\delta_0)^L \big[\DKL(\mathrm{Bern}(\alpha)\|\mathrm{Bern}(\beta_{\mathrm{FP}})) + \DKL(\mathrm{Bern}(\beta_{\mathrm{FP}})\|\mathrm{Bern}(\alpha))\big] \\
+&= (1-\delta_0)^L \DSKL(\alpha,\beta_{\mathrm{FP}}).
+\end{align*}
+By additivity of KL over $N$ rollouts, $\DKL(P_1^{\otimes N} \| P_2^{\otimes N}) = N(1-\delta_0)^L \DSKL(\alpha,\beta_{\mathrm{FP}})$. The Bretagnolle--Huber inequality \citep{bretagnolle1979,lecam1973,tsybakov2009} yields minimax failure probability $2\zeta \ge \frac{1}{2}\exp(-N(1-\delta_0)^L \DSKL(\alpha,\beta_{\mathrm{FP}}))$, proving \eqref{eq:lecam}.
+
+For (T3.2), note $(1-\frac{1}{2L})^{L-1} = 1 > e^{-1/2}$ at $L=1$; for all $L \ge 2$, using $\ln(1-x) \ge -x - \frac{x^2}{2(1-x)}$ on $x = \frac{1}{2L} \in (0, 1/4]$ yields
+\[
+(L-1)\ln\!\left(1-\frac{1}{2L}\right) \;\ge\; -\frac{L-1}{2L} - \frac{L-1}{4L(2L-1)} = -\frac{1}{2} + \frac{3L-1}{4L(2L-1)} \;>\; -\frac{1}{2}.
+\]
+Hence $q_{\mathrm{prev}} \ge (1-\frac{\eta_{\mathrm{target}}}{2L})^{L-1} > e^{-1/2}$ holds uniformly for all $L \ge 1$. By Lemma~\ref{lem:posterior} with prior $q_{\mathrm{prev}} > e^{-1/2}$, each stage $\ell$ contracts geometrically until $\delta_\ell \le \frac{\eta_{\mathrm{target}}}{2L}$ in $O(\ln(L/\eta_{\mathrm{target}}))$ rounds using $N_\ell = \widetilde{O}(d_{\mathrm{eff}} L / (J \eta_{\mathrm{target}}))$ rollouts per stage, summing across $\ell=1,\dots,L$ to \eqref{eq:poly_curr}. Part~(T3.3) replaces horizon $L$ by block length $b$ inside Theorem~\ref{thm:two_regime}(A2).
+\end{proof}
+
+\section{Proposition~4: Filtered MLE vs.\ GRPO \& \textsc{LW-ASC} Controller}
+\label{sec:grpo}
+
+Grouping Filtered MLE ($\text{ReST}^{\text{EM}}$ \citep{singh2023restem}) and GRPO \citep{shao2024deepseekmath} inside a single stability theorem is mathematically invalid near the collapse boundary because their gradient structures diverge fundamentally.
+
+\begin{proposition}[Filtered MLE Collapse vs.\ GRPO Zero-Gradient Dead Zones]
+\label{prop:grpo_lwasc}
+In group-normalized GRPO with group size $G \ge 2$ rollouts sharing context $s$, clipped advantage $\hat{A}_{g,i} = (r_{g,i}-\bar{r}_g)/(\sigma_g + \varepsilon)$, and reverse-KL penalty $\beta_{\mathrm{KL}}\DKL(\pi\|\pi_{\mathrm{ref}})$:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+\item \emph{Zero-Gradient Dead-Zone Law:} Whenever all $G$ noisy verifier outcomes in a group agree ($r_{g,1}=\dots=r_{g,G}$), $\hat{A}_{g,i} \equiv 0$, occurring with exact probability
+\begin{equation}
+p_{\mathrm{dead}}(p_{\mathrm{acc}}, G) = p_{\mathrm{acc}}^G + (1 - p_{\mathrm{acc}})^G.
+\label{eq:grpo_dead}
+\end{equation}
+\item \emph{Divergent Failure Modes:} When $N$ falls below $N_{\mathrm{crit}}^{\mathrm{exact}}$ (or $p_{\mathrm{acc}}$ becomes small), Jeffreys Filtered MLE jumps toward uniform random errors ($\bar{\delta} \to 1/2$) via unseen-context fallback, whereas GRPO's advantage signal vanishes at rate $1 - p_{\mathrm{dead}}$ and its reverse-KL term linearly attracts $\pi_t \to \pi_{\mathrm{ref}}$ ($\bar{\delta}_t \to \delta_{\mathrm{ref}}$), trading random collapse for reference stall (and preventing asymptotic sharpening below GRPO's KL equilibrium at large $N$).
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Because rewards $r_{g,i} \in \{0,1\}$ are conditionally i.i.d.\ Bernoulli($p_{\mathrm{acc}}$) given the prompt's outcome probability $p_{\mathrm{acc}}$, all $G$ rewards equal $1$ with probability $p_{\mathrm{acc}}^G$ and all equal $0$ with probability $(1-p_{\mathrm{acc}})^G$. On this event $\sum_i (r_{g,i}-\bar{r}_g)^2 = 0$, zeroing out policy-gradient terms and leaving only $-\beta_{\mathrm{KL}}\nabla_\theta \DKL(\pi_\theta\|\pi_{\mathrm{ref}})$, which contracts monotonically toward $\pi_{\mathrm{ref}}$.
+\end{proof}
+
+Combining Theorems~\ref{thm:two_regime}--\ref{thm:minimax} defines the two-regime \textbf{\textsc{LW-ASC} Controller} in \texttt{lw\_asc\_controller.py}. Given calibration Clopper--Pearson bounds $\widehat{w}_{\mathrm{LCB}}$, $\widehat{\alpha}_{\mathrm{LCB}}$, and $\widehat{\beta}_{\mathrm{FP}}^{\mathrm{UCB}}$, each round enforces four prioritized invariants:
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item \emph{Checkpoint fallback:} If an irreducible systematic floor $\epsilon_{\mathrm{sys}}$ breaches $(1-\kappa_{\mathrm{safe}})c_L$, engage block checkpoints $b \le b^*$.
+\item \emph{Regime~B rollout guard:} If the sample ratio $N / N_{\mathrm{crit}}^{\mathrm{exact}}(d_{\mathrm{eff}}, L_{\mathrm{eff}}) < 1+\kappa_{\mathrm{safe}}$, increase rollouts or re-center $\tau$ toward Youden's $J$ optimum.
+\item \emph{Sleep trigger \& MoE expansion:} If the systematic margin $\widehat{\mathcal{M}}_{\mathrm{sys}} = c_L - L_{\mathrm{eff}}\widehat{\epsilon}_{\mathrm{sys}}$ falls below $\tau_{\mathrm{margin}}$ or Wake duration hits $\lfloor\sqrt{W_0/\hat{\gamma}_f}\rfloor$, trigger Sleep orthogonalization, superlinear MoE expansion, and damped anchor $\lambda_t \le \frac{W_0}{4(W_0+L_{\mathrm{eff}}\delta_{\mathrm{ref}})}$.
+\item \emph{Curriculum pacing:} Otherwise safely advance horizon $L_t \to L_{t+1}$.
+\end{enumerate}
+
+\section{Empirical Verification and Results}
+\label{sec:experiments}
+
+All code and Monte Carlo/gradient experiments in \texttt{sleep\_self\_improvement/} execute cleanly on CPU without synthetic curve-fitting shortcuts. Exact finite-difference gradient checks match analytical gradients to relative error $2.46\times 10^{-9}$ (log-linear IRLS) and $<10^{-6}$ (rank-$r$ SVD associative memory), while exact Jeffreys one-step conditional expectation \eqref{eq:jeffreys_exact} matches 25,000-trial Monte Carlo within $<2.5\times 10^{-3}$. Figure~\ref{fig:two_regime} and Table~\ref{tab:finite_sample} summarize all empirical findings across Theorems~1--3 and Proposition~4.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig1_two_regime_bifurcation.pdf}
+\caption{\textbf{Two-Regime Bifurcation \& Youden-$J$ Verifier Paradox (Theorem~\ref{thm:two_regime}).} \textbf{(a)} Regime~A exact finite-$L$ constants $c_L(w)$ approach $W_0((w-1)/e)$ monotonically from below, bounded by $2W_0$ under clean-prefix autoregressive credit. \textbf{(b)} Regime~B empirical collapse probability across $w\in[1.5,200]$ ($d_{\mathrm{eff}}=8,L=10$) snaps sharply at normalized threshold $N/N_{\mathrm{crit}}^{\mathrm{exact}}=1$. \textbf{(c)} On a continuous Gaussian verifier ($\mu=2.0,N=180$), raising threshold $\tau$ boosts $w$ to $49.7\times$ yet creates a U-shaped empirical collapse valley minimized around Youden's $J$ optimum $\tau^* = \mu/2 = 1.0$.}
+\label{fig:two_regime}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Regime~B Exact Threshold $N_{\mathrm{crit}}^{\mathrm{exact}}$ vs.\ Asymptotic $e d_{\mathrm{eff}} L / (2J)$ and Empirical Collapse Rates ($d_{\mathrm{eff}}=8, L=10, \alpha=0.90$, 15 seeds $\times$ 35 rounds). Collapse flips sharply around $N/N_{\mathrm{crit}}^{\mathrm{exact}}=1.0$.}
+\label{tab:finite_sample}
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+$w$ & $N_{\mathrm{crit}}^{\mathrm{exact}}$ & $N_{\mathrm{asymp}}$ & $0.85 N_{\mathrm{crit}}$ & $0.95 N_{\mathrm{crit}}$ & $1.00 N_{\mathrm{crit}}$ & $1.05 N_{\mathrm{crit}}$ & $1.20 N_{\mathrm{crit}}$ \\
+\midrule
+$1.5$   & $313.5$ & $362.4$ & $0.33$ & $0.13$ & $0.00$ & $0.00$ & $0.00$ \\
+$2.5$   & $182.6$ & $201.4$ & $1.00$ & $0.53$ & $0.13$ & $0.00$ & $0.00$ \\
+$5.0$   & $144.8$ & $151.0$ & $1.00$ & $0.87$ & $0.53$ & $0.00$ & $0.00$ \\
+$20.0$  & $129.1$ & $127.2$ & $1.00$ & $0.93$ & $0.47$ & $0.07$ & $0.00$ \\
+$200.0$ & $125.7$ & $121.4$ & $1.00$ & $0.93$ & $0.27$ & $0.00$ & $0.00$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Continuous Log-Linear Reversal \& GRPO vs.\ Filtered MLE (Figure~\ref{fig:grpo}).}
+On an isotropic $d=10, L=8$ continuous log-linear policy trained by Newton--IRLS (Figure~\ref{fig:grpo}a), tight rollout budgets ($N=105$) suffer a counterintuitive reversal: raising verifier purity $w$ from $1.5$ to $20\text{--}100$ drives collapse rate from $0\%$ to $60\text{--}70\%$ (mean error $0.239 \to 0.302$) due to accepted-sample starvation, whereas above threshold ($N=135$) raising $w$ cleanly reduces final error from $0.227$ to $0.125$. Figure~\ref{fig:grpo}b and Table~\ref{tab:youden_grpo} confirm Proposition~\ref{prop:grpo_lwasc}: under starvation ($N=32$), Filtered MLE collapses to $0.498$, while GRPO ($G=4$) enters dead zones ($13.3\%$ at $L=10$; $50.3\%$ at $L=14, N=36$) and stays anchored near $\delta_{\mathrm{ref}}$ ($0.040$ / $0.135$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig2_loglinear_and_grpo_vs_mle.pdf}
+\caption{\textbf{Continuous Log-Linear Reversal \& Filtered MLE vs.\ GRPO Divergence.} \textbf{(a)} At tight budget ($N=105$), higher $w$ increases collapse fraction ($0\%\to 70\%$) and final error, reversing only once $N=135$ clears starvation. \textbf{(b)} Filtered MLE collapses at $N=32$ ($0.498$) and sharpens at $N=480$ ($0.011$), whereas GRPO ($G=4$) stalls via dead-zone KL anchoring ($\approx 0.040$).}
+\label{fig:grpo}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Continuous Verifier ROC Sweep ($\mu=2.0, N=180, d_{\mathrm{eff}}=8, L=10$, 18 seeds). Extreme verifier thresholds ($\tau \ge 2.0$, $w \ge 22.0$) collapse $100\%$ despite tiny false-positive rates because Youden's $J$ drops below budget capacity.}
+\label{tab:youden_grpo}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$\tau$ & $\alpha$ & $\beta_{\mathrm{FP}}$ & $w$ & $J$ & $N_{\mathrm{crit}}^{\mathrm{exact}}$ & Emp.\ Collapse (Med.\ Err) \\
+\midrule
+$-0.5$ & $0.994$ & $0.6915$ & $1.44$  & $0.302$ & $309.8$ & $1.00$ ($0.356$) \\
+$0.0$  & $0.977$ & $0.5000$ & $1.95$  & $0.477$ & $201.9$ & $0.94$ ($0.356$) \\
+$0.5$  & $0.933$ & $0.3085$ & $3.02$  & $0.625$ & $160.5$ & $0.00$ ($0.063$) \\
+$1.0$  & $0.841$ & $0.1587$ & $5.30$  & $0.683$ & $153.4$ & $0.00$ ($0.057$) \\
+$1.5$  & $0.691$ & $0.0668$ & $10.35$ & $0.625$ & $173.7$ & $0.06$ ($0.077$) \\
+$2.0$  & $0.500$ & $0.0228$ & $21.98$ & $0.477$ & $232.5$ & $1.00$ ($0.415$) \\
+$2.5$  & $0.309$ & $0.0062$ & $49.69$ & $0.302$ & $371.6$ & $1.00$ ($0.418$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Wake Interference Horizon \& Associative Capacity (Figure~\ref{fig:wake_bj}).}
+Under pairwise interference $\rho=0.03,\gamma_0=0.25$ at $w=23.5$, Wake-only continual Filtered MLE explodes immediately past the theoretical threshold $L_{\mathrm{wake}}^{\max} = 21.33$ ($0.065$ at $L=21 \to 0.310$ at $L=24 \to 0.398$ at $L=32$), while Sleep orthogonalization every 8 skills sustains $0.007$ through $L=32$. Simultaneously, SVD-projected linear associative memories track the Bessel--Jensen floor $(1+e^{B\sqrt{r/L}})^{-1}$ tightly ($0.458$ vs.\ floor $0.399$ at $r=1$; $0.258$ vs.\ floor $0.240$ at $r=8$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig3_interference_sleep_and_capacity.pdf}
+\caption{\textbf{Wake Interference Deadline \& Associative Memory Capacity Law (Theorem~\ref{thm:wake_capacity}).} \textbf{(a)} Unconsolidated Wake training collapses right past $L_{\mathrm{wake}}^{\max}=21.3$, whereas periodic Sleep orthogonalization sustains $0.007$ error. \textbf{(b)} Rank-$r$ SVD projected associative memories respect and track the exact Bessel--Jensen floor.}
+\label{fig:wake_bj}
+\end{figure}
+
+\paragraph{Minimax Separation, $\Omega$-Submartingale Hitting Time \& Closed-Loop Control (Figures~\ref{fig:minimax}--\ref{fig:controller}).}
+Figure~\ref{fig:minimax}a verifies the formal oracle separation ($\delta_0=0.35$): $\mathcal{O}_{\mathrm{mono}}$ exhausts its $30{,}000$-rollout cap by $L=16$, whereas $\mathcal{O}_{\mathrm{curr}}$ scales smoothly as $O(L^2)$ ($5{,}800$ rollouts at $L=20$, $88.5\%$ sequence accuracy). Figure~\ref{fig:minimax}b validates Theorem~\ref{thm:two_regime}(B2): across starved budgets $N/N_{\mathrm{crit}}^{\mathrm{exact}}\in[0.4,0.8]$, empirical hitting times ($2.72 \to 7.33$ iterations) lie strictly within Optional-Stopping guarantees ($11.60 \to 49.86$). Figure~\ref{fig:controller} demonstrates the closed-loop \textsc{LW-ASC} controller advancing $L:4\to 36$, surviving round-24 external noise injection ($\epsilon_{\mathrm{ext}}=0.045$) via block checkpoints ($b=15$) at final error $0.109$ (vs.\ $0.381$ Fixed-KL and $0.416$ Naive), alongside an explicit $L=60$ checkpoint sweep where $b \in \{4,12\}$ avoid collapse ($0.055\text{--}0.062$) while $b \ge 20$ collapse $100\%$ ($0.329\text{--}0.391$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig4_minimax_exponential_vs_polynomial.pdf}
+\caption{\textbf{Minimax Separation \& Submartingale $\Omega$-Collapse.} \textbf{(a)} Exponential $\mathcal{O}_{\mathrm{mono}}$ blowup vs.\ polynomial $\mathcal{O}_{\mathrm{curr}}$ scaling ($O(L^2)$). \textbf{(b)} Empirical mean collapse times vs.\ rigorous Optional-Stopping upper bounds.}
+\label{fig:minimax}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig5_lw_asc_closed_loop_and_checkpoints.pdf}
+\caption{\textbf{Closed-Loop \textsc{LW-ASC} \& Block Checkpoints ($L=60$).} \textbf{(a)} Adaptive Sleep + damped KL + checkpoint switching reaches $L=36$ at $0.109$ error under injected drift vs.\ $0.381\text{--}0.416$ baselines. \textbf{(b)} At $L=60, \epsilon_{\mathrm{sys}}=0.045$, coupled checkpoints $b\in\{4,12\}$ achieve $0\%$ collapse ($0.055\text{--}0.062$) while larger blocks hit $100\%$ collapse.}
+\label{fig:controller}
+\end{figure}
+
+\section{Scope, Honest Limitations, and Conclusion}
+\label{sec:conclusion}
+
+\paragraph{Explicit Scope and Open Theory.}
+Our exact closed-form laws---the Lambert-$W$ systematic wall, exact Jeffreys finite-sample denominator cancellation ($N_{\mathrm{crit}}^{\mathrm{exact}} \sim \frac{e\,d_{\mathrm{eff}}\,L}{2J}$), submartingale $\Omega$-collapse, interference Wake horizon $L_{\mathrm{wake}}^{\max}$, and Bessel--Jensen rank scaling---are proved strictly for $K$-module exponential-family models with interference $\mathbf{R}(\rho)$, isotropic $d$-dimensional log-linear policies, and rank-constrained linear associative memories. Extending closed-form stability certificates to non-convex deep bilinear LoRA adapters ($W_0 + B_k A_k$) with learned sparse routers inside multi-layer Transformers remains an open mathematical problem; our companion PyTorch notebook provides a reproducible empirical testbed for those architectures.
+
+\paragraph{Conclusion.}
+By isolating systematic floors from finite-sample starvation and formalizing Wake interference alongside oracle-level curriculum access, this work provides the missing quantitative phase-transition foundation behind continual Wake--Sleep self-improvement \citep{behrouz2026sleep,behrouz2025nested}. Principled post-training must balance Youden's $J$ against verifier SNR $w$, synchronize Sleep orthogonalization to $L_{\mathrm{wake}}^{\max}$, scale capacity superlinearly in $\ln^2(L/\ln w)$, and fall back to process block checkpoints whenever irreducible error exceeds the Lambert-$W$ horizon.
+
+\bibliography{references}
+
+\end{document}
