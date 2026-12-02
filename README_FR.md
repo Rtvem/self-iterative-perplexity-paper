@@ -1,27 +1,27 @@
 # Guide Français & Reproductibilité — Papier de Recherche Princeton (Auto-Itérativité, Perplexité et Parité 32B vs Claude Fable 5.2)
 
-Ce projet contient un article complet prêt pour soumission académique (format Princeton Mathematics / CS / *JMLR*), accompagné des preuves symboliques/Monte-Carlo vérifiées et de 4 figures vectorielles haute résolution.
+Ce projet contient un article complet prêt pour soumission académique (format Princeton Mathematics / CS / *JMLR*), accompagné des preuves symboliques/Monte-Carlo vérifiées et de 9 figures vectorielles haute résolution.
 
 ## 1. Contenu du dossier
 
 | Fichier | Rôle |
 |---|---|
-| [`main.pdf`](main.pdf) | **PDF compilé prêt à publier** (compilé via Tectonic 0.17.0 / XeTeX avec bibliographie complète de **48 références** et **8 figures vectorielles**) |
-| [`main.tex`](main.tex) | Manuscrit LaTeX complet prêt à publier (**Théorèmes 4.1--4.15** + preuves complètes, stack open-weight 2025--2026 **CLRA-32B** & **Halo 1.3.0**, tableaux empiriques et annexes) |
-| [`docs/HALO_INTEGRATION_GUIDE.md`](docs/HALO_INTEGRATION_GUIDE.md) | Pont direct vers [`whitecircle/halo`](https://github.com/whitecircle/halo) (`v1.3.0` / branche `competition`) : mapping des 15 théorèmes et feuille de route post-acceptation |
-| [`toolkit/`](toolkit/) | Boîte à outils clé-en-main exécutable sans GPU (**8 modules**) : [`tsvm_lora_merge.py`](toolkit/tsvm_lora_merge.py), [`extract_activation_rms.py`](toolkit/extract_activation_rms.py), [`fixed_anchor_kl.py`](toolkit/fixed_anchor_kl.py), [`cascaded_verifier.py`](toolkit/cascaded_verifier.py), [`clra_calibrator.py`](toolkit/clra_calibrator.py), [`adaptive_ttc_scheduler.py`](toolkit/adaptive_ttc_scheduler.py), [`clra_engine.py`](toolkit/clra_engine.py), [`halo_async_rl_bridge.py`](toolkit/halo_async_rl_bridge.py), [`quickstart_demo.py`](toolkit/quickstart_demo.py) |
+| [`main.pdf`](main.pdf) | **PDF compilé prêt à publier** (compilé via Tectonic 0.17.0 / XeTeX avec bibliographie complète de **51 références** et **9 figures vectorielles**) |
+| [`main.tex`](main.tex) | Manuscrit LaTeX complet prêt à publier (**Théorèmes 4.1--4.18** + preuves complètes, stack open-weight 2025--2026 **CLRA-32B** & **Halo 1.3.0**, tableaux empiriques et annexes) |
+| [`docs/HALO_INTEGRATION_GUIDE.md`](docs/HALO_INTEGRATION_GUIDE.md) | Pont direct vers [`whitecircle/halo`](https://github.com/whitecircle/halo) (`v1.3.0` / branche `competition`) : mapping des théorèmes et feuille de route post-acceptation |
+| [`toolkit/`](toolkit/) | Boîte à outils clé-en-main exécutable sans GPU (**9 modules**) : [`tsvm_lora_merge.py`](toolkit/tsvm_lora_merge.py), [`extract_activation_rms.py`](toolkit/extract_activation_rms.py), [`fixed_anchor_kl.py`](toolkit/fixed_anchor_kl.py), [`cascaded_verifier.py`](toolkit/cascaded_verifier.py), [`clra_calibrator.py`](toolkit/clra_calibrator.py), [`adaptive_ttc_scheduler.py`](toolkit/adaptive_ttc_scheduler.py), [`clra_engine.py`](toolkit/clra_engine.py), [`halo_async_rl_bridge.py`](toolkit/halo_async_rl_bridge.py), [`multiskill_posttraining.py`](toolkit/multiskill_posttraining.py), [`quickstart_demo.py`](toolkit/quickstart_demo.py) |
 | [`benchmarks/run_local_parity_bench.py`](benchmarks/run_local_parity_bench.py) | Benchmark reproductible en 1 commande comparant Best-of-$K$ fixe, arrêt naïf et **CLRA-Local** dans le vrai sandbox Python (`--mode mock` CPU ou `--mode openai` Ollama/vLLM) |
-| [`tests/test_toolkit.py`](tests/test_toolkit.py) | Suite de **29 tests unitaires** couvrant TSV-M & Fisher-TSV-M `.safetensors`, extracteur RMS, KL fixe, cascade AST/PRM, ANOVA $\hat{\rho}$, calibrateur JSONL, Gittins TTC, proxy OpenAI HTTP, benchmark local & pont Halo 1.3.0 |
-| [`references.bib`](references.bib) | Bibliographie BibTeX de **48 références réelles vérifiées** (Collapse, Csiszár, Donsker–Varadhan, Kimura, Anthropic, OpenAI, DAPO, Clip-Cov, Min-p, Qwen/Gen/ThinkPRM, Gittins, K-FAC, Eckart–Young, AWQ, **Halo 1.3.0 / GSPO / RSPO / Score Centering**, Fable 5.2) |
-| [`PAPER_FULL.md`](PAPER_FULL.md) | Édition intégrale lisible directement en Markdown + KaTeX avec les **8 figures** embarquées |
-| [`verify_theorems.py`](verify_theorems.py) | Script SymPy + NumPy + SciPy vérifiant symboliquement et numériquement (Monte Carlo) les **15 théorèmes** et générant les **8 figures** PDF/PNG |
-| [`check_latex.py`](check_latex.py) | Validateur structurel LaTeX/BibTeX (accolades, environnements, `48/48` citations, `77` labels / `230` refs, `8` figures, hygiène typographique) |
+| [`tests/test_toolkit.py`](tests/test_toolkit.py) | Suite de **32 tests unitaires** couvrant TSV-M & Fisher-TSV-M `.safetensors`, extracteur RMS, KL fixe, cascade AST/PRM, ANOVA $\hat{\rho}$, calibrateur JSONL, Gittins TTC, proxy OpenAI HTTP, benchmark local, pont Halo 1.3.0 & **DOP-GRPO / HC-FMerge / Goodhart** |
+| [`references.bib`](references.bib) | Bibliographie BibTeX de **51 références réelles vérifiées** (Collapse, Csiszár, Donsker–Varadhan, Kimura, Anthropic, OpenAI, DAPO, Clip-Cov, Min-p, Qwen/Gen/ThinkPRM, Gittins, K-FAC, Eckart–Young, AWQ, **Halo 1.3.0 / GSPO / RSPO / Score Centering**, **Anderson–Duffin / Gao–Schulman–Hilton / Dr. GRPO**, Fable 5.2) |
+| [`PAPER_FULL.md`](PAPER_FULL.md) | Édition intégrale lisible directement en Markdown + KaTeX avec les **9 figures** embarquées |
+| [`verify_theorems.py`](verify_theorems.py) | Script SymPy + NumPy + SciPy vérifiant symboliquement et numériquement (Monte Carlo) les **18 théorèmes** et générant les **9 figures** PDF/PNG |
+| [`check_latex.py`](check_latex.py) | Validateur structurel LaTeX/BibTeX (accolades, environnements, `51/51` citations, `94` labels / `264` refs, `9` figures, hygiène typographique) |
 | [`verified_tables.json`](verified_tables.json) | Export JSON exact de toutes les bornes numériques et courbes calculées |
-| [`figures/`](figures/) | **8 figures** vectorielles `.pdf` + raster 300 DPI `.png` |
+| [`figures/`](figures/) | **9 figures** vectorielles `.pdf` + raster 300 DPI `.png` |
 
 ---
 
-## 2. Synthèse mathématique des 15 théorèmes démontrés
+## 2. Synthèse mathématique des 18 théorèmes démontrés
 
 1. **Théorème 4.1 (Collapse Gaussien exact)** : Sans ancre réelle, le ré-échantillonnage récursif de taille $n > d+2$ fait diverger géométriquement $\mathbb{E}[D_{\mathrm{KL}}(P^* \| \hat{P}_t)]$ selon $\big(\frac{n-1}{n-d-2}\big)^t$ (vérifié à $0.51\,\%$ d'erreur relative sur $10^4$ tirages Monte Carlo ; $\times 18.32$ de perplexité à $t=6$ pour $d=3, n=25$).
 2. **Théorème 4.2 (Extinction discrète vs Accumulation réelle)** : Le remplacement pur détruit exponentiellement la diversité de Gini–Simpson $(1 - 1/n)^t D_2^*$ avec $100\,\%$ de perte de support sur nos $5\,000$ trajectoires Zipf à $t=40$ ($D_2 : 0.7529 \to 0.3356$). À l'inverse, l'accumulation préservant un socle réel $n_0$ garantit $\mathbb{E}[D_2(\bar{p}_t)] \ge (1-1/n_0)^2 D_2^*$ uniformément pour tout $t$ ($0.7288 \ge 0.7231$).
@@ -41,6 +41,9 @@ Ce projet contient un article complet prêt pour soumission académique (format 
 13. **Théorème 4.13 (Transition tricritique du Test-Time Compute à $a=1$, Ordonnanceur de Gittins & Règle de Smith)** : Formule exacte fermée de $\mathbb{E}[\tau(K)]$ révélant 3 phases selon $a=1 \iff \rho_{\mathrm{crit}}=\frac{p}{1+p}$ ($C_\infty=4.25$–$10.33$ rollouts bornés quand $a>1$ ; gain $\times 2.6316$ sur l'exposant Pareto en phase effondrée $a_1=0.62$) ; prouve l'optimalité globale de l'indice bayésien de Gittins $I_i(k_i)=h_i(k_i)/c_i$ (**$2.34\times$** moins de compute TTC que Best-of-$K$ fixe à $70\,\%$ sur $M=1\,200$ tâches) et de l'ordre en cascade $r_j/c_j$ (**$5.4\times$** plus rapide), implémentés dans [`toolkit/adaptive_ttc_scheduler.py`](toolkit/adaptive_ttc_scheduler.py).
 14. **Théorème 4.14 (TSV-M Riemanien blanchi par Fisher & Compression zéro-latence de rang $r$)** : Prouve l'effondrement en $\frac{\kappa_Y-1}{\kappa_Y+1}\frac{\kappa_X-1}{\kappa_X+1}$ (`99.40%` de fuite KL sur des adaptateurs bi-orthogonaux euclidiens à $45^\circ$), annule exactement l'interférence KL par blanchiment K-FAC (`-1.40e-13`), donne les échelles optimales de Cauchy–Schwarz sous budget KL (`+50.85%` d'utilité) et compresse le merge à **latence zéro (`--target-rank r`)** via Fisher-Eckart–Young (**$1000\times$** moins de distorsion KL sur directions alignées outliers à $\kappa_X=4000$, **$2.68\times$** sur mélanges gaussiens denses) dans [`toolkit/tsvm_lora_merge.py`](toolkit/tsvm_lora_merge.py).
 15. **Théorème 4.15 (Stabilité du RL multi-tours asynchrone calibrée sur Halo 1.3.0)** : Démontre le plancher négatif $-\frac{1}{2}\epsilon_{\mathrm{num}}^2$ de `logratio_mean` et la bande géométrique minimale sûre d'Azuma–Hoeffding $\delta^*(T)$ (`0.01325` à $T=128, \epsilon=0.05$) ; dérive la loi exacte du biais de sélection tronqué et l'optimum critique MSE **`M* = 0.4216`** expliquant la plage `0.30–0.50` de `skip_update_masked_frac` ; prouve la transition exacte du *Score Centering* Top-$K$ à $\rho = 1/c$, le certificat universel de Markov $\texttt{kl\_clamp\_frac} \le e^{-5} = 0.006738$ et la contraction d'ESS MoE (`0.2696` sans `routing_replay`), implémentés dans [`toolkit/halo_async_rl_bridge.py`](toolkit/halo_async_rl_bridge.py).
+16. **Théorème 4.16 (Détournement discontinu multi-récompense GRPO, Règle Cross-Ratio du Refus & `DOP-GRPO`)** : Prouve que le GRPO standard à écart-type par groupe subit un saut discontinu $O(1)$ dès $w_{\mathrm{aux}} \to 0^+$ sur la fraction de groupes homogènes $q_{\mathrm{hom}}$ (`67.24%` à $p_V=0.10, G=8, \rho=0.30$), démontre l'invariance exacte du rapport croisé $2\times 2$ $\mathrm{OR}(\pi_\lambda) \equiv \mathrm{OR}(P_0)$ fixant le seuil de refus $\lambda_V^{\mathrm{crit}}(\lambda_S)$, et élimine tout détournement via **`DOP-GRPO`** ($\Delta_{\mathrm{jump}}=0$, préservation exacte $\langle A_{\mathrm{DOP}},\tilde{A}_V\rangle = \|\tilde{A}_V\|_2^2$).
+17. **Théorème 4.17 (Fusion Fisher Hétérogène `HC-FMerge`, Laplacien d'Opérateurs, MoE & Annulation de Dérive en Boucle Fermée)** : Résout l'optimum global de rang $r$ avec interférence irréductible donnée par le laplacien PSD $\mathbf{L}_{\mathbf{S}}$ (somme parallèle d'Anderson–Duffin $S_i : S_{-i}$), démontre la réduction harmonique sur MoE $H(\pi_1,\pi_2) \le \mathrm{BC}(\pi_1,\pi_2)$, établit la borne KL de Duhamel à constante nette $\frac{1}{4}\|W_{\mathrm{lm}}\|_2^2$, et annule séquentiellement la dérive non linéaire sur 6 blocs $\tanh$ (`0.2199` vs `0.2880` boucle ouverte et `0.4764` moyenne naïve).
+18. **Théorème 4.18 (Loi exacte du Pic de Goodhart, Arrêt sans Oracle & Contraction d'Ancre Géométrique Amortie)** : Donne les formes fermées exactes $B^*$ et $A_{\max} = \frac{p_0}{p_0 + e^{H_2(\theta)} h_0^\theta q_0^{1-\theta}}$ (`0.9659`), prouve l'arrêt optimal **sans oracle caché** à $\mathbb{E}_{\pi_B}[R] = r_A$ où $\mathrm{KL}(\pi_{B^*}\|P_0) = \log(A_{\max}/p_0)$ (`1.8624` nats), et garantit la convergence monotone sans effondrement sous ancre amortie $\alpha \le \alpha^* = 1 - (\beta B^*)^{-1}$ (`0.7680`).
 
 *(Scope honnête : toutes les ablations d'entraînement proviennent de `Qwen3.5-9B`, tandis que les courbes `CLRA-32B` sont des prédictions analytiques exactes calibrées sur les specs de Fable 5.2 et les modèles open-weight 2025--2026 `Qwen3-32B` / `DeepSeek-R1-Distill-Qwen-32B` / `Qwen2.5-Math-PRM-7B` / `GenPRM-7B` / `ThinkPRM`, prêtes à être auditées et ordonnancées localement avec [`toolkit/`](toolkit/).)*
 
@@ -57,12 +60,12 @@ Ce projet contient un article complet prêt pour soumission académique (format 
 
 ## 4. Stack clé-en-main `CLRA-Local` (Proxy OpenAI, RMS d'activation & Benchmark)
 
-1. **Démonstration complète & tests sans GPU (`29/29` OK)** :
+1. **Démonstration complète & tests sans GPU (`32/32` OK)** :
    ```powershell
    python toolkit/quickstart_demo.py
    python -m unittest discover -s tests -v
    ```
-   *(Inclut aussi le calibrateur Halo 1.3.0 : `python -m toolkit.halo_async_rl_bridge --demo`.)*
+   *(Inclut aussi le calibrateur Halo 1.3.0 `python -m toolkit.halo_async_rl_bridge --demo` et les primitives multi-compétences `python -m toolkit.multiskill_posttraining --demo`.)*
 2. **Collecte des RMS d'activation diagonaux K-FAC $\to$ Fusion Fisher zéro-latence** :
    ```powershell
    python -m toolkit.extract_activation_rms --demo

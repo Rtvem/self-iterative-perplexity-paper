@@ -84,6 +84,23 @@ from toolkit.halo_async_rl_bridge import (
     optimal_breaker_threshold,
     optimal_geo_band,
 )
+from toolkit.multiskill_posttraining import (
+    GoodhartPeakMonitor,
+    anderson_duffin_parallel_sum,
+    bhattacharyya_routing_coeff,
+    closed_loop_sequential_hc_fmerge,
+    compute_dop_grpo_advantages,
+    compute_grpo_advantages,
+    cross_ratio_refusal_audit,
+    damped_anchor_schedule,
+    goodhart_peak_analysis,
+    harmonic_routing_overlap,
+    hc_fmerge_lora,
+    homogeneity_probability,
+    main as multiskill_main,
+    moe_routing_hc_fmerge,
+    operator_covariance_laplacian,
+)
 from benchmarks.run_local_parity_bench import main as bench_main, run_benchmark
 
 
@@ -776,6 +793,110 @@ class TestHaloAsyncRLBridge(unittest.TestCase):
             self.assertEqual(halo_bridge_main(["--logs", str(log_p), "--yaml-out", str(yaml_p)]), 0)
             self.assertTrue(yaml_p.is_file())
             self.assertEqual(halo_bridge_main(["--demo"]), 0)
+
+
+class TestMultiskillPosttraining(unittest.TestCase):
+    def test_dop_grpo_continuity_and_cross_ratio(self) -> None:
+        self.assertLess(homogeneity_probability(0.10, 8, 0.0), homogeneity_probability(0.10, 8, 0.30))
+
+        rng = np.random.default_rng(7)
+        v = (rng.random((600, 8)) < 0.08).astype(np.float64)
+        s = rng.normal(size=(600, 8)) - 0.5 * v
+        g0 = compute_grpo_advantages(v, s, w_aux=0.0)
+        gt = compute_grpo_advantages(v, s, w_aux=1e-6)
+        cov0 = float(np.mean(np.sum(g0 * (s - s.mean(axis=1, keepdims=True)), axis=1) / 8.0))
+        covt = float(np.mean(np.sum(gt * (s - s.mean(axis=1, keepdims=True)), axis=1) / 8.0))
+        self.assertGreater(covt - cov0, 0.25)
+
+        d0, _ = compute_dop_grpo_advantages(v, s, w_aux=0.0)
+        dt, diag = compute_dop_grpo_advantages(v, s, w_aux=1e-6)
+        self.assertLess(diag["max_inner_product_drift"], 1e-12)
+        self.assertLess(float(np.max(np.abs(dt - d0))), 1e-4)
+
+        # 1D input + all-fail vs all-pass gating + optional safety penalty
+        all_fail = np.zeros(4)
+        s1d = np.array([1.0, 2.0, 3.0, 4.0])
+        a1d, _ = compute_dop_grpo_advantages(all_fail, s1d, w_aux=0.5, sigma_v_global=0.3, sigma_s_global=1.0)
+        self.assertTrue(np.allclose(a1d, 0.0))
+
+        sv = np.array([0.0, 0.0, 1.0, 0.0])
+        a_safe, _ = compute_dop_grpo_advantages(np.ones(4), s1d, w_aux=0.0, sigma_v_global=0.3, sigma_s_global=1.0, safety_violation=sv, lambda_safe=2.0)
+        self.assertLess(float(a_safe[2]), float(a_safe[0]))
+
+        cr = cross_ratio_refusal_audit(0.08, 0.12, 0.35, 0.45, lam_s=3.0, beta=0.5)
+        self.assertLess(cr["odds_cross_ratio"], 1.0)
+        self.assertEqual(cr["covariance_sign_all_lambda"], -1)
+        self.assertAlmostEqual(cr["accuracy_at_crit"], 0.20, places=11)
+        self.assertTrue(cr["refusal_collapse_risk_if_unbalanced"])
+
+    def test_hc_fmerge_anderson_duffin_and_moe(self) -> None:
+        rng = np.random.default_rng(11)
+        b1 = rng.normal(size=(6, 6))
+        b2 = rng.normal(size=(6, 6))
+        s1 = b1 @ b1.T + 0.2 * np.eye(6)
+        s2 = b2 @ b2.T + 0.2 * np.eye(6)
+        p12 = anderson_duffin_parallel_sum(s1, s2)
+        p12_inv = np.linalg.inv(np.linalg.inv(s1) + np.linalg.inv(s2))
+        self.assertLess(float(np.max(np.abs(p12 - p12_inv))), 1e-11)
+
+        lap = operator_covariance_laplacian([s1, s2, b1 @ b1.T + 0.5 * np.eye(6)])
+        self.assertGreater(float(np.min(np.linalg.eigvalsh(lap))), -1e-11)
+
+        # Orthogonal RMS subspaces yield zero interference
+        dws = [rng.normal(size=(8, 6)), rng.normal(size=(8, 6))]
+        rms1 = np.array([1.0, 1.0, 1.0, 0.0, 0.0, 0.0])
+        rms2 = np.array([0.0, 0.0, 0.0, 1.0, 1.0, 1.0])
+        _, rep_orth = hc_fmerge_lora(dws, [rms1, rms2], ridge=1e-12)
+        self.assertLess(rep_orth.loss_hc_unconstrained, 1e-10)
+        self.assertGreater(rep_orth.loss_hom_average, 0.1)
+
+        # Rank-r truncation matches exact L* + tail loss (with ridge=0 on well-conditioned PD covs)
+        covs = [s1, s2]
+        _, rep_r = hc_fmerge_lora([rng.normal(size=(8, 6)), rng.normal(size=(8, 6))], covs, target_rank=3, ridge=0.0)
+        self.assertAlmostEqual(rep_r.loss_hc_rank_r, rep_r.loss_hc_unconstrained + rep_r.rank_tail_loss, places=10)
+
+        # MoE routing harmonic ratio: exact H(pi1, pi2) when per-expert discrepancy is uniform, <= naive generally
+        pis = [rng.dirichlet(np.full(12, 0.2)), rng.dirichlet(np.full(12, 0.2))]
+        d_pair = rng.normal(size=(8, 6))
+        exp_deltas_unif = [[d_pair.copy() for _ in range(12)], [-d_pair.copy() for _ in range(12)]]
+        _, moe_unif = moe_routing_hc_fmerge(exp_deltas_unif, pis, ridge=0.0)
+        self.assertAlmostEqual(moe_unif["loss_ratio_hc_over_naive"], moe_unif["harmonic_overlap"], places=9)
+        self.assertLessEqual(moe_unif["harmonic_overlap"], moe_unif["bhattacharyya_coeff"] + 1e-12)
+        exp_deltas = [[rng.normal(size=(8, 6)) for _ in range(12)] for _ in range(2)]
+        _, moe_diag = moe_routing_hc_fmerge(exp_deltas, pis)
+        self.assertLess(moe_diag["loss_moe_hc"], moe_diag["loss_moe_naive_unweighted"])
+        self.assertLess(abs(harmonic_routing_overlap(pis[0], pis[0]) - 1.0), 1e-12)
+        self.assertLess(abs(bhattacharyya_routing_coeff(pis[0], pis[0]) - 1.0), 1e-12)
+
+    def test_closed_loop_residual_and_goodhart_monitor(self) -> None:
+        rng = np.random.default_rng(19)
+        ws = [rng.normal(scale=0.25 / 4.0, size=(16, 16)) for _ in range(5)]
+        td = [[rng.normal(scale=0.35 / 4.0, size=(16, 4)) @ rng.normal(size=(4, 16)) for _ in range(5)] for _ in range(2)]
+        q_orth, _ = np.linalg.qr(rng.normal(size=(16, 16)))
+        xs = []
+        for m in range(2):
+            eigs = np.full(16, 0.15)
+            eigs[m * 7 : (m + 1) * 7] = 2.5
+            xs.append(q_orth @ (np.sqrt(eigs)[:, None] * rng.normal(size=(16, 160))))
+        w_lm = rng.normal(scale=0.25, size=(20, 16))
+        merged, metrics = closed_loop_sequential_hc_fmerge(ws, td, xs, target_rank=4, lm_head=w_lm)
+        self.assertEqual(len(merged), 5)
+        self.assertLess(metrics["closed_loop"]["mean_kl"], metrics["open_loop"]["mean_kl"])
+        self.assertLess(metrics["open_loop"]["mean_kl"], metrics["naive"]["mean_kl"])
+        self.assertLessEqual(metrics["closed_loop"]["mean_kl"], metrics["closed_loop"]["kl_sharp_quarter_bound_duhamel"] + 1e-12)
+
+        gp = goodhart_peak_analysis(p0=0.15, h0=0.002, r_a=0.90, r_h=1.00, r_b=0.05, beta=0.5)
+        self.assertAlmostEqual(gp.kl_star, math.log(gp.a_max / 0.15), places=12)
+        sched = damped_anchor_schedule(beta=0.5, alpha=gp.alpha_star, num_stages=120)
+        self.assertAlmostEqual(float(sched[-1]), gp.b_star, places=6)
+
+        mon = GoodhartPeakMonitor(r_a_valid=0.90, p0_base=0.15, beta=0.5)
+        c1 = mon.step(mean_proxy_reward=0.60, kl_to_p0=0.80)
+        self.assertEqual(c1["status"], "CLIMBING")
+        c2 = mon.step(mean_proxy_reward=0.9001, kl_to_p0=gp.kl_star, cumulative_B=gp.b_star)
+        self.assertEqual(c2["status"], "GOODHART_PEAK_STOP")
+        self.assertAlmostEqual(c2["recommended_damping_alpha"], gp.alpha_star, places=6)
+        self.assertEqual(multiskill_main(["--demo"]), 0)
 
 
 if __name__ == "__main__":

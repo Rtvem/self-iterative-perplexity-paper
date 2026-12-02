@@ -9,6 +9,7 @@ Modules:
   - adaptive_ttc_scheduler: Globally optimal Gittins Index TTC scheduler, Smith's Rule cascade, speculative check.
   - clra_engine: Unified end-to-end orchestrator, AST/BM25 repo virtualizer, JSONL logger, and OpenAI proxy.
   - halo_async_rl_bridge: Halo 1.3.0 async-GRPO geo-band, breaker M*, Top-K score centering, and MoE replay calibrator.
+  - multiskill_posttraining: DOP-GRPO, HC-FMerge, MoE routing merge, closed-loop drift cancellation, and Goodhart Peak Law.
 """
 
 from .tsvm_lora_merge import (
@@ -80,6 +81,24 @@ from .halo_async_rl_bridge import (
     optimal_geo_band,
     render_halo_grpo_yaml,
 )
+from .multiskill_posttraining import (
+    GoodhartPeakMonitor,
+    GoodhartPeakReport,
+    HCFMergeReport,
+    anderson_duffin_parallel_sum,
+    bhattacharyya_routing_coeff,
+    closed_loop_sequential_hc_fmerge,
+    compute_dop_grpo_advantages,
+    compute_grpo_advantages,
+    cross_ratio_refusal_audit,
+    damped_anchor_schedule,
+    goodhart_peak_analysis,
+    harmonic_routing_overlap,
+    hc_fmerge_lora,
+    homogeneity_probability,
+    moe_routing_hc_fmerge,
+    operator_covariance_laplacian,
+)
 
 __all__ = [
     "FisherTSVMReport",
@@ -135,4 +154,20 @@ __all__ = [
     "audit_halo_metrics",
     "audit_halo_metrics_jsonl",
     "render_halo_grpo_yaml",
+    "GoodhartPeakMonitor",
+    "GoodhartPeakReport",
+    "HCFMergeReport",
+    "anderson_duffin_parallel_sum",
+    "bhattacharyya_routing_coeff",
+    "closed_loop_sequential_hc_fmerge",
+    "compute_dop_grpo_advantages",
+    "compute_grpo_advantages",
+    "cross_ratio_refusal_audit",
+    "damped_anchor_schedule",
+    "goodhart_peak_analysis",
+    "harmonic_routing_overlap",
+    "hc_fmerge_lora",
+    "homogeneity_probability",
+    "moe_routing_hc_fmerge",
+    "operator_covariance_laplacian",
 ]

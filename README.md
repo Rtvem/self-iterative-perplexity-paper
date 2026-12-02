@@ -5,18 +5,18 @@
 *Darwin Research Initiative — Independent Systems & Mathematical Alignment Lab*  
 *November 29, 2026 · MSC 2020: `68T05, 62B10, 94A17, 68Q87, 65F55`*
 
-[![Compiled Paper (PDF)](https://img.shields.io/badge/Paper-main.pdf%20(15%20Theorems)-b31b1b.svg)](main.pdf)
+[![Compiled Paper (PDF)](https://img.shields.io/badge/Paper-main.pdf%20(18%20Theorems)-b31b1b.svg)](main.pdf)
 [![Full Markdown](https://img.shields.io/badge/Reader-PAPER__FULL.md-0366d6.svg)](PAPER_FULL.md)
 [![Guide Français](https://img.shields.io/badge/Guide-README__FR.md-2ea44f.svg)](README_FR.md)
-[![Toolkit](https://img.shields.io/badge/Toolkit-CLRA--Local%20Stack%20(8%20Modules)-6f42c1.svg)](toolkit/)
+[![Toolkit](https://img.shields.io/badge/Toolkit-CLRA--Local%20Stack%20(9%20Modules)-6f42c1.svg)](toolkit/)
 [![Halo 1.3.0 Bridge](https://img.shields.io/badge/Halo%201.3.0-Async--GRPO%20Theory-111111.svg)](docs/HALO_INTEGRATION_GUIDE.md)
 
 ---
 
 ## Quick Links
 
-- **Publication-Ready Paper (PDF):** [`main.pdf`](main.pdf) (`15` Proved Theorems · `8` Vector Figures · `48` Citations)
-- **LaTeX Source & Verified Bibliography (`48` entries):** [`main.tex`](main.tex) · [`references.bib`](references.bib)
+- **Publication-Ready Paper (PDF):** [`main.pdf`](main.pdf) (`18` Proved Theorems · `9` Vector Figures · `51` Citations)
+- **LaTeX Source & Verified Bibliography (`51` entries):** [`main.tex`](main.tex) · [`references.bib`](references.bib)
 - **White Circle Halo 1.3.0 Integration & Competition Guide:** [`docs/HALO_INTEGRATION_GUIDE.md`](docs/HALO_INTEGRATION_GUIDE.md) · [`toolkit/halo_async_rl_bridge.py`](toolkit/halo_async_rl_bridge.py)
 - **Full Readable Edition (Markdown + KaTeX):** [`PAPER_FULL.md`](PAPER_FULL.md)
 - **Guide de synthèse en français :** [`README_FR.md`](README_FR.md)
@@ -27,13 +27,13 @@
 
 ## Scope & Epistemic Transparency
 
-- **What is strictly proved & machine-verified (`verify_theorems.py`):** All **15 mathematical theorems** (`Theorems 4.1–4.15`) with closed-form derivations, symbolic SymPy identities, exact Markov linear-system solves `(I - Q)h = r`, 32-point Gauss–Legendre checks, SLSQP vs. Cauchy–Schwarz optimality, and large-$N$ Monte Carlo cross-checks.
+- **What is strictly proved & machine-verified (`verify_theorems.py`):** All **18 mathematical theorems** (`Theorems 4.1–4.18`) with closed-form derivations, symbolic SymPy identities, exact Markov linear-system solves `(I - Q)h = r`, 32-point Gauss–Legendre checks, SLSQP vs. Cauchy–Schwarz optimality, PSD operator-Laplacian checks, and large-$N$ Monte Carlo cross-checks.
 - **What is empirically measured:** Weight-training ablations, KL early-stop boundaries (`0.06170` vs `0.04459`), CoT length compression (`5487.5 -> 4568`), TSV-M positive scale optima (`s = +0.5/+0.8` peaking at `85.0%` HardCode-20), and live multi-turn BFCL/PyDebug trajectories are audited directly on **`Qwen3.5-9B`** (campaigns *Darwin-R4 / R4.1 / R4.2*).
-- **What is an analytical blueprint:** All `CLRA-32B` vs.\ **Claude Fable 5.2** numbers are exact mathematical calibration curves derived from Theorems 4.4, 4.8, 4.9, 4.11, 4.12, 4.13, 4.14, and 4.15 under published Fable 5.2 benchmark rates, verified open-weight `32B` + `7B` stacks, and **`whitecircle/halo` 1.3.0** async-GRPO training semantics—ready for live GPU training & pre-flight JSONL calibration.
+- **What is an analytical blueprint:** All `CLRA-32B` vs.\ **Claude Fable 5.2** numbers are exact mathematical calibration curves derived from Theorems 4.4, 4.8, 4.9, and 4.11–4.18 under published Fable 5.2 benchmark rates, verified open-weight `32B` + `7B` stacks, and **`whitecircle/halo` 1.3.0** async-GRPO training semantics—ready for live GPU training & pre-flight JSONL calibration.
 
 ---
 
-## The 15 Proved & Verified Theorems
+## The 18 Proved & Verified Theorems
 
 | Theorem | Topic | Key Exact Result |
 |---|---|---|
@@ -52,10 +52,16 @@
 | **Theorem 4.13** | Tricritical TTC Phase ($a=1$), Gittins Scheduler & Smith's Rule | Exact closed-form $\mathbb{E}[\tau(K)]$, tricritical transition at $\rho_{\mathrm{crit}}=p/(1+p)$ ($C_\infty=4.25$–$10.33$ for $a>1$; $2.6316\times$ Pareto speedup for $a_1=0.62$), globally optimal Gittins index $I_i(k)=h_i(k)/c_i$ (**$2.34\times$** TTC compute savings on $M=1{,}200$ tasks), Smith's $r_j/c_j$ cascade order (**$5.4\times$**), & speculative $c_1/c_2 < p_1$. |
 | **Theorem 4.14** | Riemannian Fisher-Whitened TSV-M & Rank Compression | Proves condition-number breakdown $\frac{\kappa_Y-1}{\kappa_Y+1}\frac{\kappa_X-1}{\kappa_X+1}$ (`99.40%` KL leak on Euclidean $45^\circ$ bi-orthogonal adapters), exact second-order KL additivity via K-FAC whitening, closed-form Cauchy--Schwarz branch scales ($+50.85\%$ utility gain), & **zero-latency** Fisher-Eckart--Young rank-$r$ compression (**$1000\times$** lower KL on outlier-aligned updates at $\kappa_X=4000$, **$2.68\times$** on dense isotropic merges). |
 | **Theorem 4.15** | Asynchronous Multi-Turn RL Stability (Halo 1.3.0) | Derives Azuma--Hoeffding minimum safe geometric IS bands $\delta^*(T)$ (`0.01325` at $T=128,\epsilon=0.05$) & negative `logratio_mean` floors, truncated-normal selection-bias MSE optimum **`M* = 0.4216`** (grounded inside Halo's `0.30--0.50` breaker range), Top-$K$ score-centering saturation at $\rho = 1/c$, clamped-$k_3$ Markov certificate (`<= exp(-5) = 0.006738`), and MoE routing-flip ESS decay (`0.2696` without `routing_replay`). |
+| **Theorem 4.16** | Multi-Reward GRPO Hijack, Cross-Ratio Refusal & `DOP-GRPO` | Proves standard group-std GRPO suffers a discontinuous $O(1)$ gradient-hijack jump as $w_{\mathrm{aux}} \to 0^+$ ($q_{\mathrm{hom}} = 67.24\%$ at $p_V=0.10, G=8, \rho=0.30$), establishes exact cross-ratio invariance $\mathrm{OR}(\pi_\lambda) \equiv \mathrm{OR}(P_0)$ & refusal threshold $\lambda_V^{\mathrm{crit}}(\lambda_S)$, and eliminates hijacking via **`DOP-GRPO`** ($\Delta_{\mathrm{jump}}=0$, $\langle A_{\mathrm{DOP}},\tilde{A}_V\rangle = \|\tilde{A}_V\|_2^2$). |
+| **Theorem 4.17** | Heterogeneous Fisher Merge (`HC-FMerge`), MoE & Closed-Loop Drift | Derives exact rank-$r$ `HC-FMerge`, $M$-task PSD operator Laplacian $\mathbf{L}_{\mathbf{S}}$ with Anderson--Duffin parallel-sum blocks $S_i:S_{-i}$, Sparse MoE harmonic interference reduction $H(\pi_1,\pi_2) \le \mathrm{BC}(\pi_1,\pi_2)$, sharp $\frac{1}{4}\|W_{\mathrm{lm}}\|_2^2$ discrete Duhamel KL bound, and sequential closed-loop residual drift cancellation (`0.2199` vs `0.2880` open-loop vs `0.4764` naive KL across 6 $\tanh$ layers). |
+| **Theorem 4.18** | Exact Goodhart Peak Law & Damped Geometric Anchor | Proves unimodal Goodhart peak $B^*$ and closed-form ceiling $A_{\max} = \frac{p_0}{p_0 + e^{H_2(\theta)} h_0^\theta q_0^{1-\theta}}$ (`0.9659`), universal zero-oracle stopping condition $\mathbb{E}_{\pi_B}[R]=r_A$ where $D_{\mathrm{KL}}(\pi_{B^*}\|P_0)=\log(A_{\max}/p_0)$ (`1.8624` nats), and monotone non-collapsing convergence via damped geometric anchor mixing $\alpha \le \alpha^* = 1 - (\beta B^*)^{-1}$ (`0.7680`). |
 
 ---
 
 ## Visual Overview
+
+### Multi-Skill Anchored RLVR: DOP-GRPO, HC-FMerge & Goodhart Peak Law (Theorems 4.16–4.18)
+![Multi-Skill Anchored RLVR: DOP-GRPO Hijacking, MoE HC-FMerge, and Goodhart Peak Law](figures/fig9_multiskill_posttraining_theorems.png)
 
 ### Async Multi-Turn RL Stability: Halo 1.3.0 Geo-Bands, Breaker $M^*$, & Top-$K$ Centering (Theorem 4.15)
 ![Halo 1.3.0 Asynchronous Multi-Turn RL Stability: Geometric IS Band, Breaker M*, and Score Centering](figures/fig8_halo_async_rl_theory.png)
@@ -81,7 +87,7 @@
 
 Everything you need to apply these theorems immediately to LoRA fine-tuning, PEFT merging, and local test-time compute—with zero GPU required to run the demos/tests and clean PyTorch/HF `.safetensors` compatibility:
 
-### 1. One-Command Quickstart (Runs All 8 Modules & Engine End-to-End)
+### 1. One-Command Quickstart (Runs All 9 Modules & Engine End-to-End)
 ```bash
 pip install -r requirements.txt
 python toolkit/quickstart_demo.py
@@ -210,7 +216,7 @@ Verified CPU sandbox simulation (`--mode mock`, 24 stratified Python tasks with 
 | Naive Early-Stop (Main only) | `13/24` | `54.2%` | `238.0` | `18.31` | `43` | `10.52s` |
 | **CLRA-Local (Gittins + Smith + `8B->32B`)** | **`17/24`** | **`70.8%`** | **`237.0`** | **`13.94`** | `54` | `12.42s` |
 
-*(Observed mock-suite audit: `n_fp=0/37`, baseline ANOVA `rho_unbiased=0.3808`; `29/29` unit tests pass cleanly on CPU via `python -m unittest discover -s tests -v`.)*
+*(Observed mock-suite audit: `n_fp=0/37`, baseline ANOVA `rho_unbiased=0.3808`; `32/32` unit tests pass cleanly on CPU via `python -m unittest discover -s tests -v`.)*
 
 ### 10. Halo 1.3.0 Async-GRPO Stability Bridge ([`toolkit/halo_async_rl_bridge.py`](toolkit/halo_async_rl_bridge.py) · [Integration Guide](docs/HALO_INTEGRATION_GUIDE.md))
 Ingests Halo `sampling/*`, `kl_clamp_frac`, `routing/replay_flip_rate`, `score_centering/*`, and `advantage/net_token_mass` logs (or runs CPU `--demo`) to output exact Theorem 4.15 stability thresholds and a calibrated Halo YAML block (`isr_geo_band_min/max`, `skip_update_masked_frac`, `score_centering_top_k`, `routing_replay`, `balance_token_mass`):
@@ -219,12 +225,18 @@ python -m toolkit.halo_async_rl_bridge --demo
 python -m toolkit.halo_async_rl_bridge --logs ./halo_metrics.jsonl --turn-tokens 512 --yaml-out ./calibrated_halo.yaml
 ```
 
+### 11. Multi-Skill Anchored RLVR & Consolidation Primitives ([`toolkit/multiskill_posttraining.py`](toolkit/multiskill_posttraining.py))
+Implements `compute_dop_grpo_advantages` (Theorem 4.16a/c), `cross_ratio_refusal_audit` (Theorem 4.16b), `anderson_duffin_parallel_sum`, `operator_covariance_laplacian`, `hc_fmerge_lora`, `moe_routing_hc_fmerge`, and `closed_loop_sequential_hc_fmerge` (Theorem 4.17), plus `goodhart_peak_analysis`, `damped_anchor_schedule`, and `GoodhartPeakMonitor` (Theorem 4.18):
+```bash
+python -m toolkit.multiskill_posttraining --demo
+```
+
 ---
 
 ## Reproducing Paper Proofs & PDF
 
 ```bash
-# 1. Verify all 15 theorems symbolically & numerically and regenerate figures/ + verified_tables.json
+# 1. Verify all 18 theorems symbolically & numerically and regenerate figures/ + verified_tables.json
 python -u verify_theorems.py
 
 # 2. Check LaTeX/BibTeX structural integrity

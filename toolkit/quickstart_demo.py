@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""1-Command CPU Quickstart Showcasing All 7 CLRA-Local Engineering Primitives & Engine."""
+"""1-Command CPU Quickstart Showcasing All CLRA-Local Engineering Primitives & Engine."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from toolkit.clra_calibrator import run_demo as run_calibrator_demo
 from toolkit.adaptive_ttc_scheduler import run_demo as run_gittins_demo
 from toolkit.clra_engine import run_demo as run_engine_demo
 from toolkit.halo_async_rl_bridge import run_demo as run_halo_bridge_demo
+from toolkit.multiskill_posttraining import run_demo as run_multiskill_demo
 
 
 def main() -> int:
@@ -50,6 +51,8 @@ def main() -> int:
     run_engine_demo()
     print("\n=== 7. Halo 1.3.0 Async Multi-Turn RL Stability Bridge (Theorem 4.15) ===")
     run_halo_bridge_demo()
+    print("\n=== 8. Multi-Skill Anchored RLVR & Consolidation (Theorems 4.16-4.18) ===")
+    run_multiskill_demo()
     print("\nQUICKSTART_OK")
     return 0
 

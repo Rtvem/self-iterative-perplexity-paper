@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Symbolic + Monte Carlo Mathematical Proof Verification & Figure Generator.
 
-Validates all 15 Theorems (Theorems 4.1-4.15) for the research paper on
+Validates all 18 Theorems (Theorems 4.1-4.18) for the research paper on
 self-iterative language models, perplexity dynamics, tricritical Gittins test-time
 scaling, Fisher-whitened TSV-M, asynchronous multi-turn RL stability (Halo 1.3.0),
-and 32B capability parity with Claude Fable 5.2, exports `verified_tables.json`,
-and renders 8 vector+raster figures.
+multi-skill anchored RLVR (DOP-GRPO, HC-FMerge, Goodhart Peak Law), and 32B
+capability parity with Claude Fable 5.2, exports `verified_tables.json`,
+and renders 9 vector+raster figures.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import scipy.linalg as la
 from scipy import optimize
-from scipy.special import digamma, gammaln
+from scipy.special import betaln, digamma, gammaln
 from scipy.stats import beta as scipy_beta, binom as scipy_binom, norm as scipy_norm
 import sympy as sp
 
@@ -1895,12 +1896,593 @@ def verify_theorem_halo_async_rl() -> Dict[str, Any]:
     }
 
 
+def _q_hom_exact(p_v: float, G: int, rho: float = 0.0) -> float:
+    if rho == 0.0:
+        return float(p_v ** G + (1.0 - p_v) ** G)
+    ab = (1.0 - rho) / rho
+    a, b = p_v * ab, (1.0 - p_v) * ab
+    return float(math.exp(betaln(a + G, b) - betaln(a, b)) + math.exp(betaln(a, b + G) - betaln(a, b)))
+
+
+def verify_theorem_16_dop_grpo() -> Dict[str, Any]:
+    """Theorem 4.16: Multi-Reward GRPO Discontinuous Gradient Hijacking, DOP-GRPO, & Cross-Ratio Refusal."""
+    rng = np.random.default_rng(416)
+
+    # 1. Exact homogeneous group fraction q_hom (i.i.d. and Beta-Bernoulli rho=0.30, G=8)
+    G = 8
+    q_hom_iid_p10 = _q_hom_exact(0.10, G, rho=0.0)
+    q_hom_corr_p10 = _q_hom_exact(0.10, G, rho=0.30)
+    assert abs(q_hom_iid_p10 - (0.90 ** 8 + 0.10 ** 8)) < 1e-12
+    assert abs(q_hom_corr_p10 - 0.67236482) < 1e-4
+
+    # 2. Monte Carlo verification of discontinuous jump at w -> 0+ vs DOP-GRPO continuity (N=60,000)
+    p_V, N = 0.08, 60000
+    V = (rng.random((N, G)) < p_V).astype(np.float64)
+    S = rng.normal(size=(N, G)) - 0.5 * V
+    dV = V - V.mean(axis=1, keepdims=True)
+    dS = S - S.mean(axis=1, keepdims=True)
+    sig_S_grp = np.sqrt(np.mean(dS ** 2, axis=1))
+    hom_mask = np.std(V, axis=1) < 1e-12
+    q_hom_theory = _q_hom_exact(p_V, G, rho=0.0)
+    exact_jump_theory = float(np.mean(np.where(hom_mask, sig_S_grp, 0.0)))
+
+    sig_V_glob = math.sqrt(p_V * (1.0 - p_V))
+    sig_S_glob = float(np.std(S))
+    a_v_n = dV / sig_V_glob
+    a_s_n = dS / sig_S_glob
+    norm2_v = np.sum(a_v_n * a_v_n, axis=1, keepdims=True)
+    mixed = norm2_v > 1e-12
+    all_pass = (~mixed) & (V.mean(axis=1, keepdims=True) >= 1.0 - 1e-9)
+    dot_sv = np.sum(a_s_n * a_v_n, axis=1, keepdims=True)
+    a_s_orth = a_s_n - (dot_sv / np.where(mixed, norm2_v, 1.0)) * a_v_n
+    a_s_dop = np.where(mixed, a_s_orth, np.where(all_pass, a_s_n, 0.0))
+
+    w_grid = [1.0, 1e-1, 1e-2, 1e-3, 1e-4, 1e-6, 0.0]
+    grpo_covS_curve: List[float] = []
+    dop_covS_curve: List[float] = []
+    grpo_hijack_curve: List[float] = []
+    dop_hijack_curve: List[float] = []
+    max_dop_inner_err = 0.0
+
+    for w in w_grid:
+        R = V + w * S
+        std_R = R.std(axis=1, keepdims=True)
+        A_g = np.where(std_R > 1e-12, (R - R.mean(axis=1, keepdims=True)) / np.where(std_R > 1e-12, std_R + 1e-12, 1.0), 0.0)
+        cov_s_g = float(np.mean(np.sum(A_g * dS, axis=1) / G))
+        en_tot_g = float(np.mean(np.sum(A_g ** 2, axis=1)))
+        en_hom_g = float(np.mean(np.where(hom_mask, np.sum(A_g ** 2, axis=1), 0.0)))
+        grpo_covS_curve.append(round(cov_s_g, 5))
+        grpo_hijack_curve.append(round(en_hom_g / en_tot_g if en_tot_g > 1e-15 else 0.0, 5))
+
+        A_d = a_v_n + w * a_s_dop
+        inner_err = float(np.max(np.abs(np.sum(A_d * a_v_n, axis=1, keepdims=True) - norm2_v)))
+        max_dop_inner_err = max(max_dop_inner_err, inner_err)
+        cov_s_d = float(np.mean(np.sum(A_d * dS, axis=1) / G))
+        en_tot_d = float(np.mean(np.sum(A_d ** 2, axis=1)))
+        # Measure pure unaligned homogeneous energy (zero on all-fail groups!)
+        en_fail_hom_d = float(np.mean(np.where(hom_mask & (V.mean(axis=1) < 0.5), np.sum(A_d ** 2, axis=1), 0.0)))
+        dop_covS_curve.append(round(cov_s_d, 5))
+        dop_hijack_curve.append(round(en_fail_hom_d / en_tot_d if en_tot_d > 1e-15 else 0.0, 5))
+
+    assert max_dop_inner_err < 1e-12
+    # Check discontinuous jump at w=1e-6 vs w=0 for GRPO vs zero jump for DOP-GRPO
+    grpo_jump_emp = grpo_covS_curve[-2] - grpo_covS_curve[-1]
+    assert abs(grpo_jump_emp - exact_jump_theory) < 0.015
+    assert abs(grpo_hijack_curve[-2] - q_hom_theory) < 0.008
+    assert grpo_hijack_curve[-1] == 0.0
+    assert abs(dop_covS_curve[-2] - dop_covS_curve[-1]) < 1e-4
+    assert max(dop_hijack_curve) == 0.0
+
+    # 3. Theorem 4.16(b): Fisher-Covariance Jacobian, Cross-Ratio Invariance, & Refusal Boundary
+    p11, p10, p01, p00 = 0.08, 0.12, 0.35, 0.45
+    probs0 = np.array([p11, p10, p01, p00])
+    R_mat = np.array([[1.0, 1.0, 0.0, 0.0], [1.0, 0.0, 1.0, 0.0]])
+    or0 = (p11 * p00) / (p10 * p01)
+
+    def _pi_lam(lam: np.ndarray, beta: float) -> np.ndarray:
+        lg = np.log(probs0) + (lam @ R_mat) / beta
+        lg -= lg.max()
+        pr = np.exp(lg)
+        return pr / pr.sum()
+
+    beta_cr = 0.5
+    lam_ref = np.array([1.2, 0.7])
+    p_til = _pi_lam(lam_ref, beta_cr)
+    mu_til = R_mat @ p_til
+    cov_til = (R_mat - mu_til[:, None]) @ np.diag(p_til) @ (R_mat - mu_til[:, None]).T
+    eps_fd = 1e-6
+    jac_fd = np.zeros((2, 2))
+    for j in range(2):
+        d_vec = np.zeros(2); d_vec[j] = eps_fd
+        jac_fd[:, j] = (R_mat @ _pi_lam(lam_ref + d_vec, beta_cr) - R_mat @ _pi_lam(lam_ref - d_vec, beta_cr)) / (2.0 * eps_fd)
+    max_jac_err = float(np.max(np.abs(jac_fd - cov_til / beta_cr)))
+    assert max_jac_err < 1e-9
+
+    max_or_err = 0.0
+    for lv in (0.0, 0.5, 2.0):
+        for ls in (0.0, 1.0, 4.0):
+            q_til = _pi_lam(np.array([lv, ls]), beta_cr)
+            max_or_err = max(max_or_err, abs((q_til[0] * q_til[3]) / (q_til[1] * q_til[2]) - or0))
+            assert (q_til[0] * q_til[3] - q_til[1] * q_til[2]) < 0.0
+    assert max_or_err < 1e-12
+
+    lam_s_test = 3.0
+    lam_v_crit = beta_cr * math.log(
+        ((p11 + p10) / (p01 + p00)) * (p01 * math.exp(lam_s_test / beta_cr) + p00) / (p11 * math.exp(lam_s_test / beta_cr) + p10)
+    )
+    q_crit = _pi_lam(np.array([lam_v_crit, lam_s_test]), beta_cr)
+    crit_acc_err = abs(float(q_crit[0] + q_crit[1]) - (p11 + p10))
+    assert crit_acc_err < 1e-12
+
+    return {
+        "G": G,
+        "q_hom_iid_p10": round(q_hom_iid_p10, 5),
+        "q_hom_corr_p10_rho030": round(q_hom_corr_p10, 5),
+        "q_hom_theory_p08": round(q_hom_theory, 5),
+        "exact_jump_covS_theory": round(exact_jump_theory, 5),
+        "emp_grpo_jump_at_1e6": round(grpo_jump_emp, 5),
+        "max_dop_inner_product_err": max_dop_inner_err,
+        "w_grid": w_grid[:-1],
+        "grpo_covS_nonzero": grpo_covS_curve[:-1],
+        "grpo_covS_zero": grpo_covS_curve[-1],
+        "dop_covS_nonzero": dop_covS_curve[:-1],
+        "dop_covS_zero": dop_covS_curve[-1],
+        "grpo_hijack_nonzero": grpo_hijack_curve[:-1],
+        "dop_hijack_nonzero": dop_hijack_curve[:-1],
+        "max_jacobian_fisher_err": max_jac_err,
+        "cross_ratio_or0": round(or0, 6),
+        "max_cross_ratio_invariance_err": max_or_err,
+        "lam_v_crit_at_lamS3": round(lam_v_crit, 6),
+        "crit_accuracy_err": crit_acc_err,
+    }
+
+
+def verify_theorem_17_hc_fmerge_moe() -> Dict[str, Any]:
+    """Theorem 4.17: HC-FMerge, Anderson-Duffin Parallel Sum, Operator Laplacian, MoE, & Closed-Loop Drift."""
+    rng = np.random.default_rng(417)
+    d_in, d_out, r, M = 16, 12, 4, 4
+
+    A_g = rng.normal(size=(d_out, d_out))
+    G_Y = (A_g @ A_g.T) / d_out + 0.5 * np.eye(d_out)
+    evals_y, evecs_y = np.linalg.eigh(0.5 * (G_Y + G_Y.T))
+    G_Y_half = (evecs_y * np.sqrt(evals_y)) @ evecs_y.T
+    G_Y_inv_half = (evecs_y / np.sqrt(evals_y)) @ evecs_y.T
+
+    # 1. M=4 non-commuting covariances -> exact PSD operator Laplacian L_S
+    Ss, dWs = [], []
+    for _ in range(M):
+        B = rng.normal(size=(d_in, d_in))
+        Ss.append((B @ B.T) / d_in + 0.1 * np.eye(d_in))
+        dWs.append(rng.normal(size=(d_out, r)) @ rng.normal(size=(r, d_in)) / math.sqrt(d_in))
+
+    S_tot = sum(Ss)
+    S_tot_inv = np.linalg.inv(S_tot)
+    evals_s, evecs_s = np.linalg.eigh(0.5 * (S_tot + S_tot.T))
+    S_tot_inv_half = (evecs_s / np.sqrt(evals_s)) @ evecs_s.T
+
+    C_cross = sum(dWs[m] @ Ss[m] for m in range(M))
+    dW_star = C_cross @ S_tot_inv
+
+    def _mt_loss(dW: np.ndarray) -> float:
+        return float(sum(np.trace(G_Y @ (dW - dWs[m]) @ Ss[m] @ (dW - dWs[m]).T) for m in range(M)))
+
+    L_star = _mt_loss(dW_star)
+
+    # Operator Laplacian L_S and M=2 Anderson-Duffin check
+    L_op = np.zeros((M * d_in, M * d_in))
+    for i in range(M):
+        for j in range(M):
+            L_op[i * d_in : (i + 1) * d_in, j * d_in : (j + 1) * d_in] = (Ss[i] if i == j else 0.0) - Ss[i] @ S_tot_inv @ Ss[j]
+    min_lap_eig = float(np.min(np.linalg.eigvalsh(0.5 * (L_op + L_op.T))))
+    assert min_lap_eig > -1e-12
+    W_stack = np.hstack(dWs)
+    L_from_op = float(np.trace(G_Y @ W_stack @ L_op @ W_stack.T))
+    op_lap_err = abs(L_star - L_from_op)
+    assert op_lap_err < 1e-11
+
+    diag_ad_err = max(
+        float(np.linalg.norm(
+            L_op[i * d_in : (i + 1) * d_in, i * d_in : (i + 1) * d_in]
+            - np.linalg.inv(np.linalg.inv(Ss[i]) + np.linalg.inv(S_tot - Ss[i]))
+        ))
+        for i in range(M)
+    )
+    assert diag_ad_err < 1e-12
+
+    # M=2 Anderson-Duffin exact check
+    S12_inv = np.linalg.inv(Ss[0] + Ss[1])
+    dW_2 = (dWs[0] @ Ss[0] + dWs[1] @ Ss[1]) @ S12_inv
+    L_2_dir = float(np.trace(G_Y @ (dW_2 - dWs[0]) @ Ss[0] @ (dW_2 - dWs[0]).T)
+                    + np.trace(G_Y @ (dW_2 - dWs[1]) @ Ss[1] @ (dW_2 - dWs[1]).T))
+    P12 = np.linalg.inv(np.linalg.inv(Ss[0]) + np.linalg.inv(Ss[1]))
+    L_2_ad = float(np.trace(G_Y @ (dWs[0] - dWs[1]) @ P12 @ (dWs[0] - dWs[1]).T))
+    m2_ad_err = abs(L_2_dir - L_2_ad)
+    assert m2_ad_err < 1e-12
+
+    # 2. Rank-r exact global minimum & Pythagorean gap vs homogeneous merge
+    Z = G_Y_half @ C_cross @ S_tot_inv_half
+    U_z, s_z, Vt_z = np.linalg.svd(Z, full_matrices=False)
+    Z_r = (U_z[:, :r] * s_z[:r]) @ Vt_z[:r, :]
+    dW_r = G_Y_inv_half @ Z_r @ S_tot_inv_half
+    L_r = _mt_loss(dW_r)
+    rank_r_tail_err = abs(L_r - (L_star + float(np.sum(s_z[r:] ** 2))))
+    assert rank_r_tail_err < 1e-12
+
+    omegas = [0.25] * M
+    dW_hom = sum(omegas[m] * dWs[m] for m in range(M))
+    L_hom = _mt_loss(dW_hom)
+    gap_formula = float(np.linalg.norm(
+        G_Y_half @ sum(dWs[m] @ (Ss[m] - omegas[m] * S_tot) for m in range(M)) @ S_tot_inv_half, "fro"
+    ) ** 2)
+    hom_gap_err = abs((L_hom - L_star) - gap_formula)
+    assert hom_gap_err < 1e-12
+
+    # Commuting (diagonal) M=4 pairwise check & orthogonal zero-interference check
+    Ds = [np.diag(rng.uniform(0.1, 3.0, size=d_in)) for _ in range(M)]
+    D_tot_inv = np.linalg.inv(sum(Ds))
+    dW_d = sum(dWs[m] @ Ds[m] for m in range(M)) @ D_tot_inv
+    L_d = float(sum(np.trace(G_Y @ (dW_d - dWs[m]) @ Ds[m] @ (dW_d - dWs[m]).T) for m in range(M)))
+    L_d_pair = float(sum(
+        np.trace(G_Y @ (dWs[i] - dWs[j]) @ (Ds[i] @ D_tot_inv @ Ds[j]) @ (dWs[i] - dWs[j]).T)
+        for i in range(M) for j in range(i + 1, M)
+    ))
+    comm_pair_err = abs(L_d - L_d_pair)
+    assert comm_pair_err < 1e-12
+
+    # Orthogonal subspace decoupling M=4 (zero loss vs (1 - 1/M)^2 relative homogeneous loss)
+    orth_Ds = []
+    block = d_in // M
+    for m in range(M):
+        diag_m = np.zeros(d_in)
+        diag_m[m * block : (m + 1) * block] = 1.0
+        orth_Ds.append(np.diag(diag_m))
+    orth_D_tot = sum(orth_Ds)
+    dW_orth_star = sum(dWs[m] @ orth_Ds[m] for m in range(M)) @ np.linalg.inv(orth_D_tot)
+    L_orth_hc = float(sum(np.trace((dW_orth_star - dWs[m]) @ orth_Ds[m] @ (dW_orth_star - dWs[m]).T) for m in range(M)))
+    assert L_orth_hc < 1e-24
+
+    # 3. Sparse MoE routing-weighted HC-FMerge across specialization concentration sweep (200 draws/point)
+    E = 16
+    alpha_dir_sweep = [0.05, 0.15, 0.30, 0.60, 1.50, 5.0]
+    moe_h_curve: List[float] = []
+    moe_bc_curve: List[float] = []
+    max_moe_ratio_err = 0.0
+    for ad in alpha_dir_sweep:
+        hs_ad, bcs_ad = [], []
+        for _ in range(200):
+            pi1 = rng.dirichlet(np.full(E, ad))
+            pi2 = rng.dirichlet(np.full(E, ad))
+            H_ov = float(2.0 * np.sum(np.where((pi1 + pi2) > 0, pi1 * pi2 / (pi1 + pi2), 0.0)))
+            BC = float(np.sum(np.sqrt(pi1 * pi2)))
+            # Verify exact loss ratio equals H(pi1, pi2) on unit expert covariances
+            l_naive = float(0.25 * np.sum(0.5 * (pi1 + pi2)))
+            l_hc = float(0.5 * np.sum(np.where((pi1 + pi2) > 0, pi1 * pi2 / (pi1 + pi2), 0.0)))
+            max_moe_ratio_err = max(max_moe_ratio_err, abs((l_hc / l_naive) - H_ov))
+            assert H_ov <= BC + 1e-12
+            hs_ad.append(H_ov)
+            bcs_ad.append(BC)
+        moe_h_curve.append(round(float(np.mean(hs_ad)), 5))
+        moe_bc_curve.append(round(float(np.mean(bcs_ad)), 5))
+    assert max_moe_ratio_err < 1e-14
+
+    # 4. Sharp 1/4 softmax KL smoothness constant check (20,000 draws + adversarial pair)
+    max_kl_ratio = 0.0
+    for _ in range(20000):
+        k = int(rng.integers(2, 16))
+        z1 = rng.normal(scale=2.0, size=k)
+        z2 = rng.normal(scale=2.0, size=k)
+        p1 = np.exp(z1 - z1.max()); p1 /= p1.sum()
+        p2 = np.exp(z2 - z2.max()); p2 /= p2.sum()
+        kl_s = float(np.sum(p1 * np.log(np.maximum(p1, 1e-300) / np.maximum(p2, 1e-300))))
+        dz2 = float(np.sum((z1 - z2) ** 2))
+        if dz2 > 1e-12:
+            max_kl_ratio = max(max_kl_ratio, kl_s / dz2)
+    eps_adv = 1e-4
+    z_a1 = np.array([0.0, 0.0]); z_a2 = np.array([eps_adv, -eps_adv])
+    p_a1 = np.array([0.5, 0.5])
+    p_a2 = np.exp(z_a2); p_a2 /= p_a2.sum()
+    adv_kl_ratio = float(np.sum(p_a1 * np.log(p_a1 / p_a2))) / float(np.sum((z_a1 - z_a2) ** 2))
+    assert max_kl_ratio <= 0.25 + 1e-9
+    assert abs(adv_kl_ratio - 0.25) < 1e-6
+
+    # 5. Six-layer nonlinear (tanh) residual Closed-Loop vs Open-Loop vs Naive HC-FMerge
+    L_layers, d_res, r_res, N_cal = 6, 20, 4, 280
+    Ws = [rng.normal(size=(d_res, d_res)) * (0.25 / math.sqrt(d_res)) for _ in range(L_layers)]
+    dWs_res = [[rng.normal(size=(d_res, r_res)) @ rng.normal(size=(r_res, d_res)) * (0.35 / math.sqrt(d_res)) for _ in range(L_layers)] for _ in range(2)]
+    W_lm = rng.normal(size=(28, d_res)) / math.sqrt(d_res)
+    Q_res, _ = np.linalg.qr(rng.normal(size=(d_res, d_res)))
+    Xs_res = []
+    for m in range(2):
+        ev_m = np.full(d_res, 0.15)
+        ev_m[m * 8 : (m + 1) * 8] = 2.5
+        Xs_res.append(Q_res @ (np.sqrt(ev_m)[:, None] * rng.normal(size=(d_res, N_cal))))
+
+    H_sp = [[Xs_res[m].copy()] for m in range(2)]
+    for m in range(2):
+        for l_idx in range(L_layers):
+            H_sp[m].append(H_sp[m][l_idx] + (Ws[l_idx] + dWs_res[m][l_idx]) @ np.tanh(H_sp[m][l_idx]))
+
+    dW_res_avg = [0.5 * (dWs_res[0][l_idx] + dWs_res[1][l_idx]) for l_idx in range(L_layers)]
+    dW_res_ol = []
+    for l_idx in range(L_layers):
+        Us_l = [np.tanh(H_sp[m][l_idx]) for m in range(2)]
+        Ss_l = [0.5 * (Us_l[m] @ Us_l[m].T) / N_cal for m in range(2)]
+        St_l = sum(Ss_l) + 1e-6 * np.eye(d_res)
+        C_l = sum(dWs_res[m][l_idx] @ Ss_l[m] for m in range(2))
+        el, evec = np.linalg.eigh(St_l)
+        Sih = (evec / np.sqrt(el)) @ evec.T
+        uz, sz, vtz = np.linalg.svd(C_l @ Sih, full_matrices=False)
+        dW_res_ol.append(((uz[:, :r_res] * sz[:r_res]) @ vtz[:r_res, :]) @ Sih)
+
+    dW_res_cl = []
+    H_cl = [Xs_res[m].copy() for m in range(2)]
+    for l_idx in range(L_layers):
+        Uh = [np.tanh(H_cl[m]) for m in range(2)]
+        Tars = [H_sp[m][l_idx + 1] - H_cl[m] - Ws[l_idx] @ Uh[m] for m in range(2)]
+        Sh = sum(0.5 * (Uh[m] @ Uh[m].T) / N_cal for m in range(2)) + 1e-6 * np.eye(d_res)
+        Ccl = sum(0.5 * (Tars[m] @ Uh[m].T) / N_cal for m in range(2))
+        el, evec = np.linalg.eigh(Sh)
+        Sih = (evec / np.sqrt(el)) @ evec.T
+        uz, sz, vtz = np.linalg.svd(Ccl @ Sih, full_matrices=False)
+        dw_cl = ((uz[:, :r_res] * sz[:r_res]) @ vtz[:r_res, :]) @ Sih
+        dW_res_cl.append(dw_cl)
+        for m in range(2):
+            H_cl[m] = H_cl[m] + (Ws[l_idx] + dw_cl) @ Uh[m]
+
+    def _eval_res(dw_seq: List[np.ndarray]) -> Tuple[float, float, float]:
+        kls_eval, eLs_eval, bnds_eval = [], [], []
+        lm_n2 = float(np.linalg.norm(W_lm, 2)) ** 2
+        for m in range(2):
+            h = Xs_res[m].copy()
+            eps_l, lip_l = [], []
+            for l_idx in range(L_layers):
+                u = np.tanh(h)
+                eps_l.append(float(np.sqrt(np.mean(np.sum(((dw_seq[l_idx] - dWs_res[m][l_idx]) @ u) ** 2, axis=0)))))
+                lip_l.append(float(np.linalg.norm(Ws[l_idx] + dWs_res[m][l_idx], 2)))
+                h = h + (Ws[l_idx] + dw_seq[l_idx]) @ u
+            e2 = float(np.mean(np.sum((h - H_sp[m][L_layers]) ** 2, axis=0)))
+            eLs_eval.append(math.sqrt(e2))
+            bnd = sum(
+                math.prod(1.0 + lip_l[k] for k in range(l_idx + 1, L_layers)) * eps_l[l_idx]
+                for l_idx in range(L_layers)
+            )
+            bnds_eval.append(bnd)
+            zm = W_lm @ H_sp[m][L_layers]; zm -= zm.max(axis=0, keepdims=True)
+            zh = W_lm @ h; zh -= zh.max(axis=0, keepdims=True)
+            pm = np.exp(zm); pm /= pm.sum(axis=0, keepdims=True)
+            ph = np.exp(zh); ph /= ph.sum(axis=0, keepdims=True)
+            kls_eval.append(float(np.mean(np.sum(ph * np.log(np.maximum(ph, 1e-30) / np.maximum(pm, 1e-30)), axis=0))))
+            assert eLs_eval[-1] <= bnd + 1e-9
+            assert kls_eval[-1] <= 0.25 * lm_n2 * (bnd ** 2) + 1e-9
+        return float(np.mean(eLs_eval)), float(np.mean(kls_eval)), float(np.mean(bnds_eval))
+
+    eL_naive, kl_naive, bnd_naive = _eval_res(dW_res_avg)
+    eL_ol, kl_ol, bnd_ol = _eval_res(dW_res_ol)
+    eL_cl, kl_cl, bnd_cl = _eval_res(dW_res_cl)
+    assert kl_cl < kl_ol < kl_naive
+
+    return {
+        "op_laplacian_min_eig": min_lap_eig,
+        "op_laplacian_err": op_lap_err,
+        "op_laplacian_diag_ad_err": diag_ad_err,
+        "m2_anderson_duffin_err": m2_ad_err,
+        "rank_r_tail_err": rank_r_tail_err,
+        "hom_pythagorean_gap_err": hom_gap_err,
+        "commuting_pairwise_err": comm_pair_err,
+        "orthogonal_hc_loss": L_orth_hc,
+        "moe_alpha_dir_sweep": alpha_dir_sweep,
+        "moe_harmonic_curve": moe_h_curve,
+        "moe_bhattacharyya_curve": moe_bc_curve,
+        "max_moe_ratio_err": max_moe_ratio_err,
+        "max_softmax_kl_ratio": round(max_kl_ratio, 6),
+        "adversarial_softmax_kl_ratio": round(adv_kl_ratio, 6),
+        "res6_eL_naive": round(eL_naive, 5),
+        "res6_eL_open_loop": round(eL_ol, 5),
+        "res6_eL_closed_loop": round(eL_cl, 5),
+        "res6_kl_naive": round(kl_naive, 6),
+        "res6_kl_open_loop": round(kl_ol, 6),
+        "res6_kl_closed_loop": round(kl_cl, 6),
+        "res6_duhamel_bnd_cl": round(bnd_cl, 2),
+    }
+
+
+def verify_theorem_18_goodhart_damped_anchor() -> Dict[str, Any]:
+    """Theorem 4.18: Goodhart Turnaround Peak, Zero-Oracle Stopping, & Damped Geometric Anchor."""
+    p0, h0, q0 = 0.15, 0.002, 0.848
+    rA, rH, rB = 0.90, 1.00, 0.05
+    dA, dH = rA - rB, rH - rA
+    theta = dA / (dA + dH)
+    H2 = -theta * math.log(theta) - (1.0 - theta) * math.log(1.0 - theta)
+
+    B_star = math.log((q0 * dA) / (h0 * dH)) / (dA + dH)
+    A_max = p0 / (p0 + math.exp(H2) * (h0 ** theta) * (q0 ** (1.0 - theta)))
+    kl_star_formula = math.log(A_max / p0)
+
+    def _tilted_state(B: float) -> Tuple[np.ndarray, float, float, float]:
+        w = np.array([p0 * math.exp(B * rA), h0 * math.exp(B * rH), q0 * math.exp(B * rB)])
+        pi = w / w.sum()
+        er = float(np.dot(pi, [rA, rH, rB]))
+        kl = float(np.sum(pi * np.log(pi / np.array([p0, h0, q0]))))
+        return pi, float(pi[0]), er, kl
+
+    # Verify against fine numerical grid optimization
+    Bs_grid = np.linspace(0.0, 25.0, 100001)
+    As_grid = p0 / (p0 + h0 * np.exp(Bs_grid * dH) + q0 * np.exp(-Bs_grid * dA))
+    idx_g = int(np.argmax(As_grid))
+    assert abs(B_star - float(Bs_grid[idx_g])) < 3e-4
+    assert abs(A_max - float(As_grid[idx_g])) < 1e-9
+
+    # Exact peak distribution, E[R] = rA, and KL(pi* || P0) = log(A_max / p0)
+    pi_peak, acc_peak, er_peak, kl_peak = _tilted_state(B_star)
+    pi_closed = np.array([A_max, theta * (1.0 - A_max), (1.0 - theta) * (1.0 - A_max)])
+    peak_dist_err = float(np.max(np.abs(pi_peak - pi_closed)))
+    er_peak_err = abs(er_peak - rA)
+    kl_peak_err = abs(kl_peak - kl_star_formula)
+    assert peak_dist_err < 1e-14
+    assert er_peak_err < 1e-14
+    assert kl_peak_err < 1e-13
+
+    # Check excess KL identity across B in [0.1, 25.0]
+    max_excess_id_err = 0.0
+    for B_t in np.linspace(0.1, 25.0, 100):
+        _, a_t, er_t, kl_t = _tilted_state(float(B_t))
+        lhs = kl_t - math.log(a_t / p0)
+        rhs = float(B_t) * (er_t - rA)
+        max_excess_id_err = max(max_excess_id_err, abs(lhs - rhs))
+        if B_t < B_star - 1e-3:
+            assert er_t < rA
+        elif B_t > B_star + 1e-3:
+            assert er_t > rA
+    assert max_excess_id_err < 1e-13
+
+    # Super-polynomial sensitivity to flaky verifier recall (eta_FN -> 0 raises A_max sharply)
+    th15 = (0.85 - rB) / (rH - rB)
+    H2_15 = -th15 * math.log(th15) - (1.0 - th15) * math.log(1.0 - th15)
+    a_max_eta15 = p0 / (p0 + math.exp(H2_15) * (h0 ** th15) * (q0 ** (1.0 - th15)))
+    th01 = (0.99 - rB) / (rH - rB)
+    H2_01 = -th01 * math.log(th01) - (1.0 - th01) * math.log(1.0 - th01)
+    a_max_eta01 = p0 / (p0 + math.exp(H2_01) * (h0 ** th01) * (q0 ** (1.0 - th01)))
+    assert a_max_eta01 > A_max > a_max_eta15
+
+    # Damped Geometric Anchor trajectory over k = 0..40 stages (beta = 0.5)
+    beta = 0.5
+    alpha_star = 1.0 - 1.0 / (beta * B_star)
+    alpha_over = 0.90  # over-damped: settles above B* and starts slow collapse
+    ks = list(range(51))
+    acc_raw, acc_opt, acc_over = [], [], []
+    er_raw, er_opt = [], []
+    kl_raw, kl_opt = [], []
+    for k in ks:
+        b_raw = k / beta
+        b_opt = 0.0 if k == 0 else (1.0 - alpha_star ** k) / (beta * (1.0 - alpha_star))
+        b_ovr = 0.0 if k == 0 else (1.0 - alpha_over ** k) / (beta * (1.0 - alpha_over))
+        _, ar, err, klr = _tilted_state(b_raw)
+        _, ao, ero, klo = _tilted_state(b_opt)
+        _, av, _, _ = _tilted_state(b_ovr)
+        acc_raw.append(round(ar, 5))
+        acc_opt.append(round(ao, 5))
+        acc_over.append(round(av, 5))
+        er_raw.append(round(err, 5))
+        er_opt.append(round(ero, 5))
+        kl_raw.append(round(klr, 5))
+        kl_opt.append(round(klo, 5))
+
+    # Monotonic convergence for alpha* and late-stage collapse for raw alpha=1
+    assert all(acc_opt[k] <= acc_opt[k + 1] + 1e-12 for k in range(len(ks) - 1))
+    b_200 = (1.0 - alpha_star ** 200) / (beta * (1.0 - alpha_star))
+    _, acc_200, _, _ = _tilted_state(b_200)
+    assert abs(acc_200 - A_max) < 1e-9
+    assert acc_raw[-1] < 0.005  # full collapse when raw anchor keeps refreshing past B*
+
+    return {
+        "p0": p0,
+        "h0": h0,
+        "q0": q0,
+        "rA": rA,
+        "rH": rH,
+        "rB": rB,
+        "theta": round(theta, 6),
+        "B_star": round(B_star, 6),
+        "A_max": round(A_max, 6),
+        "kl_star_nats": round(kl_star_formula, 6),
+        "alpha_star_beta05": round(alpha_star, 6),
+        "peak_dist_err": peak_dist_err,
+        "er_peak_err": er_peak_err,
+        "kl_peak_err": kl_peak_err,
+        "max_excess_id_err": max_excess_id_err,
+        "a_max_etaFN_015": round(a_max_eta15, 5),
+        "a_max_etaFN_001": round(a_max_eta01, 5),
+        "acc_raw_k50": acc_raw[-1],
+        "acc_opt_k50": acc_opt[-1],
+        "acc_opt_k200": round(acc_200, 6),
+        "stage_k": ks,
+        "acc_raw_curve": acc_raw,
+        "acc_opt_curve": acc_opt,
+        "acc_over_curve": acc_over,
+        "er_raw_curve": er_raw,
+        "er_opt_curve": er_opt,
+        "kl_raw_curve": kl_raw,
+        "kl_opt_curve": kl_opt,
+    }
+
+
+def generate_figure_9_multiskill_posttraining(
+    t_dop: Dict[str, Any],
+    t_hc: Dict[str, Any],
+    t_good: Dict[str, Any],
+) -> None:
+    """Render Figure 9 covering Theorems 4.16, 4.17, and 4.18."""
+    fig, axes = plt.subplots(1, 3, figsize=(13.4, 3.85), constrained_layout=True)
+
+    # Panel A: Theorem 4.16 — Discontinuous Gradient Hijacking at w -> 0+ vs DOP-GRPO
+    ax = axes[0]
+    ws = t_dop["w_grid"]
+    ax.plot(ws, t_dop["grpo_hijack_nonzero"], "o-", color="#D55E00", markersize=4.5,
+            label="Vanilla GRPO Homog. Energy Share")
+    ax.plot([1e-6], [0.0], "x", color="#D55E00", markersize=7.5, markeredgewidth=2.0,
+            label=r"Vanilla GRPO Exact $w=0$ Limit ($0.0$)")
+    ax.axhline(t_dop["q_hom_theory_p08"], color="#E69F00", linestyle="--", linewidth=1.3,
+               label=f"Theory $q_{{\\mathrm{{hom}}}} = {t_dop['q_hom_theory_p08']:.3f}$")
+    ax.plot(ws, t_dop["dop_hijack_nonzero"], "s-", color="#009E73", markersize=4.2,
+            label=r"DOP-GRPO All-Fail Hijack ($0.0$)")
+    ax.set_xscale("log")
+    ax.invert_xaxis()
+    ax.set_title(r"(a) Multi-Reward GRPO Hijack (Thm 4.16a)")
+    ax.set_xlabel(r"Auxiliary Weight $w_{\mathrm{aux}}$ (decreasing left $\to$ right)")
+    ax.set_ylabel("Pure Auxiliary Homogeneous Energy Share")
+    ax.set_ylim(-0.05, 0.72)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=6.6, loc="upper left")
+
+    # Panel B: Theorem 4.17 — MoE Harmonic Ratio & 6-Layer Closed-Loop Drift Cancellation
+    ax = axes[1]
+    ad = t_hc["moe_alpha_dir_sweep"]
+    ax.plot(ad, t_hc["moe_harmonic_curve"], "o-", color="#009E73", markersize=4.5,
+            label=r"MoE Exact Ratio $H(\pi_1,\pi_2) = \mathcal{L}_{\mathrm{HC}}/\mathcal{L}_{\mathrm{naive}}$")
+    ax.plot(ad, t_hc["moe_bhattacharyya_curve"], "^--", color="#0072B2", markersize=4.2,
+            label=r"Bhattacharyya Upper Bound $\mathrm{BC}(\pi_1,\pi_2)$")
+    ax.axhline(t_hc["res6_kl_closed_loop"] / t_hc["res6_kl_naive"], color="#CC79A7", linestyle="-.", linewidth=1.5,
+               label=f"6-Layer Closed-Loop / Naive KL ({t_hc['res6_kl_closed_loop']:.3f} vs {t_hc['res6_kl_naive']:.3f})")
+    ax.axhline(t_hc["res6_kl_open_loop"] / t_hc["res6_kl_naive"], color="#E69F00", linestyle=":", linewidth=1.4,
+               label=f"6-Layer Open-Loop / Naive KL ({t_hc['res6_kl_open_loop']:.3f} vs {t_hc['res6_kl_naive']:.3f})")
+    ax.set_xscale("log")
+    ax.set_title(r"(b) MoE Overlap & Closed-Loop KL (Thm 4.17)")
+    ax.set_xlabel(r"Dirichlet Routing Concentration $\alpha_{\mathrm{dir}}$")
+    ax.set_ylabel("Relative Interference / Normalized KL")
+    ax.set_ylim(0.0, 1.05)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=6.4, loc="upper left")
+
+    # Panel C: Theorem 4.18 — Goodhart Turnaround & Damped Geometric Anchor
+    ax = axes[2]
+    ks = t_good["stage_k"]
+    ax.plot(ks, t_good["acc_raw_curve"], "o-", markevery=4, markersize=3.8, color="#D55E00",
+            label=r"Raw Refresh ($\alpha=1$, collapses past $B^*$)")
+    ax.plot(ks, t_good["acc_over_curve"], "--", color="#E69F00", linewidth=1.6,
+            label=r"Over-Pressured ($\alpha=0.90$, slow overshoot)")
+    ax.plot(ks, t_good["acc_opt_curve"], "s-", markevery=4, markersize=3.8, color="#009E73",
+            label=f"Damped Anchor ($\\alpha^*={t_good['alpha_star_beta05']:.3f}$)")
+    ax.axhline(t_good["A_max"], color="#000000", linestyle=":", linewidth=1.3,
+               label=f"Information Ceiling $A_{{\\max}}={t_good['A_max']:.4f}$")
+    k_star = t_good["B_star"] * 0.5
+    ax.axvline(k_star, color="#0072B2", linestyle="-.", linewidth=1.2,
+               label=f"Turnaround $k^*=\\beta B^*={k_star:.2f}$ ($\\mathbb{{E}}[R]=r_A$)")
+    ax.set_title(r"(c) Goodhart Peak & Damped Anchor (Thm 4.18)")
+    ax.set_xlabel(r"Iterative Refresh Stage $k$ ($\beta = 0.5$)")
+    ax.set_ylabel(r"True Correctness Mass $A(B_k)$")
+    ax.set_ylim(-0.03, 1.04)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=6.4, loc="center right")
+
+    fig.savefig(FIG_DIR / "fig9_multiskill_posttraining_theorems.pdf")
+    fig.savefig(FIG_DIR / "fig9_multiskill_posttraining_theorems.png")
+    plt.close(fig)
+
+
 def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any],
                      t3: Dict[str, Any], t4: Dict[str, Any], t5: Dict[str, Any], t6: Dict[str, Any],
                      t_kl: Dict[str, Any], t_wf: Dict[str, Any], t_corr: Dict[str, Any],
                      t_prac: Dict[str, Any], t_cal: Dict[str, Any],
                      t_gittins: Dict[str, Any], t_fisher: Dict[str, Any],
-                     t_halo: Dict[str, Any]) -> None:
+                     t_halo: Dict[str, Any], t_dop: Dict[str, Any],
+                     t_hc: Dict[str, Any], t_good: Dict[str, Any]) -> None:
     setup_pub_style()
 
     # FIGURE 1: Collapse & Perplexity Paradox
@@ -2353,6 +2935,8 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     fig.savefig(FIG_DIR / "fig8_halo_async_rl_theory.png")
     plt.close(fig)
 
+    generate_figure_9_multiskill_posttraining(t_dop, t_hc, t_good)
+
 
 def main() -> int:
     t1a = verify_theorem_1a_gaussian()
@@ -2399,8 +2983,17 @@ def main() -> int:
     t_halo = verify_theorem_halo_async_rl()
     print(f"[VERIFIED Thm 4.15] delta*_T128={t_halo['delta_star_T128_eps005']}, M*={t_halo['optimal_breaker_m_star']}, sc_id_err={t_halo['score_centering_id_err']:.2e}, k3_max_clamp={t_halo['k3_clamp_max_frac']}<=exp(-5)={t_halo['markov_clamp_ceiling_exp_m5']}, moe_ess_p005={t_halo['moe_ess_pflip_005_no_replay']}")
 
-    generate_figures(t1a, t1b, t2, t3, t4, t5, t6, t_kl, t_wf, t_corr, t_prac, t_cal, t_gittins, t_fisher, t_halo)
-    print(f"[FIGURES OK] rendered 8 PDF+PNG pairs in {FIG_DIR}")
+    t_dop = verify_theorem_16_dop_grpo()
+    print(f"[VERIFIED Thm 4.16] q_hom_corr={t_dop['q_hom_corr_p10_rho030']}, grpo_jump={t_dop['emp_grpo_jump_at_1e6']}, dop_inner_err={t_dop['max_dop_inner_product_err']:.2e}, or0={t_dop['cross_ratio_or0']}, cr_err={t_dop['max_cross_ratio_invariance_err']:.2e}")
+
+    t_hc = verify_theorem_17_hc_fmerge_moe()
+    print(f"[VERIFIED Thm 4.17] op_lap_err={t_hc['op_laplacian_err']:.2e}, m2_ad_err={t_hc['m2_anderson_duffin_err']:.2e}, kl_ratio_max={t_hc['max_softmax_kl_ratio']}, res6_kl={t_hc['res6_kl_closed_loop']}<{t_hc['res6_kl_open_loop']}<{t_hc['res6_kl_naive']}")
+
+    t_good = verify_theorem_18_goodhart_damped_anchor()
+    print(f"[VERIFIED Thm 4.18] B*={t_good['B_star']}, A_max={t_good['A_max']}, KL*={t_good['kl_star_nats']}, kl_peak_err={t_good['kl_peak_err']:.2e}, alpha*={t_good['alpha_star_beta05']}, acc_k200={t_good['acc_opt_k200']}")
+
+    generate_figures(t1a, t1b, t2, t3, t4, t5, t6, t_kl, t_wf, t_corr, t_prac, t_cal, t_gittins, t_fisher, t_halo, t_dop, t_hc, t_good)
+    print(f"[FIGURES OK] rendered 9 PDF+PNG pairs in {FIG_DIR}")
 
     summary = {
         "theorem_4_1_gaussian": {k: v for k, v in t1a.items()},
@@ -2421,6 +3014,9 @@ def main() -> int:
         },
         "theorem_4_14_fisher_tsvm": t_fisher,
         "theorem_4_15_halo_async_rl": {k: v for k, v in t_halo.items() if "curve" not in k and k not in ("T_band_grid", "band_eps03", "band_eps08", "K_sweep")},
+        "theorem_4_16_dop_grpo": {k: v for k, v in t_dop.items() if "nonzero" not in k and k != "w_grid"},
+        "theorem_4_17_hc_fmerge_moe": {k: v for k, v in t_hc.items() if "curve" not in k and k != "moe_alpha_dir_sweep"},
+        "theorem_4_18_goodhart_damped_anchor": {k: v for k, v in t_good.items() if "curve" not in k and k != "stage_k"},
     }
     (OUT_DIR / "verified_tables.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print("ALL_THEOREMS_VERIFIED_OK")
