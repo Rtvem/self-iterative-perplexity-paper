@@ -313,7 +313,11 @@ class TestPracticalCalibrator(unittest.TestCase):
         self.assertAlmostEqual(q["compounded_valid_support_loss_zeta_eff"], 1.0 - (1.0 - 0.002) ** 1024, places=4)
         q_1000 = audit_quantization_and_truncation(eps_q=0.020, cot_tokens=1000, top_p_tail_eps=0.05, valid_tail_eps=0.002)
         self.assertAlmostEqual(q_1000["compounded_valid_support_loss_zeta_eff"], 0.8649, places=4)
-        self.assertTrue(q["exceeds_darwin_kl_gate_006"])
+        self.assertTrue(q["exceeds_10pp_pinsker_traj_budget"])
+        self.assertFalse(q["exceeds_parity_traj_kl_05215"])
+        self.assertFalse(q["exceeds_per_token_kl_gate_006"])
+        q_slop = audit_quantization_and_truncation(eps_q=0.060, cot_tokens=1024)
+        self.assertTrue(q_slop["exceeds_parity_traj_kl_05215"])
         self.assertTrue(q["recommend_min_p_decoding"])
 
         # Popoviciu numerical spot check: KL(P_{l+delta} || P_l) <= eps_q^2 / 2
@@ -749,6 +753,11 @@ class TestHaloAsyncRLBridge(unittest.TestCase):
         self.assertLess(gb["recommended_isr_geo_band_min"], 1.0)
         self.assertGreater(gb["recommended_isr_geo_band_max"], 1.0)
 
+        gb_lag = optimal_geo_band(eps_num=0.05, turn_tokens=128, alpha_mask=0.05, eps_lag=0.03)
+        self.assertAlmostEqual(gb_lag["eps_tot"], 0.08, places=6)
+        self.assertAlmostEqual(gb_lag["delta_star_nats"], 0.02241, places=5)
+        self.assertGreater(gb_lag["delta_star_nats"], gb["delta_star_nats"])
+
         brk = optimal_breaker_threshold(sigma_d=0.015, delta=0.025, gamma=0.5, n_batch=64, snr=0.35)
         self.assertTrue(brk["within_halo_sane_range_03_05"])
         self.assertAlmostEqual(brk["optimal_skip_update_masked_frac"], 0.4216, places=2)
@@ -890,12 +899,26 @@ class TestMultiskillPosttraining(unittest.TestCase):
         sched = damped_anchor_schedule(beta=0.5, alpha=gp.alpha_star, num_stages=120)
         self.assertAlmostEqual(float(sched[-1]), gp.b_star, places=6)
 
+        # Verify exact algebraic equivalence with Theorem 4.5(c):
+        # tilde_beta = alpha * beta, tilde_lambda = (1 - alpha) * beta, rho = tilde_beta / (tilde_beta + tilde_lambda) = alpha
+        beta_val = 0.5
+        lam_tilde = (1.0 - gp.alpha_star) * beta_val
+        beta_tilde = gp.alpha_star * beta_val
+        rho_45 = beta_tilde / (beta_tilde + lam_tilde)
+        b_45 = (1.0 - (rho_45 ** np.arange(1, 121, dtype=np.float64))) / lam_tilde
+        self.assertLess(float(np.max(np.abs(sched - b_45))), 1e-14)
+
         mon = GoodhartPeakMonitor(r_a_valid=0.90, p0_base=0.15, beta=0.5)
         c1 = mon.step(mean_proxy_reward=0.60, kl_to_p0=0.80)
         self.assertEqual(c1["status"], "CLIMBING")
         c2 = mon.step(mean_proxy_reward=0.9001, kl_to_p0=gp.kl_star, cumulative_B=gp.b_star)
         self.assertEqual(c2["status"], "GOODHART_PEAK_STOP")
         self.assertAlmostEqual(c2["recommended_damping_alpha"], gp.alpha_star, places=6)
+
+        # Conservative r_a_uncertainty triggers early-stop before noisy overestimate crosses r_a_valid
+        mon_cons = GoodhartPeakMonitor(r_a_valid=0.90, p0_base=0.15, beta=0.5, r_a_uncertainty=0.03)
+        c3 = mon_cons.step(mean_proxy_reward=0.875, kl_to_p0=1.5)
+        self.assertEqual(c3["status"], "GOODHART_PEAK_STOP")
         self.assertEqual(multiskill_main(["--demo"]), 0)
 
 

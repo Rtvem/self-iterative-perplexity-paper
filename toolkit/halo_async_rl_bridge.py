@@ -5,7 +5,8 @@ Implements Theorem 4.15 + Theorem 4.11(c) on top of Halo's async-GRPO trainer kn
 exact logged metric namespaces (`halo/trainers/grpo/objective/logratio.py`,
 `score_centering.py`, `importance_sampling.py`, `routing_replay.py`, `monitoring.md`):
   1. Azuma-Hoeffding minimum safe geometric IS band `isr_geo_band_min / isr_geo_band_max`
-     accounting for BF16/FP8 trainer-engine mismatch (`eps_num`) and negative `logratio_mean` floor.
+     accounting for total pointwise logit perturbation eps_tot = eps_num + eps_lag
+     (BF16/FP8 numerics + weight-sync lag) and negative `logratio_mean` floor.
   2. Truncated-normal selection-bias MSE calibration for Halo's trust-region breaker
      `skip_update_masked_frac` (`M*`) and exact Rényi-2 ESS decay `exp(-v)`.
   3. Top-K Score Centering tail-drift audit (`score_centering_top_k`) detecting saturation at
@@ -43,26 +44,33 @@ def optimal_geo_band(
     eps_num: float,
     turn_tokens: int,
     alpha_mask: float = 0.05,
-    lag_kl_per_tok: float = 0.0,
+    eps_lag: float = 0.0,
 ) -> Dict[str, Any]:
-    """Compute minimum non-collapsing geometric IS band [lo, hi] (Theorem 4.15a)."""
-    if eps_num < 0.0 or lag_kl_per_tok < 0.0:
-        raise ValueError("eps_num and lag_kl_per_tok must be non-negative")
+    """Compute minimum non-collapsing geometric IS band [lo, hi] (Theorem 4.15a).
+
+    Requires pointwise prefix-conditional logit bounds eps_num (numerics) and
+    eps_lag (policy sync lag) so eps_tot = eps_num + eps_lag bounds both the
+    expected floor and the Azuma-Hoeffding martingale increment range.
+    """
+    if eps_num < 0.0 or eps_lag < 0.0:
+        raise ValueError("eps_num and eps_lag must be non-negative")
     if turn_tokens < 1:
         raise ValueError("turn_tokens must be >= 1")
     if not (0.0 < alpha_mask < 1.0):
         raise ValueError("alpha_mask must lie in (0, 1)")
 
-    expected_floor = -(0.5 * (eps_num ** 2) + lag_kl_per_tok)
+    eps_tot = eps_num + eps_lag
+    expected_floor = -0.5 * (eps_tot ** 2)
     delta_star = (
-        0.5 * (eps_num ** 2)
-        + lag_kl_per_tok
-        + eps_num * math.sqrt(2.0 * math.log(2.0 / alpha_mask) / float(turn_tokens))
+        0.5 * (eps_tot ** 2)
+        + eps_tot * math.sqrt(2.0 * math.log(2.0 / alpha_mask) / float(turn_tokens))
     )
     band_min = math.exp(-delta_star)
     band_max = math.exp(+delta_star)
     return {
         "eps_num": round(eps_num, 6),
+        "eps_lag": round(eps_lag, 6),
+        "eps_tot": round(eps_tot, 6),
         "turn_tokens_T": int(turn_tokens),
         "alpha_mask": alpha_mask,
         "expected_negative_logratio_floor": round(expected_floor, 6),

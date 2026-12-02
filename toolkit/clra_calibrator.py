@@ -352,12 +352,15 @@ def audit_quantization_and_truncation(
     return {
         "eps_q_linf": round(eps_q, 6),
         "cot_tokens_T": int(cot_tokens),
+        "step_kl_popoviciu_ub_nats_per_tok": round(step_kl_ub, 6),
         "step_kl_popoviciu_ub_nats": round(step_kl_ub, 6),
         "trajectory_kl_ub_nats": round(traj_kl_ub, 4),
         "pinsker_pass1_drift_ub": round(pinsker_drift_ub, 4),
         "top_p_step_reverse_kl_nats": round(top_p_step_kl, 5),
         "compounded_valid_support_loss_zeta_eff": round(compounded_support_loss, 4),
-        "exceeds_darwin_kl_gate_006": bool(traj_kl_ub > 0.06),
+        "exceeds_10pp_pinsker_traj_budget": bool(traj_kl_ub > 0.02),
+        "exceeds_parity_traj_kl_05215": bool(traj_kl_ub > 0.5215),
+        "exceeds_per_token_kl_gate_006": bool(step_kl_ub > 0.06),
         "recommend_min_p_decoding": bool(compounded_support_loss > 0.10),
     }
 

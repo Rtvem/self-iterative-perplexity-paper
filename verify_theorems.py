@@ -22,6 +22,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import scipy.linalg as la
 from scipy import optimize
+from scipy.integrate import quad
 from scipy.special import betaln, digamma, gammaln
 from scipy.stats import beta as scipy_beta, binom as scipy_binom, norm as scipy_norm
 import sympy as sp
@@ -445,6 +446,49 @@ def p_solve_exact(K: int, pL: float, fp: float, fn: float) -> float:
     return ((1.0 - (1.0 - s) ** K) * p_acc) + (((1.0 - s) ** K) * p_rej_valid)
 
 
+def p_solve_correlated_cascade(
+    K: int,
+    pL: float,
+    rho: float,
+    zeta: float,
+    fp: float,
+    fn: float,
+) -> float:
+    """Exact correlated Beta-Bernoulli + zero-support mixture solve probability (Thm 4.8 + 4.9 + 4.13).
+
+    With support probability 1 - zeta, latent pass probability Theta ~ Beta(a, b)
+    with conditional mean pL and pairwise correlation rho, folded into p_solve_exact(K, Theta, fp, fn).
+    """
+    if rho <= 0.0:
+        return (1.0 - zeta) * p_solve_exact(K, pL, fp, fn)
+    a = pL * (1.0 - rho) / rho
+    b = (1.0 - pL) * (1.0 - rho) / rho
+    val, _ = quad(
+        lambda th: float(scipy_beta.pdf(th, a, b)) * p_solve_exact(K, float(th), fp, fn),
+        0.0,
+        1.0,
+        epsabs=1e-9,
+        epsrel=1e-9,
+        limit=100,
+    )
+    return (1.0 - zeta) * float(val)
+
+
+def required_K_correlated(
+    pL: float,
+    pF: float,
+    rho: float,
+    zeta: float,
+    fp: float,
+    fn: float,
+    max_k: int = 256,
+) -> int:
+    for k in range(1, max_k + 1):
+        if p_solve_correlated_cascade(k, pL, rho, zeta, fp, fn) >= pF:
+            return k
+    return -1
+
+
 def critical_fp_threshold(pL: float, pF: float, fn: float) -> float:
     return (1.0 - fn) * (pL / (1.0 - pL)) * ((1.0 - pF) / pF)
 
@@ -546,13 +590,18 @@ def verify_theorem_5_and_6() -> Tuple[Dict[str, Any], Dict[str, Any]]:
     for sc in scenarios:
         pF = sc["pF"]
         pL0, pL1 = sc["pL_base"], sc["pL_opt1_self_iter"]
+        fp_cas, fn_cas = sc["fp_cascade_sandbox_prm"], sc["fn_cascade_sandbox_prm"]
         fp_crit_0 = critical_fp_threshold(pL0, pF, sc["fn_single_prm"])
         fp_crit_1 = critical_fp_threshold(pL1, pF, sc["fn_single_prm"])
         K_exact_0 = math.ceil(math.log(1 - pF) / math.log(1 - pL0))
         K_exact_1 = math.ceil(math.log(1 - pF) / math.log(1 - pL1))
-        K_cas_0 = required_K(pL0, pF, sc["fp_cascade_sandbox_prm"], sc["fn_cascade_sandbox_prm"])
-        K_cas_1 = required_K(pL1, pF, sc["fp_cascade_sandbox_prm"], sc["fn_cascade_sandbox_prm"])
+        K_cas_0 = required_K(pL0, pF, fp_cas, fn_cas)
+        K_cas_1 = required_K(pL1, pF, fp_cas, fn_cas)
         K_prm_1 = required_K(pL1, pF, sc["fp_single_prm"], sc["fn_single_prm"])
+        K_cas_corr = required_K_correlated(pL1, pF, 0.14, 0.10, fp_cas, fn_cas)
+        p8_corr = p_solve_correlated_cascade(8, pL1, 0.14, 0.10, fp_cas, fn_cas)
+        p16_corr = p_solve_correlated_cascade(16, pL1, 0.14, 0.10, fp_cas, fn_cas)
+        p16_sharp = p_solve_correlated_cascade(16, pL1, 0.38, 0.10, fp_cas, fn_cas)
         scen_out.append({
             **sc,
             "fp_crit_base_prm": round(fp_crit_0, 4),
@@ -562,15 +611,26 @@ def verify_theorem_5_and_6() -> Tuple[Dict[str, Any], Dict[str, Any]]:
             "K_single_prm_opt1": K_prm_1,
             "K_cascade_base": K_cas_0,
             "K_cascade_opt1": K_cas_1,
+            "K_cascade_opt1_corr_rho014_zeta010": K_cas_corr,
             "P_single_prm_limit_opt1": round(p_solve_exact(1000, pL1, sc["fp_single_prm"], sc["fn_single_prm"]), 4),
-            "P_cascade_at_K8_opt1": round(p_solve_exact(8, pL1, sc["fp_cascade_sandbox_prm"], sc["fn_cascade_sandbox_prm"]), 4),
-            "P_cascade_at_K16_opt1": round(p_solve_exact(16, pL1, sc["fp_cascade_sandbox_prm"], sc["fn_cascade_sandbox_prm"]), 4),
+            "P_cascade_at_K8_opt1": round(p_solve_exact(8, pL1, fp_cas, fn_cas), 4),
+            "P_cascade_at_K16_opt1": round(p_solve_exact(16, pL1, fp_cas, fn_cas), 4),
+            "P_cascade_at_K8_opt1_corr_rho014_zeta010": round(p8_corr, 4),
+            "P_cascade_at_K16_opt1_corr_rho014_zeta010": round(p16_corr, 4),
+            "P_cascade_at_K16_opt1_sharp_rho038_zeta010": round(p16_sharp, 4),
         })
+
+    # Precompute correlated FrontierSWE v2 curves for Figure 4(a) (Ks = 1..32)
+    swe_Ks = list(range(1, 33))
+    swe_corr_opt1_curve = [round(p_solve_correlated_cascade(k, 0.36, 0.14, 0.10, 0.01, 0.18), 5) for k in swe_Ks]
+    swe_sharp_opt1_curve = [round(p_solve_correlated_cascade(k, 0.36, 0.38, 0.10, 0.01, 0.18), 5) for k in swe_Ks]
 
     thm5 = {
         "mc_exact_verified": True,
         "horizon_rows": horizon_rows,
         "fable52_parity_scenarios": scen_out,
+        "swe_corr_opt1_rho014_zeta010_curve": swe_corr_opt1_curve,
+        "swe_sharp_opt1_rho038_zeta010_curve": swe_sharp_opt1_curve,
     }
 
     # Theorem 6: CoT Obfuscation Selection
@@ -659,16 +719,17 @@ def verify_theorem_kl_speed_limit() -> Dict[str, Any]:
     assert abs(kl_iproj - _binary_kl(p, p0)) < 1e-13
     assert kl_iproj < full_kl
 
-    # 2. Best-of-K / KL Speed Limit on FrontierSWE v2 anchor p0 = 0.22 -> pF = 0.699
+    # 2. Best-of-K / KL Speed Limit on FrontierSWE v2 anchor p0 = 0.22 -> pF = 0.699 (TRAJECTORY nats)
     p0_swe, pF_swe = 0.22, 0.699
     min_kl_for_fable = _binary_kl(pF_swe, p0_swe)
-    p_max_darwin_budget = _max_p_for_kl_budget(p0_swe, 0.060, 0.0)
+    B_traj_tight = 0.20
+    p_max_B020_ideal = _max_p_for_kl_budget(p0_swe, B_traj_tight, 0.0)
 
-    # 3. Donsker-Varadhan sub-Gaussian CoT length-compression KL tax check (Darwin-R4 params)
-    # Also verify numerically on bounded Gaussian CoT length L ~ N(mu_on, sigma^2) clipped/discretized
-    mu_on, mu_off_mild, mu_off_extreme, sigma = 5487.5, 4568.0, 4100.0, 1800.0
+    # 3. Donsker-Varadhan sub-Gaussian CoT length-compression KL tax check (trajectory nats/solve)
+    mu_on, mu_off_mild, mu_off_extreme, mu_onpol, sigma = 5487.5, 4568.0, 4100.0, 5110.5, 1800.0
     tax_mild = ((mu_on - mu_off_mild) ** 2) / (2.0 * sigma ** 2)
     tax_extreme = ((mu_on - mu_off_extreme) ** 2) / (2.0 * sigma ** 2)
+    tax_onpol = ((mu_on - mu_onpol) ** 2) / (2.0 * sigma ** 2)
 
     # Grid check Donsker-Varadhan exact variational bound on finite-grid Gaussian surrogate
     xs = np.linspace(mu_on - 5 * sigma, mu_on + 5 * sigma, 2001)
@@ -685,16 +746,27 @@ def verify_theorem_kl_speed_limit() -> Dict[str, Any]:
     pmax_mild_tax = [_max_p_for_kl_budget(p0_swe, float(b), tax_mild) for b in budgets]
     pmax_ext_tax = [_max_p_for_kl_budget(p0_swe, float(b), tax_extreme) for b in budgets]
 
-    p_max_darwin_mild_tax = _max_p_for_kl_budget(p0_swe, 0.060, tax_mild)
+    p_max_B020_mild_tax = _max_p_for_kl_budget(p0_swe, B_traj_tight, tax_mild)
+    p_max_B020_onpol_tax = _max_p_for_kl_budget(p0_swe, B_traj_tight, tax_onpol)
+    p_max_Bmin_mild_tax = _max_p_for_kl_budget(p0_swe, min_kl_for_fable, tax_mild)
+    p_max_Bmin_onpol_tax = _max_p_for_kl_budget(p0_swe, min_kl_for_fable, tax_onpol)
+    # Chain-rule translation of Darwin-R4 mean per-token KL (0.06170 nats/tok across ~4800 tokens)
+    darwin_r4_implied_traj_kl = 0.06170 * 4800.0
     return {
         "pythagorean_kl_err": pyth_err,
         "p0_swe": p0_swe,
         "pF_swe": pF_swe,
         "min_kl_for_fable_K1_nats": round(min_kl_for_fable, 4),
-        "pmax_at_B006_ideal": round(p_max_darwin_budget, 4),
+        "B_traj_tight": B_traj_tight,
+        "pmax_at_Btraj020_ideal": round(p_max_B020_ideal, 4),
+        "pmax_at_Btraj020_mild_tax": round(p_max_B020_mild_tax, 4),
+        "pmax_at_Btraj020_onpol_tax": round(p_max_B020_onpol_tax, 4),
+        "pmax_at_Bmin_mild_tax": round(p_max_Bmin_mild_tax, 4),
+        "pmax_at_Bmin_onpol_tax": round(p_max_Bmin_onpol_tax, 4),
         "tax_mild_nats_on_A": round(tax_mild, 4),
         "tax_extreme_nats_on_A": round(tax_extreme, 4),
-        "pmax_at_B006_mild_tax": round(p_max_darwin_mild_tax, 4),
+        "tax_onpol_nats_on_A": round(tax_onpol, 4),
+        "darwin_r4_implied_traj_kl_at_4800_tok": round(darwin_r4_implied_traj_kl, 1),
         "budgets": [round(float(b), 3) for b in budgets],
         "pmax_ideal_curve": pmax_ideal,
         "pmax_mild_tax_curve": pmax_mild_tax,
@@ -1681,7 +1753,7 @@ def verify_theorem_halo_async_rl() -> Dict[str, Any]:
     """Theorem 4.15: Asynchronous Multi-Turn RL Stability (Geometric Band, Breaker M*, Top-K Centering, k3 Clamp & MoE ESS)."""
     rng = np.random.default_rng(415)
 
-    # Part (a): Safe Geometric Band delta*(T) and negative E_mu[log(pi/mu)] floor
+    # Part (a): Safe Geometric Band delta*(T) under total pointwise bound eps_tot = eps_num + eps_lag
     T_ref, V_ref, eps_ref, alpha_ref = 128, 50, 0.05, 0.05
     delta_star_ref = 0.5 * (eps_ref ** 2) + eps_ref * math.sqrt(2.0 * math.log(2.0 / alpha_ref) / T_ref)
     exceed = 0
@@ -1704,6 +1776,30 @@ def verify_theorem_halo_async_rl() -> Dict[str, Any]:
     emp_exceed_rate = exceed / float(n_traj)
     assert emp_lr_mean < 0.0
     assert emp_exceed_rate <= alpha_ref
+
+    # Asynchronous policy-lag check: eps_num=0.05 + eps_lag=0.03 => eps_tot=0.08
+    eps_num_lag, eps_lag = 0.05, 0.03
+    eps_tot_async = eps_num_lag + eps_lag
+    delta_star_async = 0.5 * (eps_tot_async ** 2) + eps_tot_async * math.sqrt(2.0 * math.log(2.0 / alpha_ref) / T_ref)
+    exceed_async = 0
+    mean_lrs_async = []
+    for _ in range(n_traj):
+        ell = rng.normal(scale=1.5, size=(T_ref, V_ref))
+        pert_tot = rng.uniform(-eps_num_lag, eps_num_lag, size=(T_ref, V_ref)) + rng.uniform(-eps_lag, eps_lag, size=(T_ref, V_ref))
+        z0 = ell - ell.max(axis=1, keepdims=True)
+        mu = np.exp(z0); mu /= mu.sum(axis=1, keepdims=True)
+        z1 = (ell + pert_tot) - (ell + pert_tot).max(axis=1, keepdims=True)
+        pi = np.exp(z1); pi /= pi.sum(axis=1, keepdims=True)
+        cdf = np.cumsum(mu, axis=1)
+        y = np.argmax(rng.random(size=(T_ref, 1)) <= cdf, axis=1)
+        bar_lr = float(np.mean(np.log(pi[np.arange(T_ref), y]) - np.log(mu[np.arange(T_ref), y])))
+        mean_lrs_async.append(bar_lr)
+        if abs(bar_lr) > delta_star_async:
+            exceed_async += 1
+    emp_lr_mean_async = float(np.mean(mean_lrs_async))
+    emp_exceed_async = exceed_async / float(n_traj)
+    assert emp_lr_mean_async < 0.0
+    assert emp_exceed_async <= alpha_ref
 
     T_band_grid = [32, 64, 128, 256, 512, 1024, 2048, 4096]
     band_eps03 = [round(0.5 * 0.03**2 + 0.03 * math.sqrt(2.0 * math.log(2.0 / 0.05) / T), 5) for T in T_band_grid]
@@ -1871,6 +1967,9 @@ def verify_theorem_halo_async_rl() -> Dict[str, Any]:
         "delta_star_T128_eps005": round(delta_star_ref, 5),
         "emp_lr_mean_T128": round(emp_lr_mean, 6),
         "emp_exceed_rate_T128": round(emp_exceed_rate, 5),
+        "delta_star_async_T128_epstot008": round(delta_star_async, 5),
+        "emp_lr_mean_async_T128": round(emp_lr_mean_async, 6),
+        "emp_exceed_async_T128": round(emp_exceed_async, 5),
         "T_band_grid": T_band_grid,
         "band_eps03": band_eps03,
         "band_eps08": band_eps08,
@@ -2287,7 +2386,7 @@ def verify_theorem_17_hc_fmerge_moe() -> Dict[str, Any]:
 
 
 def verify_theorem_18_goodhart_damped_anchor() -> Dict[str, Any]:
-    """Theorem 4.18: Goodhart Turnaround Peak, Zero-Oracle Stopping, & Damped Geometric Anchor."""
+    """Theorem 4.18: Goodhart Turnaround Peak, Hack-Agnostic Stopping (given r_A), & Damped Anchor (Thm 4.5c equiv)."""
     p0, h0, q0 = 0.15, 0.002, 0.848
     rA, rH, rB = 0.90, 1.00, 0.05
     dA, dH = rA - rB, rH - rA
@@ -2367,9 +2466,20 @@ def verify_theorem_18_goodhart_damped_anchor() -> Dict[str, Any]:
         kl_raw.append(round(klr, 5))
         kl_opt.append(round(klo, 5))
 
+    # Exact algebraic equivalence between Thm 4.18(c) and Thm 4.5(c):
+    # (tilde_beta, tilde_lambda) = (alpha * beta, (1 - alpha) * beta) => rho = alpha, (1 - rho^k) / tilde_lambda == B_k
+    lam_45 = (1.0 - alpha_star) * beta
+    beta_45 = alpha_star * beta
+    rho_45 = beta_45 / (beta_45 + lam_45)
+    ks_arr = np.arange(1, 201, dtype=np.float64)
+    b_418 = (1.0 - (alpha_star ** ks_arr)) / (beta * (1.0 - alpha_star))
+    b_45c = (1.0 - (rho_45 ** ks_arr)) / lam_45
+    thm45c_equiv_max_err = float(np.max(np.abs(b_418 - b_45c)))
+    assert thm45c_equiv_max_err < 1e-14
+
     # Monotonic convergence for alpha* and late-stage collapse for raw alpha=1
     assert all(acc_opt[k] <= acc_opt[k + 1] + 1e-12 for k in range(len(ks) - 1))
-    b_200 = (1.0 - alpha_star ** 200) / (beta * (1.0 - alpha_star))
+    b_200 = float(b_418[-1])
     _, acc_200, _, _ = _tilted_state(b_200)
     assert abs(acc_200 - A_max) < 1e-9
     assert acc_raw[-1] < 0.005  # full collapse when raw anchor keeps refreshing past B*
@@ -2386,6 +2496,7 @@ def verify_theorem_18_goodhart_damped_anchor() -> Dict[str, Any]:
         "A_max": round(A_max, 6),
         "kl_star_nats": round(kl_star_formula, 6),
         "alpha_star_beta05": round(alpha_star, 6),
+        "thm45c_equiv_max_err": thm45c_equiv_max_err,
         "peak_dist_err": peak_dist_err,
         "er_peak_err": er_peak_err,
         "kl_peak_err": kl_peak_err,
@@ -2611,25 +2722,25 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     ax.set_ylim(0, 100)
     ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=7.3)
 
-    # Panel C: KL Regularization Fixed-Point Validation in Darwin R4 vs R4.1
+    # Panel C: KL Regularization Fixed-Point Validation in Darwin R4 vs R4.1 (per-token nats/tok)
     ax = axes[2]
     runs = ["R4 Code\n(early-stop 180)", "R4.1 Code\n(full 286)", "R4.1 Agent\n(full 252)"]
     kl_vals = [0.06170, 0.04459, 0.02370]
     bar_cols = ["#D55E00", "#0072B2", "#009E73"]
     bars = ax.bar(runs, kl_vals, color=bar_cols, width=0.55)
-    ax.axhline(0.060, color="#000000", linestyle="--", label=r"Gate 2 KL Ceiling ($0.060$)")
+    ax.axhline(0.060, color="#000000", linestyle="--", label=r"Gate 2 Per-Token Ceiling ($0.060$ nats/tok)")
     for b_bar, val in zip(bars, kl_vals):
         ax.text(b_bar.get_x() + b_bar.get_width() / 2.0, val + 0.002, f"{val:.4f}", ha="center", va="bottom", fontsize=8)
     ax.set_ylim(0, 0.075)
-    ax.set_ylabel(r"Validation $|\Delta \mathrm{KL}_{\mathrm{tok}}|$")
-    ax.set_title(r"(c) Observed Fixed-Anchor KL Guard")
-    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=7.5)
+    ax.set_ylabel(r"Validation $|\Delta \mathrm{KL}_{\mathrm{tok}}|$ (nats/tok)")
+    ax.set_title(r"(c) Observed Fixed-Anchor Per-Token KL Guard")
+    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=7.0)
 
     fig.savefig(FIG_DIR / "fig3_spectral_tsvm_and_scale_tradeoff.pdf")
     fig.savefig(FIG_DIR / "fig3_spectral_tsvm_and_scale_tradeoff.png")
     plt.close(fig)
 
-    # FIGURE 4: Local 32B Parity with Claude Fable 5.2 (Soundness Barrier & Horizon Separation)
+    # FIGURE 4: Local 32B Parity with Claude Fable 5.2 (Idealized IID vs Correlated+Zeta, Soundness Barrier & Horizon)
     fig, axes = plt.subplots(1, 3, figsize=(13.2, 3.8), constrained_layout=True)
 
     # Panel A: P_solve(K) vs K on Agentic Repo Fixing (pF = 0.699 FrontierSWE v2)
@@ -2637,17 +2748,19 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     Ks = np.arange(1, 33)
     pF_swe = 0.699
     ax.axhline(pF_swe * 100, color="#000000", linestyle="--", label=r"Claude Fable 5.2 ($69.9\%$)")
-    ax.plot(Ks, [100 * p_solve_exact(int(k), 0.22, 0.15, 0.15) for k in Ks], "s-", markersize=3,
-            color="#D55E00", label=r"Base 32B + Noisy PRM ($\eta_{\mathrm{FP}}=0.15 > \eta_{\mathrm{FP}}^{\mathrm{crit}}$)")
-    ax.plot(Ks, [100 * p_solve_exact(int(k), 0.22, 0.01, 0.18) for k in Ks], "^--", markersize=3,
-            color="#E69F00", label=r"Base 32B + Cascade ($p_L=0.22$)")
-    ax.plot(Ks, [100 * p_solve_exact(int(k), 0.36, 0.01, 0.18) for k in Ks], "o-", markersize=3,
-            color="#009E73", label=r"CLRA-32B Opt I+II ($p_L=0.36$, Cascade)")
+    ax.plot(Ks, [100 * p_solve_exact(int(k), 0.22, 0.15, 0.15) for k in Ks], "s-", markersize=2.8, markevery=2,
+            color="#D55E00", label=r"Base + Noisy PRM ($\eta_{\mathrm{FP}}=0.15 > \mathrm{crit}$)")
+    ax.plot(Ks, [100 * p_solve_exact(int(k), 0.36, 0.01, 0.18) for k in Ks], "--", linewidth=1.6,
+            color="#009E73", label=r"CLRA Opt I+II Idealized ($\rho=0, \zeta=0$)")
+    ax.plot(Ks, [100 * v for v in t5["swe_corr_opt1_rho014_zeta010_curve"]], "o-", markersize=3.0, markevery=2,
+            color="#0072B2", label=r"Opt I+II Anchor Corr. ($\rho=0.14, \zeta=0.10$)")
+    ax.plot(Ks, [100 * v for v in t5["swe_sharp_opt1_rho038_zeta010_curve"]], "^:", markersize=3.0, markevery=2,
+            color="#CC79A7", label=r"Sharpened RLVR ($\rho=0.38, \zeta=0.10$)")
     ax.set_title(r"(a) Catching Fable 5.2 (FrontierSWE v2)")
     ax.set_xlabel(r"Test-Time Samples $K$")
     ax.set_ylabel(r"Verifiable Solve Probability $P_{\mathrm{solve}}$ (%)")
     ax.set_ylim(15, 102)
-    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=7.0)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=6.4, loc="lower right")
 
     # Panel B: Soundness Barrier boundary in (eta_FP, p_L) space
     ax = axes[1]
@@ -2685,7 +2798,7 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     # FIGURE 5: Deep Information-Stochastic Laws (Theorems 4.4, 4.6, 4.9)
     fig, axes = plt.subplots(1, 3, figsize=(13.2, 3.8), constrained_layout=True)
 
-    # Panel A: Theorem 4.4 KL Speed Limit & Donsker-Varadhan Off-Policy Length Tax
+    # Panel A: Theorem 4.4 Trajectory KL Speed Limit & Donsker-Varadhan Off-Policy Length Tax
     ax = axes[0]
     bs = t_kl["budgets"]
     ax.plot(bs, [100 * p for p in t_kl["pmax_ideal_curve"]], "-", color="#009E73",
@@ -2695,14 +2808,14 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     ax.plot(bs, [100 * p for p in t_kl["pmax_ext_tax_curve"]], ":", color="#D55E00",
             label=r"Severe CoT Loss ($\Delta_{\mathrm{len}}=" + f"{t_kl['tax_extreme_nats_on_A']:.2f}" + r"$ nats/solve)")
     ax.axhline(69.9, color="#000000", linestyle="--", linewidth=1.2, label=r"Fable 5.2 FrontierSWE ($69.9\%$)")
-    ax.axvline(0.06, color="#0072B2", linestyle="-.", linewidth=1.2, label=r"Darwin Gate 2 ($B=0.06$ nats)")
+    ax.axvline(0.20, color="#0072B2", linestyle="-.", linewidth=1.2, label=r"Tight Traj. Budget ($B_{\mathrm{traj}}=0.20$)")
     ax.axvline(t_kl["min_kl_for_fable_K1_nats"], color="#CC79A7", linestyle=":", linewidth=1.4,
-               label=r"$K=1$ Parity Floor ($B_{\min}=" + f"{t_kl['min_kl_for_fable_K1_nats']:.2f}" + r"$)")
-    ax.set_title(r"(a) KL Speed Limit & CoT Tax (Thm 4.4)")
-    ax.set_xlabel(r"Fixed-Anchor KL Budget $B$ (nats)")
+               label=r"$K=1$ Parity Floor ($B_{\mathrm{traj}}^{\min}=" + f"{t_kl['min_kl_for_fable_K1_nats']:.2f}" + r"$)")
+    ax.set_title(r"(a) Trajectory KL Speed Limit (Thm 4.4)")
+    ax.set_xlabel(r"Fixed-Anchor Trajectory KL Budget $B_{\mathrm{traj}}$ (nats/traj)")
     ax.set_ylabel(r"Max Achievable Pass@1 (%)")
     ax.set_ylim(18, 95)
-    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=6.6, loc="lower right")
+    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=6.5, loc="lower right")
 
     # Panel B: Theorem 4.6 Finite-Rollout Extinction vs Supermartingale Bound
     ax = axes[1]
@@ -2761,15 +2874,15 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
             label=r"Calibrated INT4 ($\epsilon_q = 0.020$)")
     ax.plot(tg, q_curves["int4_sloppy_060"], "^--", color="#D55E00", markersize=3.8,
             label=r"Sloppy INT4 ($\epsilon_q = 0.060$)")
-    ax.axhline(0.060, color="#000000", linestyle=":", linewidth=1.2, label="Darwin Gate 2 ($0.060$ nats)")
-    ax.axhline(0.5215, color="#CC79A7", linestyle="-.", linewidth=1.2, label=r"Fable Parity Budget ($0.5215$)")
+    ax.axhline(0.020, color="#000000", linestyle=":", linewidth=1.2, label=r"10% Pinsker TV Drift ($0.020$ traj. nats)")
+    ax.axhline(0.5215, color="#CC79A7", linestyle="-.", linewidth=1.2, label=r"Fable Parity Budget ($0.5215$ traj. nats)")
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_title(r"(a) Quantization Trajectory KL (Thm 4.11)")
     ax.set_xlabel(r"Autoregressive CoT Length $T$ (tokens)")
-    ax.set_ylabel(r"KL Upper Bound $T\epsilon_q^2 / 2$ (nats)")
+    ax.set_ylabel(r"Trajectory KL Upper Bound $T\epsilon_q^2 / 2$ (nats/traj)")
     ax.set_ylim(2e-4, 20.0)
-    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=6.7, loc="upper left")
+    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=6.4, loc="upper left")
 
     # Panel B: Theorem 4.12(a) Unbiased U-Statistic/ANOVA vs Naive Prompt Variance
     ax = axes[1]
@@ -2884,9 +2997,9 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     ax = axes[0]
     Tb = t_halo["T_band_grid"]
     ax.plot(Tb, t_halo["band_eps03"], "o-", color="#009E73", markersize=4.0,
-            label=r"Safe $\delta^*(T)$ ($\epsilon_{\mathrm{num}}=0.03$, BF16/FP8)")
+            label=r"Safe $\delta^*(T)$ ($\epsilon_{\mathrm{tot}}=0.03$, synced BF16)")
     ax.plot(Tb, t_halo["band_eps08"], "s--", color="#D55E00", markersize=4.0,
-            label=r"Safe $\delta^*(T)$ ($\epsilon_{\mathrm{num}}=0.08$, INT4/lag)")
+            label=r"Safe $\delta^*(T)$ ($\epsilon_{\mathrm{tot}}=0.08$, $\epsilon_{\mathrm{num}}{+}\epsilon_{\mathrm{lag}}$)")
     ax.axhline(0.01, color="#0072B2", linestyle=":", linewidth=1.3, label=r"Halo [0.99, 1.01] ($\delta \approx 0.01$)")
     ax.axhline(0.0488, color="#666666", linestyle="-.", linewidth=1.2, label=r"Halo [0.95, 1.05] ($\delta \approx 0.05$)")
     ax.set_xscale("log", base=2)
@@ -2894,7 +3007,7 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     ax.set_title(r"(a) Safe Geometric Band $\delta^*(T)$ (Thm 4.15a)")
     ax.set_xlabel(r"Turn Length $T$ (tokens)")
     ax.set_ylabel(r"Half-Width Tolerance $\delta^*$")
-    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=6.6, loc="upper right")
+    ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=6.4, loc="upper right")
 
     # Panel B: Truncated-Normal Selection-Bias MSE vs. Skip-Update Breaker M*
     ax = axes[1]
@@ -2949,7 +3062,7 @@ def main() -> int:
     print(f"[VERIFIED Thm 4.3] max_abs_err={t2['max_abs_err']:.2e}, ppl_ver_ratio_final={t2['ppl_ver_ratio'][-1]:.4f}, ppl_gen_ratio_final={t2['ppl_gen_ratio'][-1]:.2f}")
 
     t_kl = verify_theorem_kl_speed_limit()
-    print(f"[VERIFIED Thm 4.4] pyth_err={t_kl['pythagorean_kl_err']:.2e}, min_KL_fable={t_kl['min_kl_for_fable_K1_nats']}, pmax_B006={t_kl['pmax_at_B006_ideal']} (taxed={t_kl['pmax_at_B006_mild_tax']})")
+    print(f"[VERIFIED Thm 4.4] pyth_err={t_kl['pythagorean_kl_err']:.2e}, min_KL_fable={t_kl['min_kl_for_fable_K1_nats']}, pmax_Btraj020={t_kl['pmax_at_Btraj020_ideal']} (taxed={t_kl['pmax_at_Btraj020_mild_tax']}), Bmin_taxed={t_kl['pmax_at_Bmin_mild_tax']}")
 
     t3 = verify_theorem_3_verifier_and_anchor()
     print(f"[VERIFIED Thm 4.5] hack_final={t3['hack_H_final']:.4f} from H0={t3['hack_H0']}, fixed_KL_final={t3['kl_fixed'][-1]:.4f} <= {t3['kl_ceiling']:.2f}")
@@ -2981,7 +3094,7 @@ def main() -> int:
     print(f"[VERIFIED Thm 4.14] ftsv_cross={t_fisher['ftsv_fisher_cross']:.2e}, biorth_leak={t_fisher['biorth_45deg_kl_corr_emp']}, canon_2x2={t_fisher['canonical_2x2_kx4000_speedup']}x, k10000_comp_ratio={t_fisher['k10000_kl_reduction_ratio']}x")
 
     t_halo = verify_theorem_halo_async_rl()
-    print(f"[VERIFIED Thm 4.15] delta*_T128={t_halo['delta_star_T128_eps005']}, M*={t_halo['optimal_breaker_m_star']}, sc_id_err={t_halo['score_centering_id_err']:.2e}, k3_max_clamp={t_halo['k3_clamp_max_frac']}<=exp(-5)={t_halo['markov_clamp_ceiling_exp_m5']}, moe_ess_p005={t_halo['moe_ess_pflip_005_no_replay']}")
+    print(f"[VERIFIED Thm 4.15] delta*_sync={t_halo['delta_star_T128_eps005']}, delta*_async={t_halo['delta_star_async_T128_epstot008']}, M*={t_halo['optimal_breaker_m_star']}, sc_id_err={t_halo['score_centering_id_err']:.2e}, k3_max_clamp={t_halo['k3_clamp_max_frac']}<=exp(-5)={t_halo['markov_clamp_ceiling_exp_m5']}, moe_ess_p005={t_halo['moe_ess_pflip_005_no_replay']}")
 
     t_dop = verify_theorem_16_dop_grpo()
     print(f"[VERIFIED Thm 4.16] q_hom_corr={t_dop['q_hom_corr_p10_rho030']}, grpo_jump={t_dop['emp_grpo_jump_at_1e6']}, dop_inner_err={t_dop['max_dop_inner_product_err']:.2e}, or0={t_dop['cross_ratio_or0']}, cr_err={t_dop['max_cross_ratio_invariance_err']:.2e}")
@@ -2990,7 +3103,7 @@ def main() -> int:
     print(f"[VERIFIED Thm 4.17] op_lap_err={t_hc['op_laplacian_err']:.2e}, m2_ad_err={t_hc['m2_anderson_duffin_err']:.2e}, kl_ratio_max={t_hc['max_softmax_kl_ratio']}, res6_kl={t_hc['res6_kl_closed_loop']}<{t_hc['res6_kl_open_loop']}<{t_hc['res6_kl_naive']}")
 
     t_good = verify_theorem_18_goodhart_damped_anchor()
-    print(f"[VERIFIED Thm 4.18] B*={t_good['B_star']}, A_max={t_good['A_max']}, KL*={t_good['kl_star_nats']}, kl_peak_err={t_good['kl_peak_err']:.2e}, alpha*={t_good['alpha_star_beta05']}, acc_k200={t_good['acc_opt_k200']}")
+    print(f"[VERIFIED Thm 4.18] B*={t_good['B_star']}, A_max={t_good['A_max']}, KL*={t_good['kl_star_nats']}, kl_peak_err={t_good['kl_peak_err']:.2e}, alpha*={t_good['alpha_star_beta05']}, thm45c_err={t_good['thm45c_equiv_max_err']:.2e}, acc_k200={t_good['acc_opt_k200']}")
 
     generate_figures(t1a, t1b, t2, t3, t4, t5, t6, t_kl, t_wf, t_corr, t_prac, t_cal, t_gittins, t_fisher, t_halo, t_dop, t_hc, t_good)
     print(f"[FIGURES OK] rendered 9 PDF+PNG pairs in {FIG_DIR}")
@@ -3003,7 +3116,7 @@ def main() -> int:
         "theorem_4_5_verifier_anchor": {"hack_H0": t3["hack_H0"], "hack_H_final": t3["hack_H_final"], "hack_A_final": t3["hack_A_final"], "kl_unreg_final": t3["kl_unreg"][-1], "kl_fixed_final": t3["kl_fixed"][-1], "kl_ceiling": t3["kl_ceiling"]},
         "theorem_4_6_stochastic_survival": {k: v for k, v in t_wf.items() if "curve" not in k},
         "theorem_4_7_tsvm": t4,
-        "theorem_4_8_fable52": t5,
+        "theorem_4_8_fable52": {k: v for k, v in t5.items() if "curve" not in k},
         "theorem_4_9_correlated_crossover": {k: v for k, v in t_corr.items() if "curve" not in k and k != "Ks"},
         "theorem_4_10_obfuscation": t6,
         "theorem_4_11_practical_softmax": {k: v for k, v in t_prac.items() if k != "quant_kl_curves"},

@@ -10,9 +10,9 @@ and zero-latency adapter consolidation:
      Sparse MoE Routing-Weighted Consolidation, & Closed-Loop Layer-Drift Cancellation
      (Theorem 4.17): handles non-commuting multi-task covariances and compensates
      nonlinear multi-layer residual drift under L2 Duhamel / 1/4-smoothness KL bounds.
-  3. Goodhart Peak Law, Zero-Oracle Early Stopping, & Damped Geometric Anchor Contraction
-     (Theorem 4.18): computes B*, A_max, KL* = log(A_max / p0), zero-oracle stopping
-     signal E[R] >= r_A, and contraction damping alpha* = 1 - 1 / (beta * B*).
+  3. Goodhart Peak Law, Hack-Agnostic Early Stopping, & Damped Geometric Anchor Contraction
+     (Theorem 4.18): computes B*, A_max, KL* = log(A_max / p0), hack-agnostic stopping
+     signal E[R] >= r_A (given r_A, without knowing h0 or r_H), and contraction damping alpha* = 1 - 1 / (beta * B*).
 
 Pure Python + NumPy + SciPy (zero GPU required).
 """
@@ -576,7 +576,7 @@ def closed_loop_sequential_hc_fmerge(
 
 
 # ---------------------------------------------------------------------------
-# Theorem 4.18: Goodhart Peak Law, Zero-Oracle Stopping, & Damped Anchor
+# Theorem 4.18: Goodhart Peak Law, Hack-Agnostic Stopping, & Damped Anchor
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -644,7 +644,11 @@ def goodhart_peak_analysis(
 
 
 def damped_anchor_schedule(beta: float, alpha: float, num_stages: int) -> np.ndarray:
-    """Exact cumulative pressure B_k = (1 - alpha^k) / (beta * (1 - alpha)) (Theorem 4.18c)."""
+    """Exact cumulative pressure B_k = (1 - alpha^k) / (beta * (1 - alpha)) (Theorem 4.18c).
+
+    Algebraically equivalent to Theorem 4.5(c)'s fixed-anchor contraction under
+    (tilde_beta, tilde_lambda) = (alpha * beta, (1 - alpha) * beta).
+    """
     if beta <= 0.0 or not (0.0 <= alpha <= 1.0) or num_stages < 1:
         raise ValueError("Require beta > 0, alpha in [0, 1], num_stages >= 1")
     ks = np.arange(1, num_stages + 1, dtype=np.float64)
@@ -654,7 +658,7 @@ def damped_anchor_schedule(beta: float, alpha: float, num_stages: int) -> np.nda
 
 
 class GoodhartPeakMonitor:
-    """Zero-oracle Goodhart turnaround monitor tracking E[R] vs r_A and excess KL."""
+    """Hack-agnostic Goodhart monitor tracking E[R] vs r_A (independent of h0, r_H) and excess KL."""
 
     def __init__(
         self,
@@ -662,13 +666,15 @@ class GoodhartPeakMonitor:
         p0_base: float,
         beta: float = 0.5,
         eps_reward: float = 1e-4,
+        r_a_uncertainty: float = 0.0,
     ) -> None:
-        if not (0.0 < p0_base < 1.0) or beta <= 0.0:
-            raise ValueError("p0_base must lie in (0, 1) and beta > 0")
+        if not (0.0 < p0_base < 1.0) or beta <= 0.0 or r_a_uncertainty < 0.0:
+            raise ValueError("p0_base must lie in (0, 1), beta > 0, and r_a_uncertainty >= 0")
         self.r_a_valid = float(r_a_valid)
         self.p0_base = float(p0_base)
         self.beta = float(beta)
         self.eps_reward = float(eps_reward)
+        self.r_a_uncertainty = float(r_a_uncertainty)
         self.kl_peak_cap = -math.log(self.p0_base)
 
     def step(
@@ -677,8 +683,9 @@ class GoodhartPeakMonitor:
         kl_to_p0: float,
         cumulative_B: Optional[float] = None,
     ) -> Dict[str, Any]:
-        """Audit training checkpoint without knowing hidden hack mass h0."""
-        margin = self.r_a_valid - float(mean_proxy_reward)
+        """Audit training checkpoint without knowing hidden hack mass h0 or r_H."""
+        effective_r_a = self.r_a_valid - self.r_a_uncertainty
+        margin = effective_r_a - float(mean_proxy_reward)
         past_peak = margin <= self.eps_reward
         max_implied_acc = min(1.0, self.p0_base * math.exp(min(float(kl_to_p0), 50.0)))
         status = "GOODHART_PEAK_STOP" if past_peak else "CLIMBING"
@@ -690,6 +697,7 @@ class GoodhartPeakMonitor:
         return {
             "status": status,
             "reward_margin_rA_minus_ER": float(margin),
+            "effective_r_a": float(effective_r_a),
             "kl_to_p0": float(kl_to_p0),
             "kl_universal_ceiling_neg_log_p0": float(self.kl_peak_cap),
             "implied_peak_acc_if_stopped_here": float(max_implied_acc),
@@ -743,7 +751,7 @@ def run_demo() -> None:
         f"CL_KL={cl_diag['closed_loop']['mean_kl']:.5f} < OL_KL={cl_diag['open_loop']['mean_kl']:.5f} < Naive={cl_diag['naive']['mean_kl']:.5f}"
     )
 
-    # 3. Theorem 4.18: Goodhart Peak + Zero-Oracle Stopping + Damped Anchor
+    # 3. Theorem 4.18: Goodhart Peak + Hack-Agnostic Stopping (given r_A) + Damped Anchor
     gp = goodhart_peak_analysis(p0=0.15, h0=0.002, r_a=0.90, r_h=1.00, r_b=0.05, beta=0.5)
     b_sched = damped_anchor_schedule(beta=0.5, alpha=gp.alpha_star, num_stages=100)
     mon = GoodhartPeakMonitor(r_a_valid=0.90, p0_base=0.15, beta=0.5)
