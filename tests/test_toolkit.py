@@ -76,6 +76,14 @@ from toolkit.clra_engine import (
     main as clra_engine_main,
 )
 from toolkit.clra_calibrator import load_rollouts_jsonl
+from toolkit.halo_async_rl_bridge import (
+    audit_halo_metrics_jsonl,
+    audit_k3_clamp_and_moe_replay,
+    audit_score_centering,
+    main as halo_bridge_main,
+    optimal_breaker_threshold,
+    optimal_geo_band,
+)
 from benchmarks.run_local_parity_bench import main as bench_main, run_benchmark
 
 
@@ -712,6 +720,62 @@ class TestLocalParityBenchmark(unittest.TestCase):
             self.assertTrue(md_out.is_file())
             self.assertTrue(json_out.is_file())
             self.assertTrue(roll_out.is_file())
+
+
+class TestHaloAsyncRLBridge(unittest.TestCase):
+    def test_geo_band_and_breaker_calibration(self) -> None:
+        gb = optimal_geo_band(eps_num=0.05, turn_tokens=128, alpha_mask=0.05)
+        self.assertLess(gb["expected_negative_logratio_floor"], 0.0)
+        self.assertGreater(gb["delta_star_nats"], 0.01)
+        self.assertFalse(gb["safe_for_halo_099_101"])
+        self.assertTrue(gb["safe_for_halo_095_105"])
+        self.assertLess(gb["recommended_isr_geo_band_min"], 1.0)
+        self.assertGreater(gb["recommended_isr_geo_band_max"], 1.0)
+
+        brk = optimal_breaker_threshold(sigma_d=0.015, delta=0.025, gamma=0.5, n_batch=64, snr=0.35)
+        self.assertTrue(brk["within_halo_sane_range_03_05"])
+        self.assertAlmostEqual(brk["optimal_skip_update_masked_frac"], 0.4216, places=2)
+
+    def test_score_centering_k3_and_moe_replay(self) -> None:
+        sc_ok = audit_score_centering(head_mass_p=0.80, head_mass_q=0.95, tv_tail=0.1, tis_clip=3.0)
+        self.assertFalse(sc_ok["saturated"])
+        self.assertEqual(sc_ok["regime"], "ACTIVE_TAIL_RESCALING")
+
+        sc_sat = audit_score_centering(head_mass_p=0.70, head_mass_q=0.85, tv_tail=0.1, tis_clip=3.0)
+        self.assertTrue(sc_sat["saturated"])
+        self.assertEqual(sc_sat["regime"], "SATURATED_PLAIN_TIS_TAIL")
+        self.assertTrue(sc_sat["recommend_increase_top_k"])
+
+        k3m = audit_k3_clamp_and_moe_replay(
+            kl_clamp_frac=0.01, clamp_c=5.0, replay_flip_rate=0.05, n_moe_layers=32, seq_len=512
+        )
+        self.assertTrue(k3m["exceeds_on_policy_ceiling"])
+        self.assertLess(k3m["ess_multiplier_without_replay"], 0.35)
+        self.assertTrue(k3m["recommend_routing_replay"])
+
+    def test_halo_jsonl_audit_and_yaml_export(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            log_p = root / "halo_metrics.jsonl"
+            yaml_p = root / "halo_calibrated.yaml"
+            records = [
+                {
+                    "sampling/logratio_mean": -0.0025,
+                    "sampling/is_masked_traj_frac": 0.12,
+                    "sampling/is_ess_frac": 0.85,
+                    "kl_clamp_frac": 0.002,
+                    "routing/replay_flip_rate": 0.02,
+                    "score_centering/sampler_head_mass_mean": 0.93,
+                    "score_centering/tail_ratio_mean": 0.25,
+                    "advantage/net_token_mass": -0.08,
+                }
+            ]
+            log_p.write_text("\n".join(json.dumps(r) for r in records) + "\n", encoding="utf-8")
+            rep = audit_halo_metrics_jsonl(log_p, turn_tokens=256, n_moe_layers=32)
+            self.assertIn("isr_geo_band_min:", rep["recommended_halo_yaml"])
+            self.assertEqual(halo_bridge_main(["--logs", str(log_p), "--yaml-out", str(yaml_p)]), 0)
+            self.assertTrue(yaml_p.is_file())
+            self.assertEqual(halo_bridge_main(["--demo"]), 0)
 
 
 if __name__ == "__main__":

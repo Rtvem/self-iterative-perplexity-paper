@@ -8,6 +8,7 @@ Modules:
   - clra_calibrator: Finite-sample ANOVA rho, Crossover, Clopper-Pearson GO/NO-GO, and Quantization KL audit.
   - adaptive_ttc_scheduler: Globally optimal Gittins Index TTC scheduler, Smith's Rule cascade, speculative check.
   - clra_engine: Unified end-to-end orchestrator, AST/BM25 repo virtualizer, JSONL logger, and OpenAI proxy.
+  - halo_async_rl_bridge: Halo 1.3.0 async-GRPO geo-band, breaker M*, Top-K score centering, and MoE replay calibrator.
 """
 
 from .tsvm_lora_merge import (
@@ -70,6 +71,15 @@ from .clra_engine import (
     create_openai_proxy_server,
     serve_openai_proxy,
 )
+from .halo_async_rl_bridge import (
+    audit_halo_metrics,
+    audit_halo_metrics_jsonl,
+    audit_k3_clamp_and_moe_replay,
+    audit_score_centering,
+    optimal_breaker_threshold,
+    optimal_geo_band,
+    render_halo_grpo_yaml,
+)
 
 __all__ = [
     "FisherTSVMReport",
@@ -118,4 +128,11 @@ __all__ = [
     "VerifierStage",
     "create_openai_proxy_server",
     "serve_openai_proxy",
+    "optimal_geo_band",
+    "optimal_breaker_threshold",
+    "audit_score_centering",
+    "audit_k3_clamp_and_moe_replay",
+    "audit_halo_metrics",
+    "audit_halo_metrics_jsonl",
+    "render_halo_grpo_yaml",
 ]

@@ -17,6 +17,7 @@ from toolkit.cascaded_verifier import run_demo as run_cascade_demo
 from toolkit.clra_calibrator import run_demo as run_calibrator_demo
 from toolkit.adaptive_ttc_scheduler import run_demo as run_gittins_demo
 from toolkit.clra_engine import run_demo as run_engine_demo
+from toolkit.halo_async_rl_bridge import run_demo as run_halo_bridge_demo
 
 
 def main() -> int:
@@ -47,6 +48,8 @@ def main() -> int:
     print("\n=== 6. Turnkey Activation RMS Collector & End-to-End CLRA-Local Engine ===")
     run_rms_demo()
     run_engine_demo()
+    print("\n=== 7. Halo 1.3.0 Async Multi-Turn RL Stability Bridge (Theorem 4.15) ===")
+    run_halo_bridge_demo()
     print("\nQUICKSTART_OK")
     return 0
 
