@@ -1807,22 +1807,37 @@ def verify_theorem_halo_async_rl() -> Dict[str, Any]:
 
     # Part (b): Truncated-Normal Selection Bias & Optimal Trust-Region Breaker M*
     sigma_D, delta_b, gamma_b, N_batch, beta0 = 0.015, 0.025, 0.50, 64, 0.35
+
+    def _breaker_mse_and_m(mu_D: float) -> Tuple[float, float]:
+        ap = (delta_b + mu_D) / sigma_D
+        am = (-delta_b + mu_D) / sigma_D
+        S = float(scipy_norm.cdf(ap) - scipy_norm.cdf(am))
+        if S < 1e-6:
+            return float("inf"), 1.0 - 1e-6
+        M = 1.0 - S
+        mills = float((scipy_norm.pdf(am) - scipy_norm.pdf(ap)) / S)
+        tau_z2 = max(0.0, 1.0 + float((am * scipy_norm.pdf(am) - ap * scipy_norm.pdf(ap)) / S) - mills ** 2)
+        bias = gamma_b * mills
+        var = (1.0 - (gamma_b ** 2) * (1.0 - tau_z2)) / (N_batch * S)
+        return bias ** 2 + var, M
+
     mu_D_grid = np.linspace(0.0, 0.08, 81)
     m_curve, step_mse_curve, skip_mse_curve = [], [], []
     for mu_D in mu_D_grid:
         ap = (delta_b + mu_D) / sigma_D
         am = (-delta_b + mu_D) / sigma_D
-        S = float(scipy_norm.cdf(ap) - scipy_norm.cdf(am))
-        M = 1.0 - S
-        if S < 1e-6:
+        if float(scipy_norm.cdf(ap) - scipy_norm.cdf(am)) < 1e-6:
             continue
-        mills = float((scipy_norm.pdf(am) - scipy_norm.pdf(ap)) / S)
-        tau_z2 = max(0.0, 1.0 + float((am * scipy_norm.pdf(am) - ap * scipy_norm.pdf(ap)) / S) - mills ** 2)
-        bias = gamma_b * mills
-        var = (1.0 - (gamma_b ** 2) * (1.0 - tau_z2)) / (N_batch * S)
-        m_curve.append(round(M, 5))
-        step_mse_curve.append(round(bias ** 2 + var, 5))
+        mse_val, M_val = _breaker_mse_and_m(float(mu_D))
+        m_curve.append(round(M_val, 5))
+        step_mse_curve.append(round(mse_val, 5))
         skip_mse_curve.append(round(beta0 ** 2, 5))
+
+    # Solve continuous root Bias^2 + Var = beta0^2 via Brent root-finding
+    mu_d_star = float(optimize.brentq(lambda m: _breaker_mse_and_m(float(m))[0] - (beta0 ** 2), 0.0, 0.08))
+    mse_at_star, m_star = _breaker_mse_and_m(mu_d_star)
+    assert abs(mse_at_star - (beta0 ** 2)) < 1e-12
+    assert 0.30 <= m_star <= 0.50  # Exactly validates Halo's empirical 0.3-0.5 sane range!
 
     # Monte Carlo cross-check of survivor bias at mu_D = 0.03 & Gaussian Renyi-2 ESS = exp(-v)
     mu_test = 0.03
@@ -1843,9 +1858,6 @@ def verify_theorem_halo_async_rl() -> Dict[str, Any]:
     mc_ess_ratio = (float(np.mean(w_ess)) ** 2) / float(np.mean(w_ess ** 2))
     exact_ess_ratio = math.exp(-v_ess)
     assert abs(mc_ess_ratio - exact_ess_ratio) < 0.008
-
-    m_star = next(m for m, sm, sk in zip(m_curve, step_mse_curve, skip_mse_curve) if sm > sk)
-    assert 0.30 <= m_star <= 0.50  # Exactly validates Halo's empirical 0.3-0.5 sane range!
 
     # Part (c): Top-K Score-Centering Exact Tail Residual & Saturation at rho = 1/c
     c_clip = 3.0
@@ -1977,6 +1989,8 @@ def verify_theorem_halo_async_rl() -> Dict[str, Any]:
         "exact_surv_bias": round(exact_surv_bias, 5),
         "mc_renyi2_ess_ratio": round(mc_ess_ratio, 5),
         "exact_renyi2_ess_ratio": round(exact_ess_ratio, 5),
+        "beta0_hold_sync": beta0,
+        "optimal_breaker_mu_d_star": round(mu_d_star, 6),
         "optimal_breaker_m_star": round(m_star, 4),
         "m_curve": m_curve,
         "step_mse_curve": step_mse_curve,
@@ -2566,19 +2580,19 @@ def generate_figure_9_multiskill_posttraining(
     ax = axes[2]
     ks = t_good["stage_k"]
     ax.plot(ks, t_good["acc_raw_curve"], "o-", markevery=4, markersize=3.8, color="#D55E00",
-            label=r"Raw Refresh ($\alpha=1$, collapses past $B^*$)")
+            label=r"Raw Refresh ($\alpha_{\mathrm{anc}}=1$, collapses past $\Lambda^*$)")
     ax.plot(ks, t_good["acc_over_curve"], "--", color="#E69F00", linewidth=1.6,
-            label=r"Over-Pressured ($\alpha=0.90$, slow overshoot)")
+            label=r"Over-Pressured ($\alpha_{\mathrm{anc}}=0.90$, slow overshoot)")
     ax.plot(ks, t_good["acc_opt_curve"], "s-", markevery=4, markersize=3.8, color="#009E73",
-            label=f"Damped Anchor ($\\alpha^*={t_good['alpha_star_beta05']:.3f}$)")
+            label=f"Damped Anchor ($\\alpha_{{\\mathrm{{anc}}}}^*={t_good['alpha_star_beta05']:.3f}$)")
     ax.axhline(t_good["A_max"], color="#000000", linestyle=":", linewidth=1.3,
                label=f"Information Ceiling $A_{{\\max}}={t_good['A_max']:.4f}$")
     k_star = t_good["B_star"] * 0.5
     ax.axvline(k_star, color="#0072B2", linestyle="-.", linewidth=1.2,
-               label=f"Turnaround $k^*=\\beta B^*={k_star:.2f}$ ($\\mathbb{{E}}[R]=r_A$)")
+               label=f"Turnaround $k^*=\\beta \\Lambda^*={k_star:.2f}$ ($\\mathbb{{E}}[R]=r_A$)")
     ax.set_title(r"(c) Goodhart Peak & Damped Anchor (Thm 4.18)")
     ax.set_xlabel(r"Iterative Refresh Stage $k$ ($\beta = 0.5$)")
-    ax.set_ylabel(r"True Correctness Mass $A(B_k)$")
+    ax.set_ylabel(r"True Correctness Mass $A(\Lambda_k)$")
     ax.set_ylim(-0.03, 1.04)
     ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=6.4, loc="center right")
 
@@ -2602,7 +2616,7 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     # Panel A: Theorem 1A Gaussian Exact vs MC
     ax = axes[0]
     t = t1a["t"]
-    ax.plot(t, t1a["exact_kl"], "o-", color="#D55E00", label="Exact Theory (Thm 4.1)")
+    ax.plot(t, t1a["exact_kl"], "o-", color="#D55E00", label="Exact Theory (Prop. 4.1)")
     ax.errorbar(t, t1a["mc_kl_mean"], yerr=[2.0 * s for s in t1a["mc_kl_se"]],
                 fmt="s", color="#0072B2", markersize=4, capsize=3, linestyle="none",
                 label=r"Monte Carlo ($N=10^4$, $\pm 2\mathrm{SE}$)")
@@ -2616,7 +2630,7 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     t_b = list(range(len(t1b["d2_rep_exact_curve"])))
     ax.plot(t_b, t1b["d2_rep_exact_curve"], "-", color="#D55E00", label=r"Replacement: $(1-1/n)^t D_2^*$")
     ax.plot(t_b[::4], t1b["d2_rep_mc_curve"][::4], "o", color="#D55E00", markersize=4, label="Replacement (MC)")
-    ax.plot(t_b, t1b["d2_acc_exact_curve"], "-", color="#009E73", label="Accumulation Exact (Thm 4.2)")
+    ax.plot(t_b, t1b["d2_acc_exact_curve"], "-", color="#009E73", label="Accumulation Exact (Prop. 4.2)")
     ax.plot(t_b[::4], t1b["d2_acc_mc_curve"][::4], "^", color="#009E73", markersize=4, label="Accumulation (MC)")
     ax.axhline(t1b["acc_D2_lower_bound"], color="#000000", linestyle=":", label=r"Lower Bound $(1-1/n_0)^2 D_2^*$")
     ax.set_title(r"(b) Diversity $D_2$ ($K=10, n=n_0=50$)")
@@ -2661,15 +2675,15 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
 
     # Panel B: Fixed-Anchor vs Moving-Anchor KL
     ax = axes[1]
-    ax.plot(t3_x, t3["kl_unreg"], "s-", color="#D55E00", markersize=3.5, label=r"Moving Anchor ($\lambda=0$)")
-    ax.plot(t3_x, t3["kl_fixed"], "o-", color="#0072B2", markersize=3.5, label=r"Fixed Anchor ($\lambda=2.0$)")
-    ax.axhline(t3["kl_ceiling"], color="#000000", linestyle=":", label=r"Ceiling $1/\lambda = 0.50$")
-    ax.set_title(r"(b) Fixed-Anchor KL Contraction (Thm 4.5)")
+    ax.plot(t3_x, t3["kl_unreg"], "s-", color="#D55E00", markersize=3.5, label=r"Moving Anchor ($\lambda_{\mathrm{traj}}=0$)")
+    ax.plot(t3_x, t3["kl_fixed"], "o-", color="#0072B2", markersize=3.5, label=r"Fixed Anchor ($\lambda_{\mathrm{traj}}=2.0$)")
+    ax.axhline(t3["kl_ceiling"], color="#000000", linestyle=":", label=r"Ceiling $1/\lambda_{\mathrm{traj}} = 0.50$")
+    ax.set_title(r"(b) Fixed-Anchor KL Contraction (Thm 4.5, $\lambda_{\mathrm{traj}}=2$)")
     ax.set_xlabel(r"Iteration $t$")
-    ax.set_ylabel(r"$D_{\mathrm{KL}}(P_t \| P_0)$ (nats)")
+    ax.set_ylabel(r"$D_{\mathrm{KL},\mathrm{traj}}(P_t \| P_0)$ (nats)")
     ax.legend(frameon=True, facecolor="white", framealpha=0.9)
 
-    # Panel C: CoT Obfuscation (Theorem 4.10)
+    # Panel C: CoT Obfuscation (Proposition 4.10)
     ax = axes[2]
     g = t6["gammas"]
     lam = t6["lambda"]
@@ -2678,7 +2692,7 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     ax.plot(g, obf_vis, "o-", color="#D55E00", markersize=3.5, label=r"$P^*(\mathcal{H}_{\mathrm{obf}}) / P^*(\mathcal{H}_{\mathrm{vis}})$")
     ax.plot(g, obf_A, "--", color="#0072B2", label=r"$P^*(\mathcal{H}_{\mathrm{obf}}) / P^*(\mathcal{A})$ (invariant)")
     ax.set_yscale("log")
-    ax.set_title(r"(c) CoT Obfuscation Selection (Thm 4.10, $\lambda=0.1$)")
+    ax.set_title(r"(c) CoT Obfuscation Selection (Prop. 4.10, $\lambda=0.1$)")
     ax.set_xlabel(r"CoT Monitor Penalty $\gamma$")
     ax.set_ylabel(r"Odds Ratio (log scale)")
     ax.legend(frameon=True, facecolor="white", framealpha=0.9)
@@ -3004,7 +3018,7 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     ax.axhline(0.0488, color="#666666", linestyle="-.", linewidth=1.2, label=r"Halo [0.95, 1.05] ($\delta \approx 0.05$)")
     ax.set_xscale("log", base=2)
     ax.set_yscale("log")
-    ax.set_title(r"(a) Safe Geometric Band $\delta^*(T)$ (Thm 4.15a)")
+    ax.set_title(r"(a) Safe Geometric Band $\delta^*(T)$ ($\alpha_{\mathrm{mask}}=0.05$, Thm 4.15a)")
     ax.set_xlabel(r"Turn Length $T$ (tokens)")
     ax.set_ylabel(r"Half-Width Tolerance $\delta^*$")
     ax.legend(frameon=True, facecolor="white", framealpha=0.9, fontsize=6.4, loc="upper right")
@@ -3014,10 +3028,10 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
     ax.plot(t_halo["m_curve"], t_halo["step_mse_curve"], "-", color="#D55E00", linewidth=2.0,
             label=r"Biased Step MSE (Mills Bias$^2$ + Var/$S$)")
     ax.plot(t_halo["m_curve"], t_halo["skip_mse_curve"], "--", color="#0072B2", linewidth=1.6,
-            label=r"Breaker Skip Error ($\beta_0^2$, Hold Sync)")
+            label=r"Breaker Skip Error ($\beta_0^2=0.35^2$, Hold Sync)")
     ax.axvspan(0.30, 0.50, color="#009E73", alpha=0.14, label="Halo Sane Range (0.30--0.50)")
     ax.axvline(t_halo["optimal_breaker_m_star"], color="#009E73", linestyle="-.", linewidth=1.4,
-               label=f"Optimal $M^* = {t_halo['optimal_breaker_m_star']:.2f}$")
+               label=f"Optimal $M^* = {t_halo['optimal_breaker_m_star']:.4f}$")
     ax.set_title(r"(b) Selection-Bias Breaker $M^*$ (Thm 4.15b)")
     ax.set_xlabel(r"Masked Trajectory Fraction $M = 1 - S$")
     ax.set_ylabel("Update Gradient MSE")
@@ -3053,10 +3067,10 @@ def generate_figures(t1a: Dict[str, Any], t1b: Dict[str, Any], t2: Dict[str, Any
 
 def main() -> int:
     t1a = verify_theorem_1a_gaussian()
-    print(f"[VERIFIED Thm 4.1] d={t1a['d']}, n={t1a['n']}, max_MC_rel_err={t1a['max_rel_err']:.4f}")
+    print(f"[VERIFIED Prop. 4.1] d={t1a['d']}, n={t1a['n']}, max_MC_rel_err={t1a['max_rel_err']:.4f}")
 
     t1b = verify_theorem_1b_discrete()
-    print(f"[VERIFIED Thm 4.2] rep_D2_final={t1b['rep_D2_final_exact']:.4f}, acc_D2_final={t1b['acc_D2_final_exact']:.4f} >= bound={t1b['acc_D2_lower_bound']:.4f}")
+    print(f"[VERIFIED Prop. 4.2] rep_D2_final={t1b['rep_D2_final_exact']:.4f}, acc_D2_final={t1b['acc_D2_final_exact']:.4f} >= bound={t1b['acc_D2_lower_bound']:.4f}")
 
     t2 = verify_theorem_2_paradox()
     print(f"[VERIFIED Thm 4.3] max_abs_err={t2['max_abs_err']:.2e}, ppl_ver_ratio_final={t2['ppl_ver_ratio'][-1]:.4f}, ppl_gen_ratio_final={t2['ppl_gen_ratio'][-1]:.2f}")
@@ -3079,7 +3093,7 @@ def main() -> int:
     t_corr = verify_theorem_correlated_crossover()
     print(f"[VERIFIED Thm 4.9] a0={t_corr['a0_base']}, a1={t_corr['a1_sharpened']}, K_cross={t_corr['K_cross']}, rho_fp_max={t_corr['homog_prm_rho_fp_max_indep_fn']}")
 
-    print(f"[VERIFIED Thm 4.10] ratio_amplification={t6['ratio_amplification_e_gamma_over_lam']}, obf_to_A_invariant={t6['obf_to_A_ratio_invariant']}")
+    print(f"[VERIFIED Prop. 4.10] ratio_amplification={t6['ratio_amplification_e_gamma_over_lam']}, obf_to_A_invariant={t6['obf_to_A_ratio_invariant']}")
 
     t_prac = verify_theorem_practical_softmax_quant()
     print(f"[VERIFIED Thm 4.11] int_err={t_prac['max_kl_integral_err']:.2e}, pop_viol={t_prac['popoviciu_violations']}, kl_int4_1024={t_prac['kl_T1024_int4_calib']}, zeta_1000={t_prac['zeta_compounded_T1000_eps0002']}")
@@ -3103,7 +3117,7 @@ def main() -> int:
     print(f"[VERIFIED Thm 4.17] op_lap_err={t_hc['op_laplacian_err']:.2e}, m2_ad_err={t_hc['m2_anderson_duffin_err']:.2e}, kl_ratio_max={t_hc['max_softmax_kl_ratio']}, res6_kl={t_hc['res6_kl_closed_loop']}<{t_hc['res6_kl_open_loop']}<{t_hc['res6_kl_naive']}")
 
     t_good = verify_theorem_18_goodhart_damped_anchor()
-    print(f"[VERIFIED Thm 4.18] B*={t_good['B_star']}, A_max={t_good['A_max']}, KL*={t_good['kl_star_nats']}, kl_peak_err={t_good['kl_peak_err']:.2e}, alpha*={t_good['alpha_star_beta05']}, thm45c_err={t_good['thm45c_equiv_max_err']:.2e}, acc_k200={t_good['acc_opt_k200']}")
+    print(f"[VERIFIED Thm 4.18] Lambda*={t_good['B_star']}, A_max={t_good['A_max']}, KL*={t_good['kl_star_nats']}, kl_peak_err={t_good['kl_peak_err']:.2e}, alpha_anc*={t_good['alpha_star_beta05']}, thm45c_err={t_good['thm45c_equiv_max_err']:.2e}, acc_k200={t_good['acc_opt_k200']}")
 
     generate_figures(t1a, t1b, t2, t3, t4, t5, t6, t_kl, t_wf, t_corr, t_prac, t_cal, t_gittins, t_fisher, t_halo, t_dop, t_hc, t_good)
     print(f"[FIGURES OK] rendered 9 PDF+PNG pairs in {FIG_DIR}")

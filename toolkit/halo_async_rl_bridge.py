@@ -89,39 +89,61 @@ def optimal_breaker_threshold(
     n_batch: int = 64,
     snr: float = 0.35,
 ) -> Dict[str, Any]:
-    """Calibrate optimal `skip_update_masked_frac` M* via truncated-normal MSE (Theorem 4.15b)."""
+    """Calibrate optimal `skip_update_masked_frac` M* by solving Bias^2 + Var = beta_0^2 (Theorem 4.15b)."""
     if sigma_d <= 0.0 or delta <= 0.0 or n_batch < 1 or snr <= 0.0:
         raise ValueError("Expected positive sigma_d, delta, n_batch, snr")
     if not (0.0 <= abs(gamma) <= 1.0):
         raise ValueError("Correlation |gamma| must lie in [0, 1]")
 
-    skip_err = snr * snr
-    best_m: Optional[float] = None
-    best_bias = 0.0
-    max_checked_m = 0.0
-    for step_idx in range(1, 200):
-        mu_d = 0.001 * step_idx
+    beta0 = snr
+    skip_err = beta0 * beta0
+
+    def _step_stats(mu_d: float) -> tuple[float, float, float]:
         ap = (delta + mu_d) / sigma_d
         am = (-delta + mu_d) / sigma_d
         surv = _norm_cdf(ap) - _norm_cdf(am)
         if surv < 1e-6:
-            break
+            return float("inf"), 1.0 - 1e-6, 0.0
         masked = 1.0 - surv
-        max_checked_m = masked
         mills = (_norm_pdf(am) - _norm_pdf(ap)) / surv
         tau_z2 = max(0.0, 1.0 + (am * _norm_pdf(am) - ap * _norm_pdf(ap)) / surv - mills * mills)
         bias = gamma * mills
         var = (1.0 - gamma * gamma * (1.0 - tau_z2)) / (float(n_batch) * surv)
-        step_mse = bias * bias + var
-        if step_mse > skip_err:
-            best_m = masked
-            best_bias = bias
-            break
+        return bias * bias + var, masked, bias
+
+    mu_star: Optional[float] = None
+    best_m: Optional[float] = None
+    best_bias = 0.0
+    max_checked_m = 0.0
+    prev_mu = 0.0
+    prev_mse, prev_m, prev_bias = _step_stats(0.0)
+    if prev_mse > skip_err:
+        mu_star, best_m, best_bias = 0.0, prev_m, prev_bias
+    else:
+        for step_idx in range(1, 200):
+            mu_d = 0.001 * step_idx
+            step_mse, masked, bias = _step_stats(mu_d)
+            max_checked_m = masked
+            if step_mse > skip_err:
+                lo, hi = prev_mu, mu_d
+                for _ in range(60):
+                    mid = 0.5 * (lo + hi)
+                    mid_mse, _, _ = _step_stats(mid)
+                    if mid_mse < skip_err:
+                        lo = mid
+                    else:
+                        hi = mid
+                mu_star = 0.5 * (lo + hi)
+                _, best_m, best_bias = _step_stats(mu_star)
+                break
+            prev_mu = mu_d
 
     m_star = best_m if best_m is not None else min(0.5, max_checked_m)
     m_clamped = float(min(0.55, max(0.25, m_star)))
     renyi2_ess = math.exp(-sigma_d * sigma_d)
     return {
+        "beta0_hold_sync": beta0,
+        "optimal_mu_d_star": round(mu_star, 6) if mu_star is not None else None,
         "optimal_skip_update_masked_frac": round(m_star, 4),
         "recommended_halo_breaker": round(m_clamped, 3),
         "mills_bias_std_at_m_star": round(abs(best_bias), 4),

@@ -20,7 +20,7 @@ def _strip_comments(text: str) -> str:
     return "\n".join(out_lines)
 
 
-def _check_braces_and_envs(clean_tex: str) -> tuple[int, list[str]]:
+def _check_braces_and_envs(clean_tex: str) -> tuple[int, int, list[str]]:
     errors: list[str] = []
     depth = 0
     i = 0
@@ -55,7 +55,7 @@ def _check_braces_and_envs(clean_tex: str) -> tuple[int, list[str]]:
                 env_stack.pop()
     if env_stack:
         errors.append(f"Unclosed environments: {env_stack}")
-    return len(re.findall(r"\\begin\{theorem\}", clean_tex)), errors
+    return len(re.findall(r"\\begin\{theorem\}", clean_tex)), len(re.findall(r"\\begin\{proposition\}", clean_tex)), errors
 
 
 def _check_unescaped_ampersands(clean_tex: str) -> list[str]:
@@ -86,7 +86,7 @@ def main() -> int:
     raw_bib = BIB_PATH.read_text(encoding="utf-8")
 
     # 1. Braces, envs, unescaped &, stray Markdown backticks / **bold**
-    thm_count, errors = _check_braces_and_envs(clean_tex)
+    thm_count, prop_count, errors = _check_braces_and_envs(clean_tex)
     errors.extend(_check_unescaped_ampersands(clean_tex))
     for lineno, line in enumerate(clean_tex.splitlines(), start=1):
         no_dbl = line.replace("``", "")
@@ -136,7 +136,7 @@ def main() -> int:
         return 1
 
     print(
-        f"LATEX_STRUCTURAL_CHECK_OK theorems={thm_count} unique_cites={len(set(used_cites))}/{len(bib_keys)} "
+        f"LATEX_STRUCTURAL_CHECK_OK theorems={thm_count} propositions={prop_count} unique_cites={len(set(used_cites))}/{len(bib_keys)} "
         f"total_cite_calls={len(used_cites)} labels={len(labels)} refs={len(refs)} figs={len(figs)}"
     )
     return 0

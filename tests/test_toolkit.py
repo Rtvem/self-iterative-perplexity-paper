@@ -760,7 +760,7 @@ class TestHaloAsyncRLBridge(unittest.TestCase):
 
         brk = optimal_breaker_threshold(sigma_d=0.015, delta=0.025, gamma=0.5, n_batch=64, snr=0.35)
         self.assertTrue(brk["within_halo_sane_range_03_05"])
-        self.assertAlmostEqual(brk["optimal_skip_update_masked_frac"], 0.4216, places=2)
+        self.assertAlmostEqual(brk["optimal_skip_update_masked_frac"], 0.3974, places=3)
 
     def test_score_centering_k3_and_moe_replay(self) -> None:
         sc_ok = audit_score_centering(head_mass_p=0.80, head_mass_q=0.95, tv_tail=0.1, tis_clip=3.0)
