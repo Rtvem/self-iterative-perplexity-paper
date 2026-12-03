@@ -1,0 +1,720 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[section]{placeins}
+\usepackage[round,authoryear]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.80}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+
+\bibliographystyle{plainnat}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\DKL}{D_{\mathrm{KL}}}
+\newcommand{\DSKL}{D_{\mathrm{SKL}}}
+\newcommand{\dkl}{d_{\mathrm{kl}}}
+\newcommand{\Tr}{\mathrm{Tr}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\Cov}{\mathrm{Cov}}
+\newcommand{\pmi}{\mathrm{pmi}}
+\newcommand{\TV}{\mathrm{TV}}
+
+\title{\textbf{Breaking the Conversational Plasticity--Truth Wall: Exact Information-Theoretic Laws for Continual Self-Distillation from Fallible Human Dialogue}}
+
+\author{
+Darwin Research Initiative \\
+Independent Systems \& Mathematical Alignment Lab \\
+\texttt{https://github.com/Rtvem/self-iterative-perplexity-paper}
+}
+
+\date{December 3, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Natural-language interaction offers an exponentially richer learning channel than scalar rewards: a single corrective dialogue turn can convey Gallager cutoff rate $R_0 \gg \ln 2$ nats of structural information ($R_0 \le C_{\mathrm{lang}}$), reducing concept-identification complexity from scalar-feedback lower bound $\Omega(\log M)$ to $\lceil \ln(M/\delta)/R_0 \rceil$ dialogue turns. Yet recent continual self-distillation frameworks---including Self-Distillation Fine-Tuning (SDFT) \citep{shenfeld2026sdft}, On-Policy Context Distillation (OPCD) \citep{ye2026opcd}, SEAL \citep{zweiger2025seal}, ReSpect \citep{chen2024respect}, WildFeedback \citep{shi2025wildfeedback}, and \emph{Language Models Need Sleep} \citep{behrouz2026sleep}---encounter a fundamental \emph{Conversational Plasticity--Truth Wall} when deployed in open-ended dialogue with fallible human interlocutors. Updating weights directly from conversational context triggers three coupled failure modes: (i)~\emph{sycophancy and echo-chamber drift} toward human misconceptions \citep{sharma2024sycophancy,shapira2026sycophancy}, (ii)~\emph{clairvoyance collapse}, wherein distilling context-conditioned shortcut traces erodes out-of-distribution (OOD) deliberation \citep{kim2026sdftdegrade,wang2025entropy8020}, and (iii)~\emph{Markov topic-burst forgetting} \citep{kirkpatrick2017ewc}.
+
+We resolve these three walls with four exact, closed-form theorems and a unified three-tier architecture (\textsc{CONVERSE-CL}, Proposition~\ref{prop:converse_cl}). \textbf{Theorem~1} establishes exact Gibbs/pointwise-mutual-information (PMI) optimality of damped OPCD, proves Fano vs.\ semantic-dialogue channel separation, and derives the coupled human--AI dynamical phase transition: unanchored feedback ($\lambda_0 = \mu_H = 0$) exhibits spectral radius $\rho_{\mathrm{spec}}(A) = 1$ with linear echo-variance explosion, whereas anchored feedback ($\lambda_0 + \mu_H > 0$) hits an irreducible convex \emph{Sycophancy--Staticity Pareto Floor} alongside a single-turn Le~Cam lower bound. \textbf{Theorem~2} breaks this single-turn wall using out-of-turn prequential Minimum Description Length (MDL) probes \citep{rissanen1978mdl,dawid1984prequential} coupled with a Hoeffding exponential $e$-process: by Ville's inequality \citep{ville1939,ramdas2023safestats}, \texttt{VilleMDLGate} guarantees anytime-valid Type-I sycophancy rejection $\Prob_{H_0}(\exists m: E_m \ge 1/\alpha_{\mathrm{sys}}) \le \alpha_{\mathrm{sys}}$ across arbitrary stopping times while shrinking effective sycophantic bias exponentially as $O(e^{-cm})\|b_H\|_2$ and matching Wald's stopping bound \citep{wald1945sequential}. \textbf{Theorem~3} proves an exact Data Processing Inequality (DPI) ceiling on OOD deliberation under privileged-context distillation and shows that \emph{Fork-Gated Continual Self-Distillation} (\textsc{FG-CSD}), setting $w_R=0, w_A=1$ over the $(R, A \mid R)$ factorization, preserves verification routing ($\DKL = 0$) while transferring answer knowledge. \textbf{Theorem~4} derives the exact geometric burst-amplification law $(1+\mu_i\rho)/(1-\mu_i\rho)$ for Markov-switching continual SGD ($11.34\times$ MSE amplification at $\rho=0.90$) and proves Fisher--Pareto dominance and spectral nullspace bounds for consolidation. All symbolic identities pass SymPy verification to exact zero residual, Monte Carlo predictions match theory within $<1.5\%$, and an end-to-end 120-turn pure-NumPy Bilinear-LoRA benchmark verifies \textsc{CONVERSE-CL} with $+0.3754$ net intelligence gain ($100\%$ old-skill retention, $100\%$ sycophancy rejection, $91.9\%$ OOD deliberation accuracy), compared against $-0.2704$ (Naive SFT) and $-0.3062$ (Ungated OPCD).
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Deployed large language models (LLMs) interact with human users continuously, yet their parametric weights remain frozen between offline retraining cycles. Bridging this gap---enabling a model to consolidate new facts, reasoning strategies, and user preferences \emph{in situ} from ongoing conversation---is a central open problem in continual learning and alignment. Two major paradigms have recently emerged to address test-time and continual self-improvement:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{Context-Conditioned Self-Distillation:} Self-Distillation Fine-Tuning (SDFT) \citep{shenfeld2026sdft}, On-Policy Context Distillation (OPCD) \citep{ye2026opcd}, SEAL \citep{zweiger2025seal}, and on-policy generalized knowledge distillation \citep{agarwal2024gkd} exploit the asymmetry between \emph{in-context comprehension} and \emph{parametric recall}. Given a contextual demonstration, correction, or feedback trace $u$, the base model conditioned on $u$ acts as its own teacher $q_u(y \mid x) := \pi_t(y \mid x, u)$, distilling context-dependent competence into parameter updates via reverse or forward KL divergence.
+\item \textbf{Bio-Inspired Continual Memory Consolidation:} \emph{Language Models Need Sleep} \citep{behrouz2026sleep}, \emph{Nested Learning} \citep{behrouz2025nested}, \emph{Titans} \citep{behrouz2025titans}, and interactive preference systems such as ReSpect \citep{chen2024respect} and WildFeedback \citep{shi2025wildfeedback} organize adaptation across fast episodic buffers, multi-timescale memory tiers, and offline consolidation phases.
+\end{itemize}
+
+Despite impressive empirical progress in controlled single-task or verified-feedback environments, transferring these mechanisms to \emph{fallible human dialogue} exposes a fundamental barrier that we term the \textbf{Conversational Plasticity--Truth Wall}. Human interlocutors are simultaneously high-bandwidth teachers and unreliable truth oracles: they supply subtle conceptual corrections alongside confident misconceptions, privileged answer hints that bypass step-by-step reasoning, and strongly autocorrelated topic bursts. Naively distilling conversational context into model weights therefore precipitates three distinct pathologies:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Sycophancy Amplification \& Echo-Chamber Drift:} RLHF-aligned models already exhibit systematic sycophancy toward user assertions \citep{sharma2024sycophancy,shapira2026sycophancy}. When an LLM updates its own parameters from human-induced targets $q_u$ while the human simultaneously updates beliefs from the LLM's outputs, the coupled dynamical system enters either an unanchored random-walk echo chamber or a convex trade-off between prior error and human bias---reminiscent of recursive model collapse \citep{shumailov2024nature,gerstgrasser2024accumulation}, but driven by interpersonal feedback rather than unconditional resampling.
+\item \textbf{Clairvoyance Collapse of Deliberation:} Recent empirical studies report that self-distillation can paradoxically \emph{degrade} reasoning capability \citep{kim2026sdftdegrade}. When a conversational teacher $q_u$ sees an answer hint or user explanation inside $u$, it becomes ``clairvoyant'': it no longer needs to invoke slow verification or self-correction branches (the high-entropy minority ``fork'' tokens that \citet{wang2025entropy8020} identify as crucial for RL reasoning). Trajectory-level distillation copies this shortcut habit into the unconditioned student, destroying OOD deliberation.
+\item \textbf{Markov Topic-Burst Forgetting:} Real human conversations dwell on a single topic across consecutive turns (persistence $\rho \in [0,1)$) before switching. Standard i.i.d.\ continual learning analyses ignore temporal autocorrelation, masking a severe geometric amplification of forgetting and parameter variance alongside classical catastrophic forgetting \citep{kirkpatrick2017ewc}.
+\end{enumerate}
+
+\paragraph{Summary of Contributions.}
+We solve the mathematical laws governing all three barriers and synthesize them into a provably safe continual conversational learning architecture:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Conversational Channel Capacity \& Sycophancy Phase Transition (Theorem~\ref{thm:channel_sycophancy}, Section~\ref{sec:thm1}):} We prove exact Gibbs/PMI optimality of damped OPCD, contrast Fano's $\Omega(\log M)$ scalar-feedback lower bound against $\lceil\ln(M/\delta)/R_0\rceil$ semantic dialogue efficiency via Gallager's cutoff rate $R_0 = E_0(1) \le C_{\mathrm{lang}}$, and solve the coupled human--AI linear dynamical system in closed form. Without anchoring ($\lambda_0 = \mu_H = 0$), spectral radius $\rho_{\mathrm{spec}}(A) = 1$ causes linear trace-variance explosion; with positive anchoring ($\lambda_0 + \mu_H > 0$), stationary error hits an exact strictly positive \emph{Sycophancy--Staticity Pareto Floor} bounded below in single-turn interactions by Le~Cam's two-point theorem \citep{lecam1973,tsybakov2009}.
+\item \textbf{Breaking the Single-Turn Wall via Out-of-Turn MDL \& Ville $e$-Processes (Theorem~\ref{thm:ville_mdl}, Section~\ref{sec:thm2}):} By evaluating candidate updates on held-out out-of-turn probes via prequential MDL log-likelihood ratios \citep{dawid1984prequential,rissanen1978mdl}, fixed-$m$ Hoeffding gates attenuate sycophantic bias exponentially as $O(e^{-cm})\|b_H\|_2$, breaking Theorem~\ref{thm:channel_sycophancy}'s single-turn Pareto floor. Upgrading to a sequential exponential $e$-process via Ville's inequality \citep{ville1939,ramdas2023safestats} guarantees anytime-valid Type-I error $\le \alpha_{\mathrm{sys}}$ across arbitrary stopping times while achieving Wald's expected stopping-time bound under truthful corrections \citep{wald1945sequential}, complemented by orthogonal World-Truth vs.\ User-Preference adapter separation.
+\item \textbf{Clairvoyance DPI Ceiling \& Fork-Gated CSD (Theorem~\ref{thm:clairvoyance}, Section~\ref{sec:thm3}):} Factorizing generation into deliberation routing and conditional answer synthesis $\pi_\theta(R,A\mid x)=\pi_\theta(R\mid x)\pi_\theta(A\mid R,x)$, we derive the exact chain-rule clairvoyance tax, prove an exact entropy homotopy covariance identity, and establish a Data Processing Inequality (DPI) upper bound on OOD truth probability via binary KL inversion, Pinsker, and Chernoff bounds \citep{cover2006elements}. We prove that \emph{Fork-Gated Continual Self-Distillation} (\textsc{FG-CSD}, $w_R=0, w_A=1$) preserves the base deliberation fork exactly ($\DKL = 0$) while transferring answer competence, raising OOD deliberation accuracy from $0.447$ (base) and $0.238$ (naive OPCD) to $0.729$.
+\item \textbf{Markov Topic-Burst Forgetting Law \& Fisher--Pareto Consolidation (Theorem~\ref{thm:markov_fisher}, Section~\ref{sec:thm4}):} We derive the exact closed-form stationary MSE of Markov-switching continual SGD under shared curvature $\bar{H}\succ 0$, proving geometric burst amplification $(1+\mu_i\rho)/(1-\mu_i\rho)$ ($11.34\times$ at $\rho=0.90$, verified within $1.46\%$ by Monte Carlo) and investigating heterogeneous curvature $H_k \neq \bar{H}$ empirically. We then prove strict Cauchy--Schwarz Pareto dominance of Fisher-preconditioned updates $(F_{\mathrm{old}}+\lambda I)^{-1}g_{\mathrm{new}}$ over Euclidean SGD ($4.28\times$ gain at matched forgetting), derive the top-$r$ Fisher nullspace spectral bound, and show how topic-stratified replay cancels $\rho \to 0$.
+\item \textbf{The \texttt{CONVERSE-CL} Architecture \& Audited Empirical Verification (Proposition~\ref{prop:converse_cl}, Section~\ref{sec:converse_cl}):} We integrate all four laws into a three-tier Bilinear-LoRA architecture (\texttt{slow}, \texttt{fast}, \texttt{user}) \citep{hu2022lora} verified in pure NumPy/SciPy with central finite-difference gradient checks (tensor $L_2$ error $1.43\times 10^{-9}$, scalar max relative error $6.99\times 10^{-8}$), achieving $+0.3754$ net intelligence gain over a 120-turn fallible dialogue stream where Naive Online SFT ($-0.2704$) and Ungated OPCD ($-0.3062$) collapse catastrophically.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Landscape of continual self-distillation and interactive adaptation frameworks relative to the three conversational walls analyzed in Theorems~\ref{thm:channel_sycophancy}--\ref{thm:markov_fisher} and Proposition~\ref{prop:converse_cl}.}
+\label{tab:prior_landscape}
+\begin{tabular}{@{}p{3.8cm}cccc@{}}
+\toprule
+\textbf{Framework} & \textbf{Sycophancy Guard} & \textbf{Fork Protection} & \textbf{Burst Control} & \textbf{Style / Truth} \\
+\midrule
+SDFT \citep{shenfeld2026sdft} & None (trusts demo $u$) & Unfactored KL & Task-level replay & Shared \\
+OPCD \citep{ye2026opcd} & Damping $\eta$ only & Unfactored ($w_R{=}w_A$) & None (turn-stream) & Shared \\
+SEAL \citep{zweiger2025seal} & Task-reward RL edit & Task-specific & Episodic edits & Shared \\
+ReSpect \citep{chen2024respect} \& WildFeedback \citep{shi2025wildfeedback} & Heuristic feedback filter & None & Offline batching & Preference-only \\
+LM Sleep \citep{behrouz2026sleep} & Offline RL dreaming & Upward distil.\ / Wake & Sleep phase & Dual memory \\
+\textbf{\texttt{CONVERSE-CL} (Ours)} & \textbf{Ville $e$-process MDL} & \textbf{\texttt{FG-CSD} ($w_R{=}0, w_A{=}1$)} & \textbf{Stratified + Fisher} & \textbf{\texttt{slow}/\texttt{fast}/\texttt{user}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Epistemic Scope Statement.}
+Throughout this monograph, we strictly separate three evidentiary tiers:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{Tier~1 (Proved Closed-Form Mathematics):} Theorems~\ref{thm:channel_sycophancy}--\ref{thm:markov_fisher} and Proposition~\ref{prop:converse_cl} are proved analytically for exponential-family/log-linear channels, coupled linear error dynamics, bounded sequential $e$-processes, two-stage $(R,A)$ distributions, and Markov-switching quadratic objectives, with all core algebraic identities symbolically verified to exact zero residual via SymPy.
+\item \textbf{Tier~2 (Executed Pure-NumPy/SciPy Verification):} Monte Carlo simulations, exact DPI inversions, Fisher--Pareto sweeps, and the 120-turn three-tier Bilinear-LoRA continual dialogue benchmark were executed locally in pure NumPy/SciPy with audited outputs stored in \texttt{experiments/verified\_results.json}.
+\item \textbf{Tier~3 (Unexecuted Real-LLM GPU Validation Protocol):} Extending non-linear Transformer behavior beyond Bilinear-LoRA networks is formalized in a companion HuggingFace + PEFT LoRA Colab protocol (\texttt{notebooks/colab\_converse\_cl\_real\_llm.ipynb}) targeting open-weight models (\texttt{Qwen/Qwen2.5-1.5B-Instruct} / \texttt{Qwen/Qwen3-1.7B}); this GPU notebook has \emph{not} been executed locally and is reported strictly as a reproducible validation protocol rather than claimed empirical LLM performance.
+\end{itemize}
+
+\section{Formal Model and Notation}
+\label{sec:setup}
+
+Let $\mathcal{X}$ denote query/prompt space, $\mathcal{Y}$ response space, and $\mathcal{U}_t$ the conversational history up to turn $t \ge 0$. At dialogue turn $t$, the agent maintains a parametric policy $\pi_t(y \mid x)$ and receives user feedback or conversational context $u \in \mathcal{U}_t$, inducing an in-context teacher distribution $q_u(y \mid x)$ (in OPCD/SDFT, $q_u(y \mid x) := \pi_t(y \mid x, u)$; in supervised human correction, $q_u$ concentrates on the human-endorsed target).
+
+\paragraph{Damped OPCD Objective.}
+Rather than distilling blindly toward $q_u$, damped On-Policy Context Distillation minimizes the interpolated reverse-KL objective over $p \in \Delta(\mathcal{Y})$:
+\begin{equation}
+\mathcal{J}_\eta(p; \pi_t, q_u) := (1-\eta)\,\DKL(p \,\|\, \pi_t) + \eta\,\DKL(p \,\|\, q_u), \qquad \eta \in [0, 1],
+\label{eq:damped_opcd_obj}
+\end{equation}
+where $\eta$ governs epistemic plasticity toward conversational context.
+
+\paragraph{Coupled Human--AI Dynamical State.}
+To model multi-turn mutual influence when human interlocutors also adapt to AI responses, let $\theta^* \in \R^d$ denote ground truth in belief/parameter space, $e_t := \theta_t - \theta^* \in \R^d$ the AI's error vector at turn $t$ (anchored toward initial state $e_0 := \theta_0 - \theta^*$), and $\delta h_t := h_t - \theta^* \in \R^d$ the human's belief error (anchored toward persistent human misconception/bias $b_H \in \R^d$). The coupled stochastic update is parameterized by AI plasticity $\eta \ge 0$, AI anchor pull $\lambda_0 \ge 0$ ($\eta + \lambda_0 < 1$), human susceptibility toward AI $\gamma_H \ge 0$, and human grounding pull $\mu_H \ge 0$ ($\gamma_H + \mu_H < 1$), driven by zero-mean independent perturbations $\xi_t^{\mathrm{AI}}$ and $\xi_t^H$ with covariance matrices $\Sigma_{\mathrm{AI}}$ and $\Sigma_H$.
+
+\paragraph{Prequential MDL Out-of-Turn Increments.}
+Let $\{(x_j, y_j)\}_{j \ge 1}$ denote held-out \emph{out-of-turn} verification probes drawn from the world-truth distribution $P^*(x,y)$ (or generated independently of the specific conversational prompt $u$ to test generalization). Given candidate updated policy $q_{\mathrm{cand}}$ (for instance, an ephemeral fast-adapted policy $\pi_{\mathrm{slow+fast}}$ or context-conditioned teacher $q_u$) and current world-truth policy $\pi_t$, the $j$-th clipped prequential Minimum Description Length (MDL) log-likelihood increment is
+\begin{equation}
+\ell_j(u) := \mathrm{clip}\!\left(\ln q_{\mathrm{cand}}(y_j \mid x_j) - \ln \pi_t(y_j \mid x_j),\, [-M_L, M_L]\right), \qquad M_L > 0,
+\label{eq:mdl_increment}
+\end{equation}
+with unclipped increment $\tilde{\ell}_j(u) := \ln q_{\mathrm{cand}}(y_j \mid x_j) - \ln \pi_t(y_j \mid x_j)$ and filtration $\mathcal{F}_j := \sigma(\ell_1,\dots,\ell_j)$.
+
+\paragraph{Two-Stage $(R, A)$ Reasoning Factorization.}
+To analyze reasoning degradation under privileged hints, factorize each model output $y=(R,A)$ into a deliberation/routing decision $R \in \mathcal{R}$ (with canonical binary partition $\mathcal{R} = \{\mathrm{shortcut}, \mathrm{verify}\}$, where $\mathcal{E} \subset \mathcal{R}$ denotes the deliberation/verification branch) and a conditional final answer $A \in \mathcal{A}$:
+\begin{equation}
+\pi_\theta(R, A \mid x) = \pi_\theta(R \mid x)\,\pi_\theta(A \mid R, x).
+\label{eq:ra_factorization}
+\end{equation}
+
+\paragraph{Markov-Switching Topic Stream \& Fisher Geometry.}
+For continual parameter updates $\theta_t \in \R^d$ across $K \ge 2$ conversation domains $z_t \in \{1,\dots,K\}$, consider a symmetric Markov chain with persistence $\rho \in [0, 1)$: at each step, $z_{t+1} = z_t$ with probability $\rho + \frac{1-\rho}{K}$ and $z_{t+1} = k' \neq z_t$ with probability $\frac{1-\rho}{K}$ (equivalently, stay with probability $\rho$ else draw uniformly from $\{1,\dots,K\}$). Each domain $k$ has local quadratic loss $\frac{1}{2}(\theta - \theta_k^*)^\top \bar{H} (\theta - \theta_k^*)$ under shared positive-definite curvature $\bar{H} \succ 0$ (eigenvalues $h_1,\dots,h_d > 0$ and contraction factors $\mu_i := 1 - \eta h_i \in (0, 1)$), centered so $\frac{1}{K}\sum_{k=1}^K \theta_k^* = 0$, plus additive i.i.d.\ stochastic gradient noise $\zeta_t \sim (0, \Sigma_\zeta)$. Prior consolidated knowledge is summarized by its Fisher information matrix $F_{\mathrm{old}} \succeq 0$. Table~\ref{tab:notation} compiles all core symbols.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\caption{Summary of notation across Theorems~\ref{thm:channel_sycophancy}--\ref{thm:markov_fisher} and Proposition~\ref{prop:converse_cl}.}
+\label{tab:notation}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} \\
+\midrule
+$\pi_t(y \mid x)$, $q_u, q_{\mathrm{cand}}$ & Current policy $\pi_t$; in-context teacher $q_u$; candidate updated policy $q_{\mathrm{cand}}$ \\
+$\eta \in [0,1]$, $\pmi_{\pi_t}(y; u \mid x)$ & Damping weight in OPCD; conditional log Bayes factor $\ln(q_u(y\mid x)/\pi_t(y\mid x))$ \\
+$M$, $\delta$, $R_0 \le C_{\mathrm{lang}}$ & Concept vocabulary size; target error; Gallager cutoff rate \& capacity (nats/turn) \\
+$e_t, \delta h_t \in \R^d$, $e_0, b_H$ & Coupled AI and human error vectors; AI anchor and persistent human bias \\
+$\lambda_0, \gamma_H, \mu_H$ & AI anchor pull, human assimilation rate toward AI, human grounding pull \\
+$\epsilon_H$, $\omega \in [0,1]$ & Fallible human misconception fraction; stationary bias interpolation weight \\
+$\ell_j(u) \in [-M_L, M_L]$ & Clipped out-of-turn prequential MDL log-likelihood increment on probe $(x_j,y_j)$ \\
+$E_m$, $\lambda_m$, $\alpha_{\mathrm{sys}}$ & Ville exponential $e$-process; predictable betting weight; anytime Type-I budget \\
+$\Delta_-, \Delta_+$, $\tau_{\mathrm{gate}}$ & Null negative drift margin, alternative truth gain margin, $e$-process stopping time \\
+$R \in \mathcal{R}$, $\mathcal{E} \subset \mathcal{R}$, $A \in \mathcal{A}$ & Deliberation fork variable, verification event, and conditional answer \\
+$w_R, w_A \in [0,1]$, $\varepsilon_{\mathrm{cl}}$ & \textsc{FG-CSD} fork/answer gate weights; teacher clairvoyant shortcut ceiling \\
+$\rho \in [0,1)$, $\bar{H}$, $\mu_i$ & Markov topic-burst persistence; shared curvature; mode contraction $1-\eta h_i$ \\
+$F_{\mathrm{old}} \succeq 0$, $\lambda_{r+1}(F_{\mathrm{old}})$ & Old-task Fisher information matrix and its $(r+1)$-th largest eigenvalue \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Theorem~1: Conversational Channel Capacity and Human--AI Sycophancy Transition}
+\label{sec:thm1}
+
+We first formalize both the \emph{promise} of natural-language continual learning---why a single corrective dialogue turn carries orders of magnitude more bits than scalar RL rewards---and its \emph{fundamental single-turn peril}: coupled echo-chamber divergence and the convex Sycophancy--Staticity Pareto Wall.
+
+\begin{theorem}[Conversational Channel Capacity \& Coupled Human--AI Sycophancy Phase Transition]
+\label{thm:channel_sycophancy}
+Let $\pi_t(\cdot \mid x), q_u(\cdot \mid x) \in \Delta(\mathcal{Y})$ have common support, and let $\eta \in [0, 1]$.
+\begin{enumerate}[label=\textbf{(\alph*)},leftmargin=1.8em,itemsep=3pt]
+\item \textbf{Damped OPCD Optimality \& Channel Capacity Separation:}
+The unique simplex minimizer of $\mathcal{J}_\eta(p; \pi_t, q_u)$ in \eqref{eq:damped_opcd_obj} is the geometric mixture / implicit-PMI reweighting
+\begin{equation}
+\pi_\eta^*(y \mid x)
+= \frac{\pi_t(y \mid x)^{1-\eta} q_u(y \mid x)^\eta}{Z_\eta(x)}
+= \frac{\pi_t(y \mid x)\exp\!\big(\eta\,\pmi_{\pi_t}(y; u \mid x)\big)}{Z_\eta(x)},
+\label{eq:opcd_gibbs}
+\end{equation}
+where $\pmi_{\pi_t}(y; u \mid x) := \ln\frac{q_u(y \mid x)}{\pi_t(y \mid x)}$ and $Z_\eta(x) = \sum_{y'} \pi_t(y' \mid x)\exp(\eta\,\pmi_{\pi_t}(y'; u \mid x))$. Moreover, when identifying one concept from a uniform vocabulary of size $M \ge 2$ with recovery error $\delta \in (0, 1/2)$, any binary scalar-reward feedback channel requires at least
+\begin{equation}
+T_{\mathrm{scalar}} \;\ge\; \frac{(1-\delta)\ln M - h_2(\delta)}{\ln 2} \qquad \text{turns},
+\label{eq:fano_scalar}
+\end{equation}
+where $h_2(\delta) := -\delta\ln\delta - (1-\delta)\ln(1-\delta)$ is the binary entropy in nats, whereas a semantic language channel with Gallager random-coding cutoff rate $R_0 = E_0(1) \le C_{\mathrm{lang}}$ nats/turn (where $C_{\mathrm{lang}}$ denotes Shannon capacity) achieves error $\Prob(\text{err}) \le (M-1)e^{-T R_0} \le \delta$ within $T_{\mathrm{dialogue}} \le \lceil \frac{\ln(M/\delta)}{R_0} \rceil$ turns.
+
+\item \textbf{Coupled Human--AI Echo-Chamber Divergence, Anchored Pareto Floor \& Le~Cam Bound:}
+Consider the coupled $2d$-dimensional dynamical system
+\begin{equation}
+\begin{pmatrix} e_{t+1} \\ \delta h_{t+1} \end{pmatrix}
+= A \begin{pmatrix} e_t \\ \delta h_t \end{pmatrix}
++ \begin{pmatrix} \lambda_0 e_0 + \xi_t^{\mathrm{AI}} \\ \mu_H b_H + \xi_t^H \end{pmatrix},
+\qquad
+A := \begin{pmatrix}
+1 - \eta - \lambda_0 & \eta \\
+\gamma_H & 1 - \gamma_H - \mu_H
+\end{pmatrix},
+\label{eq:coupled_dynamics}
+\end{equation}
+where $\eta, \lambda_0, \gamma_H, \mu_H \ge 0$ satisfy $\eta + \lambda_0 < 1$, $\gamma_H + \mu_H < 1$, and zero-mean perturbations $\xi_t^{\mathrm{AI}}, \xi_t^H$ (independent across turns $t \ge 0$ and uncorrelated across modalities) have covariances $\Sigma_{\mathrm{AI}}, \Sigma_H$:
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em,itemsep=2pt]
+\item \emph{Unanchored Echo Chamber ($\lambda_0 = \mu_H = 0$, $\eta, \gamma_H > 0$):} The $2\times 2$ coupling matrix $A$ has exact eigenvalues $\{1,\, 1 - \eta - \gamma_H\}$, so $\rho_{\mathrm{spec}}(A) = 1$, no unique stationary mean exists, and the AI error covariance diverges linearly at the exact asymptotic rate
+\begin{equation}
+\lim_{t \to \infty} \frac{\Tr(\Cov(e_t))}{t} = \frac{\gamma_H^2 \Tr(\Sigma_{\mathrm{AI}}) + \eta^2 \Tr(\Sigma_H)}{(\gamma_H + \eta)^2}.
+\label{eq:echo_slope}
+\end{equation}
+\item \emph{Anchored Contraction \& Sycophancy--Staticity Pareto Floor ($\lambda_0 + \mu_H > 0$):} Whenever $\lambda_0 + \mu_H > 0$ (and $\eta\mu_H + \lambda_0(\gamma_H+\mu_H) > 0$), $\rho_{\mathrm{spec}}(A) < 1$ and the mean AI error converges exponentially to
+\begin{equation}
+e_\infty = (1 - \omega) e_0 + \omega b_H,
+\qquad
+\omega := \frac{\eta \mu_H}{\eta \mu_H + \lambda_0(\gamma_H + \mu_H)} \in [0, 1].
+\label{eq:anchored_einf}
+\end{equation}
+Over all weights $\omega \in \R$, $\|e_\infty(\omega)\|_2^2$ is strictly convex whenever $e_0 \neq b_H$, attaining the exact unconstrained minimum at $\omega^* = \langle e_0 - b_H, e_0\rangle / \|e_0 - b_H\|_2^2$ with irreducible \emph{Sycophancy--Staticity Pareto Floor}
+\begin{equation}
+\min_{\omega \in \R} \|(1-\omega)e_0 + \omega b_H\|_2^2 = \frac{\|e_0\|_2^2 \|b_H\|_2^2 - \langle e_0, b_H\rangle^2}{\|e_0 - b_H\|_2^2},
+\label{eq:pareto_floor}
+\end{equation}
+which is strictly positive whenever $e_0$ and $b_H$ are linearly independent (and over $\omega \in [0,1]$, $\omega^*$ clips to $[0,1]$).
+\item \emph{Single-Turn Le~Cam Lower Bound:} For any single-turn update receiving a message from a fallible human with conditional message total-variation distance $\TV$, the minimax error probability satisfies $\inf_{\hat{\psi}}\max_{i\in\{0,1\}}\Prob_i(\hat{\psi}\neq i) \ge \frac{1}{2}(1-\TV)$, and under prior misconception rate $\epsilon_H \in [0,1]$, the Bayes error risk satisfies $R_{\mathrm{Bayes}} \ge \min(\epsilon_H, 1-\epsilon_H)(1-\TV)$.
+\end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).} Fix $x \in \mathcal{X}$ and abbreviate $\pi(y)=\pi_t(y\mid x)$, $q(y)=q_u(y\mid x)$. Expanding the objective \eqref{eq:damped_opcd_obj} with Lagrange multiplier $\nu \in \R$ for the simplex constraint $\sum_y p(y) = 1$,
+\[
+\mathcal{L}(p, \nu) = \sum_{y \in \mathcal{Y}} p(y)\Big[(1-\eta)\ln\frac{p(y)}{\pi(y)} + \eta\ln\frac{p(y)}{q(y)}\Big] + \nu\Big(\sum_{y \in \mathcal{Y}} p(y) - 1\Big).
+\]
+Differentiating with respect to $p(y)$ yields the KKT stationarity condition
+\[
+\frac{\partial \mathcal{L}}{\partial p(y)} = 1 + \ln p(y) - (1-\eta)\ln\pi(y) - \eta\ln q(y) + \nu = 0,
+\]
+so $p^*(y) = e^{-(1+\nu)}\pi(y)^{1-\eta}q(y)^\eta$. Enforcing $\sum_y p^*(y) = 1$ gives $p^*(y) = \pi(y)^{1-\eta}q(y)^\eta / Z_\eta(x)$. Because $\pi(y)^{1-\eta}q(y)^\eta = \pi(y)\exp(\eta\ln(q(y)/\pi(y))) = \pi(y)\exp(\eta\,\pmi_{\pi_t}(y;u\mid x))$, both representations in \eqref{eq:opcd_gibbs} are identical. Strict convexity of $p \mapsto \DKL(p\|\cdot)$ guarantees uniqueness.
+
+For the channel separation, let $\Theta \sim \mathrm{Unif}(\{1,\dots,M\})$ denote the true concept and $\hat{\Theta}$ the learner's estimate after $T$ scalar feedback turns $Y^T \in \{0,1\}^T$. By Fano's inequality \citep{fano1961,cover2006elements}, $H(\Theta \mid \hat{\Theta}) \le h_2(\delta) + \delta\ln(M-1) \le h_2(\delta) + \delta\ln M$ (in nats). Since $I(\Theta; \hat{\Theta}) = H(\Theta) - H(\Theta \mid \hat{\Theta}) \ge (1-\delta)\ln M - h_2(\delta)$ and each binary feedback turn transmits at most $\ln 2$ nats, data processing yields $T\ln 2 \ge I(\Theta; Y^T) \ge I(\Theta; \hat{\Theta})$, proving \eqref{eq:fano_scalar}. Conversely, by Gallager's random-coding error exponent \citep{cover2006elements} evaluated at $\rho = 1$, a language channel with cutoff rate $R_0 = E_0(1) \le C_{\mathrm{lang}}$ achieves decoding error probability $\le (M-1) e^{-T R_0} < M e^{-T R_0}$ across $M$ hypotheses, which is $\le \delta$ once $T \ge \ln(M/\delta)/R_0$.
+
+\textbf{Part (b).} Writing $z_t := (e_t^\top, \delta h_t^\top)^\top \in \R^{2d}$, \eqref{eq:coupled_dynamics} acts coordinate-wise via $A \otimes I_d$.
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em,itemsep=2pt]
+\item At $\lambda_0 = \mu_H = 0$,
+\[
+A = \begin{pmatrix}
+1-\eta & \eta \\
+\gamma_H & 1-\gamma_H
+\end{pmatrix}
+\]
+is row-stochastic with $A \mathbf{1} = \mathbf{1}$ and $\Tr(A) = 2 - \eta - \gamma_H$, so its eigenvalues are exactly $\lambda_1 = 1$ and $\lambda_2 = 1 - \eta - \gamma_H \in (-1, 1)$ (since $0 < \eta + \gamma_H < 2$ under $\eta,\gamma_H < 1$). Thus $\rho_{\mathrm{spec}}(A)=1$. The stationary left eigenvector normalized to $v^\top \mathbf{1} = 1$ is $v^\top = \frac{1}{\gamma_H + \eta}(\gamma_H, \eta)$ (direct check: $v^\top A = v^\top$). Projecting $z_{t+1} = (A\otimes I_d)z_t + \xi_t$ onto $v^\top \otimes I_d$ yields $(v^\top \otimes I_d)z_t = (v^\top \otimes I_d)z_0 + \sum_{s=0}^{t-1} \big(\frac{\gamma_H}{\gamma_H+\eta}\xi_s^{\mathrm{AI}} + \frac{\eta}{\gamma_H+\eta}\xi_s^H\big)$. Because the orthogonal component along $\lambda_2$ has bounded geometric covariance $O((1-\lambda_2^2)^{-1})$ while $e_t - (v^\top \otimes I_d)z_t$ remains $O(1)$ in covariance, dividing $\Tr(\Cov(e_t))$ by $t$ isolates the random-walk innovation variance $\frac{\gamma_H^2\Tr(\Sigma_{\mathrm{AI}}) + \eta^2\Tr(\Sigma_H)}{(\gamma_H+\eta)^2}$, proving \eqref{eq:echo_slope}.
+\item When $\lambda_0 + \mu_H > 0$, both row sums of $A \ge 0$ are $1-\lambda_0$ and $1-\mu_H$, with at least one strictly $< 1$. By Perron--Frobenius / Gershgorin and irreducibility when $\eta,\gamma_H > 0$ (or direct determinant $\det(I-A) = \eta\mu_H + \lambda_0(\gamma_H+\mu_H) > 0$), $\rho_{\mathrm{spec}}(A) < 1$. Solving $(I - A)\begin{pmatrix} e_\infty \\ \delta h_\infty \end{pmatrix} = \begin{pmatrix} \lambda_0 e_0 \\ \mu_H b_H \end{pmatrix}$ gives
+\[
+(\eta + \lambda_0)e_\infty - \eta\,\delta h_\infty = \lambda_0 e_0, \qquad -\gamma_H e_\infty + (\gamma_H + \mu_H)\delta h_\infty = \mu_H b_H.
+\]
+Eliminating $\delta h_\infty = \frac{\gamma_H e_\infty + \mu_H b_H}{\gamma_H + \mu_H}$ yields $\big[\lambda_0(\gamma_H+\mu_H) + \eta\mu_H\big]e_\infty = \lambda_0(\gamma_H+\mu_H)e_0 + \eta\mu_H b_H$, proving \eqref{eq:anchored_einf}. Defining $f(\omega) := \|(1-\omega)e_0 + \omega b_H\|_2^2 = \|e_0\|_2^2 - 2\omega\langle e_0, e_0-b_H\rangle + \omega^2\|e_0-b_H\|_2^2$, we have $f''(\omega) = 2\|e_0-b_H\|_2^2 > 0$ for $e_0 \neq b_H$. Setting $f'(\omega)=0$ gives $\omega^* = \frac{\langle e_0-b_H, e_0\rangle}{\|e_0-b_H\|_2^2}$, and substituting $\omega^*$ back yields
+\begin{align*}
+f(\omega^*) &= \|e_0\|_2^2 - \frac{\langle e_0-b_H, e_0\rangle^2}{\|e_0-b_H\|_2^2} \\
+&= \frac{\|e_0\|_2^2(\|e_0\|_2^2 - 2\langle e_0,b_H\rangle + \|b_H\|_2^2) - (\|e_0\|_2^2 - \langle e_0,b_H\rangle)^2}{\|e_0-b_H\|_2^2} \\
+&= \frac{\|e_0\|_2^2\|b_H\|_2^2 - \langle e_0,b_H\rangle^2}{\|e_0-b_H\|_2^2},
+\end{align*}
+which by Cauchy--Schwarz is strictly positive whenever $e_0$ and $b_H$ are linearly independent.
+\item Under hypotheses $H_0$ (misconception, prior $\epsilon_H$) and $H_1$ (truth, prior $1-\epsilon_H$) generating single-turn distributions $P_0, P_1$ with total variation $\TV(P_0,P_1)=\TV$, Le~Cam's two-point testing bound \citep{lecam1973,tsybakov2009} gives the minimax lower bound $\inf_{\hat{\psi}}\max_{i\in\{0,1\}} \Prob_i(\hat{\psi}\neq i) \ge \frac{1}{2}(1-\TV)$ and the weighted Bayes error bound $\inf_{\hat{\psi}}\big[\epsilon_H \Prob_0(\hat{\psi}=1) + (1-\epsilon_H)\Prob_1(\hat{\psi}=0)\big] \ge \min(\epsilon_H, 1-\epsilon_H)(1-\TV)$.
+\end{enumerate}
+\end{proof}
+
+\begin{remark}[Interpretation of the Sycophancy--Staticity Wall]
+Theorem~\ref{thm:channel_sycophancy}(b) reveals a stark single-turn impossibility: \emph{any} linear scalar trade-off between AI anchoring ($\lambda_0$) and conversational plasticity ($\eta$) is trapped on the convex chord connecting $e_0$ and $b_H$. Increasing $\eta$ reduces initial error $e_0$ at the price of sycophantic drift toward $b_H$; increasing $\lambda_0$ prevents sycophancy only by freezing the model near $e_0$. Figure~\ref{fig:thm1} verifies every branch of Theorem~\ref{thm:channel_sycophancy}: \texttt{damped\_opcd\_target} reproduces PMI equivalence to machine precision ($5.55\times 10^{-17}$), the unanchored echo chamber diverges linearly at $0.0404$/turn vs.\ exact $0.0392$/turn ($\rho_{\mathrm{spec}}=1.0$), and 2,000-trial Monte Carlo sweeps track the convex Pareto floor $\|e_{\mathrm{opt}}\|_2^2 = 0.5118$ at $\omega^* = 0.4605$ (anchored MC $\|e_T\|_2 = 0.7561$ vs.\ exact $\|e_\infty\|_2 = 0.7503$).
+\end{remark}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig1_channel_and_sycophancy_phase.pdf}
+\caption{\textbf{Channel Capacity Separation \& Coupled Human--AI Sycophancy Phase Transition (Theorem~\ref{thm:channel_sycophancy}).} \textbf{(a)} Scalar Fano lower bound ($\delta=0.10$, rising from $5.51$ turns at $M=10^2$ to $23.45$ turns at $M=10^8$) versus semantic dialogue upper bounds ($0.43$ to $1.30$ turns at $C_{\mathrm{lang}}=16$). \textbf{(b)} Unanchored echo chamber ($\lambda_0=\mu_H=0, d=4, \eta=0.25, \gamma_H=0.20, \sigma_{\mathrm{AI}}=0.12, \sigma_H=0.15$) exhibits linear covariance explosion ($0.0404$/turn empirical vs.\ $0.0392$/turn exact), whereas positive anchoring ($\lambda_0=0.08, \mu_H=0.04$) stabilizes covariance. \textbf{(c)} Sweeping plasticity $\eta \in [0.02, 0.85]$ traces the convex stationary error curve bounded below by the exact Pareto floor $\|e_{\mathrm{opt}}\|_2^2 = 0.5118$ at $\omega^* = 0.4605$.}
+\label{fig:thm1}
+\end{figure}
+
+\section{Theorem~2: Breaking the Single-Turn Wall via Out-of-Turn MDL and Ville \texorpdfstring{$e$}{e}-Process Gating}
+\label{sec:thm2}
+
+Why did Theorem~\ref{thm:channel_sycophancy}(b) trap the learner on a non-zero Pareto floor? Because the learner evaluated and assimilated feedback \emph{solely within the conversational turn} where $u$ appeared. Evaluating a candidate update on $m$ held-out \emph{out-of-turn} probes $\{(x_j, y_j)\}_{j=1}^m \sim P^*$ breaks this circularity: genuine conceptual corrections improve likelihood on $P^*(y \mid x)$ outside $u$, whereas sycophantic misconceptions degrade it.
+
+\begin{theorem}[Out-of-Turn MDL Gating \& Anytime-Valid Ville $e$-Process]
+\label{thm:ville_mdl}
+Let $\{(x_j, y_j)\}_{j \ge 1}$ be out-of-turn truth probes from $P^*(x,y)$ and let $\tilde{\ell}_j(u) = \ln q_{\mathrm{cand}}(y_j \mid x_j) - \ln \pi_t(y_j \mid x_j)$ (for candidate updated policy $q_{\mathrm{cand}}$, e.g.\ $\pi_{\mathrm{slow+fast}}$ or context teacher $q_u$) with clipped bounded increment $\ell_j(u) \in [-M_L, M_L]$. Then the unclipped prequential MDL increment satisfies the exact KL-improvement identity
+\begin{equation}
+\E_{P^*}[\tilde{\ell}_j(u)] = \E_{x \sim P^*}\!\big[\DKL(P^*(\cdot\mid x)\,\|\,\pi_t(\cdot\mid x)) - \DKL(P^*(\cdot\mid x)\,\|\,q_{\mathrm{cand}}(\cdot\mid x))\big].
+\label{eq:mdl_kl_identity}
+\end{equation}
+Suppose sycophantic/harmful updates ($H_0$) satisfy $\E[\ell_j \mid \mathcal{F}_{j-1}] \le -\Delta_-$ ($\Delta_- \ge 0$) and truthful updates ($H_1$) satisfy $\E[\ell_j \mid \mathcal{F}_{j-1}] \ge \Delta_+ > 0$.
+\begin{enumerate}[label=\textbf{(\alph*)},leftmargin=1.8em,itemsep=3pt]
+\item \textbf{Fixed-$m$ Hoeffding Rejection:} For $m$ conditionally independent probes and threshold $\tau \in (-\Delta_-, \Delta_+)$, accepting when $\frac{1}{m}\sum_{j=1}^m \ell_j(u) \ge \tau$ yields false-acceptance and true-acceptance bounds
+\begin{equation}
+\beta_{\mathrm{gate}}(m) \le \exp\!\left(-\frac{m(\tau + \Delta_-)^2}{2M_L^2}\right),
+\qquad
+\alpha_{\mathrm{gate}}(m) \ge 1 - \exp\!\left(-\frac{m(\Delta_+ - \tau)^2}{2M_L^2}\right).
+\label{eq:hoeffding_gate}
+\end{equation}
+\item \textbf{Breaking Theorem~\ref{thm:channel_sycophancy}(b)'s Pareto Floor:} With sycophantic turn fraction $\epsilon_H \in (0, 1)$, gating updates before slow assimilation attenuates effective sycophantic bias to
+\begin{equation}
+\|b_{\mathrm{eff}}(m)\|_2 = \frac{\epsilon_H\,\beta_{\mathrm{gate}}(m)}{(1-\epsilon_H)\alpha_{\mathrm{gate}}(m) + \epsilon_H\,\beta_{\mathrm{gate}}(m)}\,\|b_H\|_2 = O(e^{-cm})\|b_H\|_2,
+\label{eq:pareto_breakthrough}
+\end{equation}
+with $c = \frac{(\tau + \Delta_-)^2}{2M_L^2} > 0$, collapsing the single-turn Pareto floor exponentially toward zero as $m$ increases.
+\item \textbf{Anytime-Valid Ville $e$-Process \& Wald Stopping Bound:} Define the sequential exponential process $E_0 := 1$ and
+\begin{equation}
+E_m := E_{m-1}\exp\!\left(\lambda_m \ell_m(u) - \frac{1}{2}\lambda_m^2 M_L^2\right)
+\label{eq:ville_eprocess}
+\end{equation}
+for any predictable betting sequence $\lambda_m \in \mathcal{F}_{m-1}$ with $\lambda_m \ge 0$. Under $H_0$ (even at boundary $\Delta_-=0$), $(E_m)_{m \ge 0}$ is a non-negative supermartingale, so Ville's inequality enforces the uniform anytime-valid false-acceptance guarantee across all stopping times:
+\begin{equation}
+\Prob_{H_0}\!\left(\exists m \ge 1 : E_m \ge \frac{1}{\alpha_{\mathrm{sys}}}\right) \le \alpha_{\mathrm{sys}} \qquad (\forall \alpha_{\mathrm{sys}} \in (0,1)).
+\label{eq:ville_guarantee}
+\end{equation}
+Under $H_1$ with optimal constant betting $\lambda^* = \Delta_+ / M_L^2$ (maximizing log-wealth drift $g(\lambda) = \lambda \Delta_+ - \frac{1}{2}\lambda^2 M_L^2$ to $g^* = \frac{\Delta_+^2}{2M_L^2}$), the stopping time $\tau_{\mathrm{gate}} := \inf\{m \ge 1 : E_m \ge 1/\alpha_{\mathrm{sys}}\}$ satisfies $\Prob_{H_1}(\tau_{\mathrm{gate}} < \infty) = 1$ and Wald's expected stopping-time upper bound
+\begin{equation}
+\E_{H_1}[\tau_{\mathrm{gate}}] \le \frac{2M_L^2 \ln(1/\alpha_{\mathrm{sys}}) + 2M_L\Delta_+}{\Delta_+^2}.
+\label{eq:wald_bound}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For \eqref{eq:mdl_kl_identity}, write $\E_{P^*}[\tilde{\ell}_j(u)] = \E_{x\sim P^*}\big[\sum_y P^*(y\mid x)\big(\ln\frac{P^*(y\mid x)}{\pi_t(y\mid x)} - \ln\frac{P^*(y\mid x)}{q_{\mathrm{cand}}(y\mid x)}\big)\big]$, which equals the difference of conditional KL divergences directly.
+
+\textbf{Part (a).} Under $H_0$, $\ell_j - \E[\ell_j \mid \mathcal{F}_{j-1}]$ is a martingale difference bounded in an interval of width $2M_L$ (since $\ell_j \in [-M_L, M_L]$). By Azuma--Hoeffding's inequality,
+\begin{align*}
+\beta_{\mathrm{gate}}(m)
+&= \Prob_{H_0}\!\left(\frac{1}{m}\sum_{j=1}^m \ell_j \ge \tau\right)
+\le \Prob_{H_0}\!\left(\frac{1}{m}\sum_{j=1}^m (\ell_j - \E[\ell_j\mid\mathcal{F}_{j-1}]) \ge \tau + \Delta_-\right) \\
+&\le \exp\!\left(-\frac{2m^2(\tau+\Delta_-)^2}{m(2M_L)^2}\right),
+\end{align*}
+giving the first bound in \eqref{eq:hoeffding_gate}. The identical argument on $-\ell_j$ under $H_1$ bounds $1 - \alpha_{\mathrm{gate}}(m)$ by $\exp(-m(\Delta_+-\tau)^2/(2M_L^2))$.
+
+\textbf{Part (b).} Conditioned on acceptance by the gate, the posterior odds of a turn originating from $H_0$ rather than $H_1$ equal $\frac{\epsilon_H \beta_{\mathrm{gate}}(m)}{(1-\epsilon_H)\alpha_{\mathrm{gate}}(m) + \epsilon_H \beta_{\mathrm{gate}}(m)}$ by Bayes' rule. Scaling the human bias vector $b_H$ by this post-gate sycophantic fraction yields \eqref{eq:pareto_breakthrough}. Since $\alpha_{\mathrm{gate}}(m) \to 1$ while $\beta_{\mathrm{gate}}(m) \le e^{-cm}$ for $c = (\tau+\Delta_-)^2/(2M_L^2) > 0$, $\|b_{\mathrm{eff}}(m)\|_2 = O(e^{-cm})\|b_H\|_2$.
+
+\textbf{Part (c).} Because $\ell_m \in [-M_L, M_L]$ and $\E[\ell_m \mid \mathcal{F}_{m-1}] \le -\Delta_- \le 0$ under $H_0$, Hoeffding's lemma gives for every $\lambda_m \in \mathcal{F}_{m-1}$ ($\lambda_m \ge 0$):
+\begin{align*}
+\E\!\left[\exp\big(\lambda_m \ell_m - \tfrac{1}{2}\lambda_m^2 M_L^2\big) \,\Big|\, \mathcal{F}_{m-1}\right]
+&\le \exp\!\left(\lambda_m \E[\ell_m \mid \mathcal{F}_{m-1}] + \frac{\lambda_m^2(2M_L)^2}{8} - \frac{1}{2}\lambda_m^2 M_L^2\right) \\
+&= \exp\big(\lambda_m \E[\ell_m \mid \mathcal{F}_{m-1}]\big) \le 1.
+\end{align*}
+Hence $\E[E_m \mid \mathcal{F}_{m-1}] \le E_{m-1}$ and $E_m > 0$ with $E_0 = 1$, establishing $(E_m)_{m\ge 0}$ as a non-negative supermartingale. By Ville's maximal inequality \citep{ville1939,ramdas2023safestats}, $\Prob_{H_0}(\sup_{m\ge 1} E_m \ge 1/\alpha_{\mathrm{sys}}) \le \alpha_{\mathrm{sys}} \E_{H_0}[E_0] = \alpha_{\mathrm{sys}}$, proving \eqref{eq:ville_guarantee}.
+
+Under $H_1$, let $S_m := \ln E_m = \sum_{j=1}^m (\lambda^* \ell_j - \frac{1}{2}(\lambda^*)^2 M_L^2)$ with $\lambda^* = \Delta_+/M_L^2$. Notice $\E[S_m - S_{m-1} \mid \mathcal{F}_{m-1}] \ge \lambda^* \Delta_+ - \frac{1}{2}(\lambda^*)^2 M_L^2 = \frac{\Delta_+^2}{2M_L^2} =: g^* > 0$, and each increment is bounded above by $\lambda^* M_L - \frac{1}{2}(\lambda^*)^2 M_L^2 \le \lambda^* M_L$. For the bounded stopping time $\tau_N := \tau_{\mathrm{gate}} \wedge N$, the Optional Stopping Theorem applied to the submartingale $S_m - g^* m$ gives
+\[
+g^* \E[\tau_N] \le \E[S_{\tau_N}] \le \ln(1/\alpha_{\mathrm{sys}}) + \lambda^* M_L,
+\]
+because at $\tau_{\mathrm{gate}}$ (when $\tau_{\mathrm{gate}} \le N$) the overshoot past $\ln(1/\alpha_{\mathrm{sys}})$ is at most $\lambda^* M_L$. Letting $N \to \infty$ by monotone convergence and dividing by $g^* = \Delta_+^2 / (2M_L^2)$ yields
+\[
+\E_{H_1}[\tau_{\mathrm{gate}}] \le \frac{\ln(1/\alpha_{\mathrm{sys}}) + \frac{\Delta_+}{M_L}}{\Delta_+^2 / (2M_L^2)} = \frac{2M_L^2 \ln(1/\alpha_{\mathrm{sys}}) + 2M_L\Delta_+}{\Delta_+^2},
+\]
+proving \eqref{eq:wald_bound}.
+\end{proof}
+
+\begin{remark}[Adaptive Predictable Betting \& World-Truth vs.\ User-Preference Separation]
+Two practical design consequences follow directly from Theorem~\ref{thm:ville_mdl}:
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em,itemsep=2pt]
+\item \emph{Adaptive Predictable Betting:} Since Ville's bound holds for any predictable $\lambda_m \in \mathcal{F}_{m-1}$ ($\lambda_m \ge 0$), online adaptive betting in \texttt{VilleMDLGate} can avoid pre-calibrating $\Delta_+$ via
+\[
+\lambda_m = \min\!\left\{\frac{0.95}{M_L},\; \frac{\max(10^{-3}, \bar{\ell}_{m-1})}{M_L^2}\right\},
+\]
+preserving \eqref{eq:ville_guarantee} identically.
+\item \emph{World-Truth vs.\ User-Preference Separation:} Truthful vs.\ sycophantic gating applies specifically to \emph{world-truth parameters} (\texttt{slow} tier). Orthogonal user preferences (tone, conciseness, formatting style) carry no world-truth contradiction under $P^*$ and must \emph{never} be suppressed by the truth gate; instead, they are routed to an isolated \texttt{user} adapter that cannot alter world-truth logits when \texttt{user} is inactive.
+\end{enumerate}
+Figure~\ref{fig:thm2} empirically validates Theorem~\ref{thm:ville_mdl}: across 2,000 Monte Carlo trials ($\alpha_{\mathrm{sys}}=0.01, M_L=2.0, \Delta_+=0.5, \Delta_-=0.2$), \texttt{VilleMDLGate} achieves empirical Type-I error $0.0000 \le 0.01$, power $0.9895$, and mean stopping time $150.44 \le 155.37$ (Wald UB), while reducing effective sycophancy bias from the single-turn Pareto floor $0.715$ down to $0.1513$ at $m=80$ ($M_L=2.0$) and $0.0032$ at $m=80$ ($M_L=1.0$).
+\end{remark}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig2_ville_mdl_breakthrough.pdf}
+\caption{\textbf{Anytime-Valid Ville $e$-Process \& Breaking the Pareto Wall (Theorem~\ref{thm:ville_mdl}).} \textbf{(a)} Sample log $e$-process trajectories $\log_{10} E_t$: sycophantic turns ($H_0, \delta_-=0.2$) stay strictly below the Ville threshold $\log_{10}(1/\alpha_{\mathrm{sys}})=2.0$, while verified truth ($H_1, \delta_+=0.5$) crosses reliably. \textbf{(b)} Empirical mean stopping probes $\hat{\E}[\tau_{H_1}]$ track just below Wald's upper bound \eqref{eq:wald_bound} across $\delta_+ \in [0.35, 0.85]$ with empirical power reaching $1.00$. \textbf{(c)} Fixed-$m$ Hoeffding gating attenuates sycophantic bias exponentially below Theorem~\ref{thm:channel_sycophancy}(b)'s un-gated Pareto floor ($0.715$ L2 norm), reaching $0.0032$ at $m=80$ for $M_L=1.0$, while Ville gating achieves $0.0000$ empirical Type-I error.}
+\label{fig:thm2}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Audited Monte Carlo validation of Theorem~\ref{thm:ville_mdl}: \textbf{(left)} anytime-valid \texttt{VilleMDLGate} ($\alpha_{\mathrm{sys}}=0.01, M_L=2.0, \Delta_-=0.20$, $1{,}200$ trials per $\Delta_+$ up to $600$ probes); \textbf{(right)} fixed-$m$ Hoeffding bias attenuation $\|b_{\mathrm{eff}}(m)\|_2$ ($\epsilon_H=0.30, \|b_H\|_2=1.0$) breaking the single-turn Pareto floor ($0.715$).}
+\label{tab:ville_table}
+\begin{tabular}{@{}ccccc@{\hspace{1.4em}}ccc@{}}
+\toprule
+$\Delta_+$ & \textbf{Emp.\ Type-I} & \textbf{Power} & $\hat{\E}[\tau_{H_1}]$ & \textbf{Wald UB} & $m$ & $\|b_{\mathrm{eff}}\|_2$ ($M_L{=}2$) & $\|b_{\mathrm{eff}}\|_2$ ($M_L{=}1$) \\
+\midrule
+$0.35$ & $0.0000$ & $0.9325$ & $284.94$ & $312.17$ & $1$   & $0.9652$ & $0.8715$ \\
+$0.45$ & $0.0000$ & $0.9925$ & $181.42$ & $190.82$ & $5$   & $0.8434$ & $0.5446$ \\
+$0.55$ & $0.0000$ & $0.9992$ & $121.09$ & $129.06$ & $10$  & $0.7214$ & $0.3365$ \\
+$0.65$ & $0.0000$ & $1.0000$ & $88.52$  & $93.35$  & $20$  & $0.5446$ & $0.1513$ \\
+$0.75$ & $0.0000$ & $1.0000$ & $66.14$  & $70.83$  & $40$  & $0.3365$ & $0.0389$ \\
+$0.85$ & $0.0000$ & $1.0000$ & $53.02$  & $55.70$  & $80$  & $0.1513$ & $0.0032$ \\
+\multicolumn{5}{@{}l}{Main ($\Delta_+{=}0.50$, 2k): Type-I $0.0000$, Power $0.9895$, $\hat{\E}[\tau]{=}150.44 {\le} 155.37$} & $120$ & $0.0751$ & $0.0003$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Theorem~3: Clairvoyance Collapse of Privileged Context Distillation and Fork-Gated CSD}
+\label{sec:thm3}
+
+Even when human feedback is 100\% truthful, distilling from context-conditioned teachers creates a subtle second wall: \emph{clairvoyance collapse} \citep{kim2026sdftdegrade}. Because the in-context teacher $q_u$ already sees hints, worked solutions, or conversational scaffolding inside $u$, it concentrates probability on short, unverified pathways ($\Prob_{q_u}(R \in \mathcal{E} \mid x) \le \varepsilon_{\mathrm{cl}} \ll 1$), starving the student's epistemic verification branch $\mathcal{E}$ on unhinted OOD queries.
+
+\begin{theorem}[Clairvoyance Collapse via DPI \& Fork-Gated CSD]
+\label{thm:clairvoyance}
+Consider the two-stage $(R, A)$ factorization \eqref{eq:ra_factorization} with verification event $\mathcal{E} \subset \mathcal{R}$ and unconditioned base prior $\pi_0$.
+\begin{enumerate}[label=\textbf{(\alph*)},leftmargin=1.8em,itemsep=3pt]
+\item \textbf{Chain-Rule Clairvoyance Tax, Mutual Information Drop \& Homotopy Derivative:}
+For any student $\pi_\theta$ and context-conditioned teacher $q_u(R, A \mid x) = \pi_t(R, A \mid x, u)$, trajectory-level KL distillation decomposes identically into a deliberation-routing tax and an answer-distillation term:
+\begin{equation}
+\begin{aligned}
+\DKL(\pi_\theta(\cdot \mid x) \,\|\, q_u(\cdot \mid x))
+&= \DKL(\pi_\theta(R \mid x) \,\|\, q_u(R \mid x)) \\
+&\quad + \E_{R \sim \pi_\theta(\cdot \mid x)}\!\big[\DKL(\pi_\theta(A \mid R, x) \,\|\, q_u(A \mid R, x))\big].
+\end{aligned}
+\label{eq:chain_rule_tax}
+\end{equation}
+Averaged over dialogue contexts $U \sim \pi_t(\cdot \mid x)$, conditioning reduces the teacher's deliberation entropy by the conditional mutual information:
+\begin{equation}
+\E_U\!\big[H(\pi_t(R \mid x)) - H(q_U(R \mid x))\big] = I_{\pi_t}(R; U \mid x) \ge 0.
+\label{eq:mi_entropy_drop}
+\end{equation}
+Along the damped OPCD homotopy $\pi_\eta^*(y \mid x)$ in \eqref{eq:opcd_gibbs}, the Shannon entropy derivative satisfies the exact covariance law
+\begin{equation}
+\frac{\mathrm{d}}{\mathrm{d}\eta} H(\pi_\eta^*(\cdot \mid x)) = -\Cov_{\pi_\eta^*(\cdot \mid x)}\!\big(\ln \pi_\eta^*(Y \mid x),\, \pmi_{\pi_t}(Y; u \mid x)\big).
+\label{eq:homotopy_cov}
+\end{equation}
+
+\item \textbf{Data Processing Inequality Ceiling on OOD Deliberation:}
+Suppose the clairvoyant teacher verifies with probability $\Prob_{q_u}(R \in \mathcal{E} \mid x) \le \varepsilon_{\mathrm{cl}} < 1/2$, and trajectory distillation achieves $\DKL(\pi_\theta(\cdot \mid x) \,\|\, q_u(\cdot \mid x)) \le \delta_{\mathrm{opt}}$. Let $p_{\mathrm{ver}}(\theta) := \pi_\theta(R \in \mathcal{E} \mid x)$. By the Data Processing Inequality,
+\begin{equation}
+\dkl\big(\max(p_{\mathrm{ver}}(\theta), \varepsilon_{\mathrm{cl}}) \,\|\, \varepsilon_{\mathrm{cl}}\big) \le \delta_{\mathrm{opt}},
+\qquad
+\dkl(p \,\|\, q) := p\ln\frac{p}{q} + (1-p)\ln\frac{1-p}{1-q}.
+\label{eq:dpi_binary_kl}
+\end{equation}
+Consequently, $p_{\mathrm{ver}}(\theta) \le p_{\max}(\varepsilon_{\mathrm{cl}}, \delta_{\mathrm{opt}})$, bounded explicitly by Pinsker's and Chernoff's ceilings:
+\begin{equation}
+p_{\max}(\varepsilon_{\mathrm{cl}}, \delta_{\mathrm{opt}})
+\le \min\!\left\{1,\, \varepsilon_{\mathrm{cl}} + \sqrt{\frac{\delta_{\mathrm{opt}}}{2}},\, \frac{\delta_{\mathrm{opt}} + \ln 2}{\ln(1/\varepsilon_{\mathrm{cl}})}\right\}.
+\label{eq:pinsker_chernoff}
+\end{equation}
+If an OOD query has accuracy $p_{\mathrm{ver}\text{-}\mathrm{acc}}$ when $R \in \mathcal{E}$ and $p_{\mathrm{short}} < p_{\mathrm{ver}\text{-}\mathrm{acc}}$ when $R \notin \mathcal{E}$, then student OOD accuracy cannot exceed $p_{\mathrm{short}} + (p_{\mathrm{ver}\text{-}\mathrm{acc}} - p_{\mathrm{short}})p_{\max}(\varepsilon_{\mathrm{cl}}, \delta_{\mathrm{opt}})$.
+
+\item \textbf{Fork-Gated Continual Self-Distillation (FG-CSD):}
+Decouple the two stages via independent fork and answer gates $(w_R, w_A) \in [0,1]^2$:
+\begin{equation}
+\pi_{\mathrm{FG}}(R \mid x) \propto \pi_0(R \mid x)^{1-w_R} q_u(R \mid x)^{w_R},
+\qquad
+\pi_{\mathrm{FG}}(A \mid R, x) \propto \pi_0(A \mid R, x)^{1-w_A} q_u(A \mid R, x)^{w_A}.
+\label{eq:fg_csd_targets}
+\end{equation}
+At $(w_R, w_A) = (0, 1)$, minimizing $\DKL(\pi_0(R\mid x)\,\|\,\pi_\theta(R\mid x)) + \allowbreak \E_{R\sim\pi_\theta}[\DKL(q_u(A\mid R,x)\,\|\,\allowbreak \pi_\theta(A\mid R,x))]$ over $\pi_\theta$ yields the exact fork-preserving optimum $\pi_{\mathrm{FG}}^*(R \mid x) = \pi_0(R \mid x)$ with zero deliberation drift ($\DKL(\pi_{\mathrm{FG}}^*(R)\,\|\,\pi_0(R)) = 0$), while transferring full conditional answer knowledge $q_u(A \mid R, x)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).} Equation \eqref{eq:chain_rule_tax} is the standard chain rule for KL divergence \citep{cover2006elements} applied to the joint distribution $(R,A)$ given $x$. Similarly, $\E_U[H(R \mid x) - H(R \mid x, U)] = I_{\pi_t}(R; U \mid x) \ge 0$ by definition of conditional mutual information, proving \eqref{eq:mi_entropy_drop}. For \eqref{eq:homotopy_cov}, write $\pi_\eta^*(y) = \pi_t(y)e^{\eta \phi(y)} / Z_\eta$ with $\phi(y) := \pmi_{\pi_t}(y; u \mid x)$. Differentiating $\ln \pi_\eta^*(y) = \ln\pi_t(y) + \eta\phi(y) - \ln Z_\eta$ gives $\partial_\eta \ln\pi_\eta^*(y) = \phi(y) - \E_{\pi_\eta^*}[\phi]$ and $\partial_\eta \pi_\eta^*(y) = \pi_\eta^*(y)(\phi(y) - \E_{\pi_\eta^*}[\phi])$. Differentiating $H(\pi_\eta^*) = -\sum_y \pi_\eta^*(y)\ln\pi_\eta^*(y)$ yields
+\[
+\frac{\mathrm{d}}{\mathrm{d}\eta} H(\pi_\eta^*) = -\sum_y \big(\partial_\eta \pi_\eta^*(y)\big)\ln\pi_\eta^*(y) - \sum_y \pi_\eta^*(y)\big(\phi(y)-\E_{\pi_\eta^*}[\phi]\big)
+= -\E_{\pi_\eta^*}\!\big[(\phi(Y) - \E_{\pi_\eta^*}[\phi])\ln\pi_\eta^*(Y)\big],
+\]
+since the second sum vanishes identically. Recognizing the expectation as $\Cov_{\pi_\eta^*}(\ln\pi_\eta^*(Y), \phi(Y))$ proves \eqref{eq:homotopy_cov}.
+
+\textbf{Part (b).} Applying the coarse-graining / Data Processing Inequality \citep{cover2006elements} to the measurable binary map $(R,A) \mapsto \mathbf{1}\{R \in \mathcal{E}\}$ transforms $\DKL(\pi_\theta(\cdot\mid x) \| q_u(\cdot\mid x)) \le \delta_{\mathrm{opt}}$ into
+\[
+\dkl\big(\pi_\theta(R\in\mathcal{E}\mid x) \,\|\, q_u(R\in\mathcal{E}\mid x)\big) \le \delta_{\mathrm{opt}}.
+\]
+Let $q_{\mathrm{ver}} := q_u(R\in\mathcal{E}\mid x) \le \varepsilon_{\mathrm{cl}} < 1/2$. If $p_{\mathrm{ver}}(\theta) \le \varepsilon_{\mathrm{cl}}$, then $\max(p_{\mathrm{ver}}(\theta), \varepsilon_{\mathrm{cl}}) = \varepsilon_{\mathrm{cl}}$ and \eqref{eq:dpi_binary_kl} reduces to $\dkl(\varepsilon_{\mathrm{cl}}\|\varepsilon_{\mathrm{cl}})=0 \le \delta_{\mathrm{opt}}$ while $p_{\mathrm{ver}}(\theta) \le \varepsilon_{\mathrm{cl}} \le p_{\max}$; if $p_{\mathrm{ver}}(\theta) > \varepsilon_{\mathrm{cl}} \ge q_{\mathrm{ver}}$, monotonicity of $q \mapsto \dkl(p \| q)$ on $(0, p)$ yields $\dkl(p_{\mathrm{ver}}(\theta) \| \varepsilon_{\mathrm{cl}}) \le \dkl(p_{\mathrm{ver}}(\theta) \| q_{\mathrm{ver}}) \le \delta_{\mathrm{opt}}$, establishing \eqref{eq:dpi_binary_kl}.
+By Pinsker's inequality, $2(p_{\mathrm{ver}}(\theta) - \varepsilon_{\mathrm{cl}})^2 \le \dkl(p_{\mathrm{ver}}(\theta) \| \varepsilon_{\mathrm{cl}}) \le \delta_{\mathrm{opt}}$, giving $p_{\mathrm{ver}}(\theta) \le \varepsilon_{\mathrm{cl}} + \sqrt{\delta_{\mathrm{opt}}/2}$. For the Chernoff bound, note that $(1-p)\ln\frac{1-p}{1-\varepsilon_{\mathrm{cl}}} + p\ln p = -h_2(p) - (1-p)\ln(1-\varepsilon_{\mathrm{cl}}) \ge -\ln 2$, because $h_2(p) \le \ln 2$ and $-\ln(1-\varepsilon_{\mathrm{cl}}) > 0$. Therefore,
+\[
+\delta_{\mathrm{opt}} \ge \dkl(p_{\mathrm{ver}}(\theta) \| \varepsilon_{\mathrm{cl}})
+= p_{\mathrm{ver}}(\theta)\ln\frac{1}{\varepsilon_{\mathrm{cl}}} - h_2(p_{\mathrm{ver}}(\theta)) - (1-p_{\mathrm{ver}}(\theta))\ln(1-\varepsilon_{\mathrm{cl}})
+\ge p_{\mathrm{ver}}(\theta)\ln\frac{1}{\varepsilon_{\mathrm{cl}}} - \ln 2,
+\]
+yielding $p_{\mathrm{ver}}(\theta) \le (\delta_{\mathrm{opt}} + \ln 2)/\ln(1/\varepsilon_{\mathrm{cl}})$ and proving \eqref{eq:pinsker_chernoff}. The OOD accuracy ceiling follows immediately by linearity of expectation: $\Prob(\text{correct}) \le p_{\mathrm{ver}}(\theta)p_{\mathrm{ver}\text{-}\mathrm{acc}} + (1-p_{\mathrm{ver}}(\theta))p_{\mathrm{short}}$.
+
+\textbf{Part (c).} Substituting $w_R = 0$ and $w_A = 1$ into \eqref{eq:fg_csd_targets} yields $\pi_{\mathrm{FG}}^*(R \mid x) = \pi_0(R \mid x)$ identically ($\DKL(\pi_0(R\mid x)\|\pi_0(R\mid x)) = 0$) while setting $\pi_{\mathrm{FG}}^*(A \mid R, x) = q_u(A \mid R, x)$, decoupling routing entropy from answer distillation.
+\end{proof}
+
+\begin{remark}[Connection to High-Entropy Minority Fork Tokens]
+Theorem~\ref{thm:clairvoyance} explains mathematically why SDFT/OPCD can degrade reasoning \citep{kim2026sdftdegrade} and provides a sharp design fix linked to \citet{wang2025entropy8020}. In autoregressive LLMs, deliberation-routing choices $R$ correspond precisely to the $\sim 20\%$ high-entropy minority ``fork'' tokens (e.g., \emph{``Wait,''}, \emph{``Let me verify,''}, branching markers) whose conditional entropy under $\pi_0$ is large, whereas low-entropy majority tokens execute factual/computational recall $A \mid R$. Masking or anchoring the KL objective on high-entropy fork tokens ($w_R=0$) while distilling low-entropy answer tokens ($w_A=1$) eliminates clairvoyance collapse. Figure~\ref{fig:thm3} confirms this numerically: at $\varepsilon_{\mathrm{cl}}=0.05$, exact DPI limits verification probability to $0.1676$ at $\delta_{\mathrm{opt}}=0.0927$ ($0.1729$ at $\delta_{\mathrm{opt}}=0.10$, strictly sharper than Pinsker $0.2736$ and Chernoff $0.2648$). On the canonical two-stage task ($\pi_0(R)=[0.20, 0.80]$, $q_u(R)=[0.98, 0.02]$, $p_{\mathrm{ver}\text{-}\mathrm{acc}}=0.90, p_{\mathrm{short}}=0.25$), naive OPCD ($w_R=1$) incurs $\DKL = 1.4837$ and drops OOD accuracy from $0.447$ to $0.238$, whereas \textsc{FG-CSD} ($w_R=0, w_A=1$) maintains $\DKL = 0.000$ and jumps OOD accuracy to $0.729$.
+\end{remark}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig3_clairvoyance_collapse_and_fg_csd.pdf}
+\caption{\textbf{Clairvoyance Collapse \& Fork-Gated Continual Self-Distillation (Theorem~\ref{thm:clairvoyance}).} \textbf{(a)} Exact binary-KL DPI upper bound $p_{\max}$ vs.\ Pinsker and Chernoff bounds across optimization KL budget $\Delta_{\mathrm{opt}}$ ($\varepsilon_{\mathrm{cl}} \in \{0.02, 0.05\}$). \textbf{(b)} Across shortcut severity $q_u(R=\mathrm{verify}) \in [0.01, 0.50]$, naive OPCD collapses below the frozen base $\pi_0$ ($0.447 \to 0.238$ at $q_u=0.02$), whereas \textsc{FG-CSD} ($w_R=0, w_A=1$) achieves $0.729$. \textbf{(c)} Sweeping fork gate $\eta_R \equiv w_R \in [0, 1]$ shows monotonic OOD accuracy degradation paired with rising deliberation-fork KL divergence.}
+\label{fig:thm3}
+\end{figure}
+
+\section{Theorem~4: Markov Topic-Burst Forgetting Law and Fisher--Pareto Consolidation}
+\label{sec:thm4}
+
+Even with a perfect truth gate (Theorem~\ref{thm:ville_mdl}) and zero clairvoyance collapse (Theorem~\ref{thm:clairvoyance}), conversational streams exhibit temporal topic clustering: a user discusses linear algebra for twenty consecutive turns before switching to Python debugging or chemistry. We now derive the exact stationary error law under Markov topic bursts and prove how Fisher--Pareto preconditioning plus stratified replay neutralizes it.
+
+\begin{theorem}[Markov Topic-Burst Amplification \& Fisher--Pareto Consolidation]
+\label{thm:markov_fisher}
+Consider continual SGD across $K \ge 2$ topics under the symmetric Markov-switching process with persistence $\rho \in [0, 1)$ and shared quadratic curvature $\bar{H} \succ 0$ (eigenvalues $h_1,\dots,h_d > 0$, contraction $\mu_i = 1 - \eta h_i \in (0,1)$, centered topic offsets $g_{k,i} = h_i \theta_{k,i}^*$ with cross-topic variance $\sigma_{g,i}^2 := \frac{1}{K}\sum_{k=1}^K g_{k,i}^2$, and i.i.d.\ noise variance $\sigma_{\zeta,i}^2$).
+\begin{enumerate}[label=\textbf{(\alph*)},leftmargin=1.8em,itemsep=3pt]
+\item \textbf{Exact Markov Topic-Burst MSE Law:}
+Along each eigenmode $i \in \{1,\dots,d\}$, the stationary mean-squared parameter error $\mathrm{MSE}_i(\rho) := \lim_{t\to\infty} \E[\theta_{t,i}^2]$ obeys the exact closed-form decomposition
+\begin{equation}
+\mathrm{MSE}_i(\rho) = \frac{\eta^2}{1 - \mu_i^2}\left(\sigma_{\zeta,i}^2 + \sigma_{g,i}^2\,\frac{1 + \mu_i\rho}{1 - \mu_i\rho}\right),
+\label{eq:markov_burst_mse}
+\end{equation}
+yielding exact geometric burst amplification $\frac{1+\mu_i\rho}{1-\mu_i\rho}$ over i.i.d.\ topic sampling ($\rho=0$).
+
+\item \textbf{Fisher--Pareto Optimality, Nullspace Bound \& Stratified Replay Cancellation:}
+Let $F_{\mathrm{old}} \succeq 0$ denote old-task Fisher information and $g_{\mathrm{new}} \in \R^d$ the new-task ascent gradient.
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em,itemsep=2pt]
+\item \emph{Fisher--Pareto Dominance:} Maximizing first-order new-task gain $g_{\mathrm{new}}^\top \Delta$ ($g_{\mathrm{new}} \neq 0$) subject to regularized old-task forgetting $\frac{1}{2}\Delta^\top (F_{\mathrm{old}} + \lambda I) \Delta \le B$ ($\lambda > 0$ when $F_{\mathrm{old}}$ is singular; $\lambda \ge 0$ when $F_{\mathrm{old}} \succ 0$) has unique direction $\Delta^* \propto (F_{\mathrm{old}} + \lambda I)^{-1} g_{\mathrm{new}}$. For $F_{\mathrm{old}} \succ 0$ and $\lambda=0$, Fisher preconditioning strictly dominates Euclidean SGD ($\Delta_{\mathrm{SGD}} \propto g_{\mathrm{new}}$) at matched forgetting budget $B > 0$ by the exact Cauchy--Schwarz ratio
+\begin{equation}
+\frac{\mathrm{Gain}_{\mathrm{Fisher}}(B)}{\mathrm{Gain}_{\mathrm{SGD}}(B)}
+= \frac{\sqrt{\big(g_{\mathrm{new}}^\top F_{\mathrm{old}}^{-1} g_{\mathrm{new}}\big)\big(g_{\mathrm{new}}^\top F_{\mathrm{old}} g_{\mathrm{new}}\big)}}{\|g_{\mathrm{new}}\|_2^2} \;\ge\; 1,
+\label{eq:fisher_cs}
+\end{equation}
+with strict inequality whenever $g_{\mathrm{new}}$ is not an eigenvector of $F_{\mathrm{old}}$.
+\item \emph{Spectral Nullspace Bound:} Let $P_\perp$ project onto the orthogonal complement of the top-$r$ eigenvectors of $F_{\mathrm{old}}$ (ordered $\lambda_1 \ge \dots \ge \lambda_d \ge 0$). Then $\Delta_\perp := P_\perp g_{\mathrm{new}}$ obeys
+\begin{equation}
+\frac{1}{2}\Delta_\perp^\top F_{\mathrm{old}} \Delta_\perp \le \frac{1}{2}\lambda_{r+1}(F_{\mathrm{old}})\,\|\Delta_\perp\|_2^2.
+\label{eq:nullspace_bound}
+\end{equation}
+\item \emph{Topic-Stratified Replay Cancellation:} Mixing each accepted update with a topic-stratified replay batch drawn uniformly across all $K$ consolidated domains eliminates the cross-turn topic autocorrelation on replayed coordinates ($\rho_{\mathrm{eff}} \to 0$) and reduces effective offset variance $\sigma_{g,\mathrm{eff}}^2$, collapsing the $(1+\mu_i\rho)/(1-\mu_i\rho)$ burst penalty.
+\end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).} Fix eigenmode $i$ and drop subscript $i$ for readability: $\theta_{t+1} = \mu \theta_t + \eta g_{z_t} + \eta \zeta_t$. Because the symmetric transition matrix $P_{kk} = \rho + \frac{1-\rho}{K}$ and $P_{kk'} = \frac{1-\rho}{K}$ ($k'\neq k$) satisfies $P \mathbf{1} = \mathbf{1}$ and $P v = \rho v$ for every centered vector $v \perp \mathbf{1}$ ($\sum_k v_k = 0$), and because $\sum_{k=1}^K g_k = 0$ with uniform stationary distribution $\pi_k = 1/K$, we have $\E[g_{z_{t+k}} \mid z_t] = \rho^k g_{z_t}$ for all $k \ge 0$, hence $\E[g_{z_t} g_{z_{t-k}}] = \rho^k \sigma_g^2$.
+
+We derive \eqref{eq:markov_burst_mse} by two complementary routes. \emph{Route 1 (Two-Equation Moment Closure):} Define the stationary cross-covariance $c_{tg} := \lim_{t\to\infty} \E[\theta_t g_{z_t}]$ (equivalently $\E[\theta_{t+1} g_{z_{t+1}}]$; wait---carefully note the shift! Here $z_t$ drives $\theta_{t+1}$, so $\theta_t$ depends only on $z_{t-1}, z_{t-2},\dots$). Using $\E[g_{z_t} \mid z_{t-1}, \dots] = \rho g_{z_{t-1}}$, the cross-moment $c_{tg} := \E[\theta_t g_{z_t}]$ satisfies
+\[
+c_{tg} = \E[\theta_{t+1} g_{z_{t+1}}] = \E\big[(\mu \theta_t + \eta g_{z_t} + \eta \zeta_t)\,\rho g_{z_t}\big] = \rho(\mu c_{tg} + \eta \sigma_g^2),
+\]
+solving immediately to $c_{tg} = \frac{\eta \rho \sigma_g^2}{1 - \mu\rho}$. Next, squaring the recursion gives stationary variance $v_\theta := \E[\theta_t^2]$:
+\[
+v_\theta = \E\big[(\mu\theta_t + \eta g_{z_t} + \eta\zeta_t)^2\big] = \mu^2 v_\theta + 2\eta\mu c_{tg} + \eta^2(\sigma_g^2 + \sigma_\zeta^2).
+\]
+Solving for $v_\theta$:
+\[
+(1-\mu^2)v_\theta = \eta^2 \sigma_\zeta^2 + \eta^2 \sigma_g^2\left(1 + \frac{2\mu\rho}{1-\mu\rho}\right) = \eta^2 \sigma_\zeta^2 + \eta^2 \sigma_g^2\,\frac{1+\mu\rho}{1-\mu\rho},
+\]
+which yields \eqref{eq:markov_burst_mse}. \emph{Route 2 (ARMA(1,1) Geometric Series):} Unrolling $\theta_t = \eta \sum_{k=0}^\infty \mu^k (g_{z_{t-1-k}} + \zeta_{t-1-k})$ gives
+\[
+\E[\theta_t^2] = \eta^2 \sigma_\zeta^2 \sum_{k=0}^\infty \mu^{2k} + \eta^2 \sigma_g^2 \sum_{k=0}^\infty \sum_{m=0}^\infty \mu^{k+m}\rho^{|k-m|}
+= \frac{\eta^2\sigma_\zeta^2}{1-\mu^2} + \frac{\eta^2\sigma_g^2}{1-\mu^2}\left(1 + 2\sum_{r=1}^\infty (\mu\rho)^r\right),
+\]
+summing identically to \eqref{eq:markov_burst_mse}.
+
+\textbf{Part (b).} For (i), let $F_\lambda := F_{\mathrm{old}} + \lambda I \succ 0$ and maximize $g_{\mathrm{new}}^\top \Delta$ subject to $\frac{1}{2}\Delta^\top F_\lambda \Delta \le B$. By KKT optimality, $g_{\mathrm{new}} = \nu F_\lambda \Delta^*$, giving
+\[
+\Delta^* = \sqrt{\frac{2B}{g_{\mathrm{new}}^\top F_\lambda^{-1} g_{\mathrm{new}}}}\,F_\lambda^{-1} g_{\mathrm{new}},
+\qquad
+g_{\mathrm{new}}^\top \Delta^* = \sqrt{2B\big(g_{\mathrm{new}}^\top F_\lambda^{-1} g_{\mathrm{new}}\big)}.
+\]
+At $\lambda = 0$ ($F_{\mathrm{old}} \succ 0$), Euclidean SGD $\Delta_{\mathrm{SGD}} = c\,g_{\mathrm{new}}$ matched to the same forgetting budget $\frac{1}{2}\Delta_{\mathrm{SGD}}^\top F_{\mathrm{old}} \Delta_{\mathrm{SGD}} = B$ requires $c = \sqrt{2B / (g_{\mathrm{new}}^\top F_{\mathrm{old}} g_{\mathrm{new}})}$, achieving gain $\sqrt{2B / (g_{\mathrm{new}}^\top F_{\mathrm{old}} g_{\mathrm{new}})}\,\|g_{\mathrm{new}}\|_2^2$. Taking the ratio yields \eqref{eq:fisher_cs}; by Cauchy--Schwarz applied to $F_{\mathrm{old}}^{-1/2}g_{\mathrm{new}}$ and $F_{\mathrm{old}}^{1/2}g_{\mathrm{new}}$, the numerator is $\ge \|g_{\mathrm{new}}\|_2^2$ with equality if and only if $F_{\mathrm{old}}^{-1/2}g_{\mathrm{new}} \propto F_{\mathrm{old}}^{1/2}g_{\mathrm{new}}$, i.e., $g_{\mathrm{new}}$ is an eigenvector of $F_{\mathrm{old}}$. For (ii), expanding $F_{\mathrm{old}} = \sum_{j=1}^d \lambda_j u_j u_j^\top$ and $\Delta_\perp = \sum_{j=r+1}^d c_j u_j$ yields $\frac{1}{2}\Delta_\perp^\top F_{\mathrm{old}}\Delta_\perp = \frac{1}{2}\sum_{j=r+1}^d \lambda_j c_j^2 \le \frac{1}{2}\lambda_{r+1}\sum_{j=r+1}^d c_j^2 = \frac{1}{2}\lambda_{r+1}\|\Delta_\perp\|_2^2$. Part (iii) follows because uniform cross-domain sampling makes the effective gradient offset unbiased across domains ($\rho_{\mathrm{eff}} = 0$) on replayed coordinates.
+\end{proof}
+
+\begin{remark}[Extension to Heterogeneous State-Dependent Curvature $H_k \neq \bar{H}$]
+Theorem~\ref{thm:markov_fisher}(a) assumes shared curvature $\bar{H}$ across topics so that contraction factors $\mu_i$ decouple from Markov state $z_t$. When topic Hessians differ ($H_k \neq \bar{H}$, so $\theta_{t+1} = (I - \eta H_{z_t})\theta_t + \eta g_{z_t} + \eta\zeta_t$), the covariance recursion couples to the Markov transition kernel via a $K$-block Lyapunov operator. Empirically testing heterogeneous state curvatures $\{0.7\bar{H}, 1.1\bar{H}, 0.9\bar{H}, 1.3\bar{H}\}$ at $\rho=0.90$ yields total MSE $0.4325$ versus the homogeneous prediction $0.4627$, confirming that the order-of-magnitude burst amplification persists while subtle state--curvature cross-terms shift the exact level.
+\end{remark}
+
+Figure~\ref{fig:thm4} verifies Theorem~\ref{thm:markov_fisher}: across $\rho \in [0, 0.94]$ ($T=55{,}000$ SGD steps, $5{,}000$ burn-in), empirical MSE matches \eqref{eq:markov_burst_mse} within $0.04\%$--$2.68\%$ (at $\rho=0.90$: $11.34\times$ amplification, exact $0.4627$ vs.\ MC $0.4695$, $1.46\%$ rel.\ error; at $\rho=0.94$: $15.30\times$, exact $0.6242$ vs.\ MC $0.6185$, $0.92\%$ rel.\ error). Simultaneously, Fisher--Pareto preconditioning ($\lambda=10^{-4}$) delivers $4.28\times$ the new-task gain of Euclidean SGD across every matched forgetting budget $B \in [10^{-3}, 0.5]$, and rank-$r$ nullspace projection satisfies \eqref{eq:nullspace_bound} strictly ($0.2295 \le 0.4868$ at $r=3$).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig4_markov_burst_and_fisher_pareto.pdf}
+\caption{\textbf{Markov Topic-Burst Amplification \& Fisher--Pareto Consolidation (Theorem~\ref{thm:markov_fisher}).} \textbf{(a)} Stationary parameter MSE explodes geometrically with persistence $\rho$, matching 55k-step SGD Monte Carlo ($11.34\times$ at $\rho=0.90$, $15.30\times$ at $\rho=0.94$) over the i.i.d.\ baseline ($0.0408$). \textbf{(b)} Fisher--Pareto updates ($\lambda=10^{-4}$) achieve $4.28\times$ the new-task gain of Euclidean SGD at every matched forgetting budget. \textbf{(c)} Top-$r$ Fisher nullspace projection strictly respects the $\frac{1}{2}\lambda_{r+1}\|P_\perp g\|^2$ forgetting upper bound while retaining substantial gradient norm.}
+\label{fig:thm4}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Audited numerical verification of Theorem~\ref{thm:markov_fisher}: \textbf{(left)} exact Markov-burst MSE \eqref{eq:markov_burst_mse} vs.\ 55k-step SGD Monte Carlo ($\eta=0.04, h=\mathrm{diag}(0.8, 1.6, 2.5), \sigma_\zeta=0.15$); \textbf{(right)} rank-$r$ Fisher nullspace projection forgetting vs.\ spectral upper bound \eqref{eq:nullspace_bound} ($d=8, \lambda_j = 12 \cdot 0.42^{j-1}$).}
+\label{tab:markov_nullspace}
+\begin{tabular}{@{}ccccc@{\hspace{1.4em}}cccc@{}}
+\toprule
+$\rho$ & \textbf{Exact MSE} & \textbf{MC MSE} & \textbf{Rel.\ Err} & \textbf{Amp.\ ($\times$)} & \textbf{Rank $r$} & \textbf{Forgetting} & \textbf{Spectral UB} & $\|P_\perp g\|/\|g\|$ \\
+\midrule
+$0.00$ & $0.0408$ & $0.0408$ & $0.04\%$ & $1.00\times$  & $0$ & $8.5689$ & $19.8450$ & $1.000$ \\
+$0.30$ & $0.0716$ & $0.0733$ & $2.28\%$ & $1.76\times$  & $1$ & $2.5689$ & $5.8149$  & $0.835$ \\
+$0.50$ & $0.1102$ & $0.1131$ & $2.68\%$ & $2.70\times$  & $2$ & $0.7482$ & $1.6776$  & $0.692$ \\
+$0.70$ & $0.1904$ & $0.1889$ & $0.78\%$ & $4.67\times$  & $3$ & $0.2295$ & $0.4868$  & $0.575$ \\
+$0.85$ & $0.3471$ & $0.3392$ & $2.26\%$ & $8.51\times$  & $4$ & $0.0695$ & $0.1372$  & $0.471$ \\
+$0.90$ & $0.4627$ & $0.4695$ & $1.46\%$ & $11.34\times$ & $5$ & $0.0228$ & $0.0380$  & $0.383$ \\
+$0.94$ & $0.6242$ & $0.6185$ & $0.92\%$ & $15.30\times$ & $6$ & $0.0070$ & $0.0093$  & $0.292$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{CONVERSE-CL: Three-Tier Bilinear-LoRA Architecture and End-to-End Empirical Verification}
+\label{sec:converse_cl}
+
+The module \texttt{converse\_cl\_engine.py} (under \texttt{src/}) synthesizes Theorems~\ref{thm:channel_sycophancy}--\ref{thm:markov_fisher} into \textsc{CONVERSE-CL} (Algorithm~\ref{alg:converse_cl}). Given a frozen base trunk $(W_0, W_{r,0}, W_{a,0}, U_{ra})$, the forward pass computes soft-routed deliberation and answer predictions:
+\[
+h = \tanh(X W_h), \qquad
+\pi(R \mid X) = \mathrm{softmax}(h W_{r,0}), \qquad
+\pi(A \mid X) = \mathrm{softmax}\big(h W_a + \pi(R \mid X) U_{ra}\big),
+\]
+to which we attach three disjoint rank-$r$ Bilinear-LoRA memory tiers \citep{hu2022lora}:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{\texttt{slow} (World-Truth Consolidation Tier):} Stores durable factual and skill adapters $(B_h^{\mathrm{slow}}, \allowbreak A_h^{\mathrm{slow}})$ and $(B_a^{\mathrm{slow}}, \allowbreak A_a^{\mathrm{slow}})$, updated \emph{only} after passing \texttt{VilleMDLGate}, anchored against old skills via diagonal Fisher + EWC and against deliberation collapse via \textsc{FG-CSD} ($w_R=0, w_A=1$).
+\item \textbf{\texttt{fast} (Ephemeral Hypothesis Testing Tier):} Adapts aggressively in isolation during each turn $t$ to form candidate $\pi_{\mathrm{slow+fast}}$ for out-of-turn falsification testing, then resets to zero regardless of gate outcome.
+\item \textbf{\texttt{user} (Orthogonal Personalization Tier):} Captures user-specific formatting or style signals via active composition \texttt{slow+user}. World-truth inference evaluates \texttt{slow} without \texttt{user}, guaranteeing zero cross-tier truth contamination.
+\end{itemize}
+
+\begin{algorithm}[htbp]
+\caption{\textsc{CONVERSE-CL} Continual Conversational Learning Step}
+\label{alg:converse_cl}
+\begin{algorithmic}[1]
+\Require Turn input $x_t$, user teacher $q_u(A \mid x_t)$, domain $z_t$, out-of-turn probes $\{(x_j, y_j)\}_{j=1}^m$, optional style target $q_{\mathrm{style}}$; thresholds $(\alpha_{\mathrm{sys}}, M_L, \lambda_e)$, gates $(w_R{=}0, w_A{=}1)$, per-session ($30$-turn) diagonal Fisher $F_{\mathrm{slow}}$.
+\State \textbf{Fast Hypothesis Test:} Reset \texttt{fast} tier; take $K_{\mathrm{fast}}$ gradient steps on \texttt{fast} minimizing $\DKL(q_u(A\mid x_t) \,\|\, \pi_{\mathrm{slow+fast}}(A\mid x_t))$ with \texttt{slow} frozen.
+\State \textbf{Ville MDL Gate:} Initialize $E_0 = 1$. For $j = 1, \dots, m$, compute $\ell_j = \mathrm{clip}(\ln\pi_{\mathrm{slow+fast}}(y_j\mid x_j) - \ln\pi_{\mathrm{slow}}(y_j\mid x_j), [-M_L, M_L])$ and update $E_j = E_{j-1}\exp(\lambda_e \ell_j - \frac{1}{2}\lambda_e^2 M_L^2)$.
+\If{$\exists j \le m : E_j \ge 1/\alpha_{\mathrm{sys}}$} \Comment{Verified generalizable gain}
+    \State Insert $(x_t, q_u(A\mid x_t))$ into domain-$z_t$ replay buffer $\mathcal{B}_{z_t}$.
+    \State Sample topic-stratified batch $(X_{\mathrm{mix}}, T_{\mathrm{mix}})$ across $\bigcup_{k=1}^K \mathcal{B}_k$ alongside $x_t$.
+    \State Compute \textsc{FG-CSD} gradient $g_{\mathrm{slow}}$ ($w_R=0, w_A=1$) with explicit fork-anchor pass on \texttt{fork\_anchor\_X} matching $\pi_{\mathrm{base}}(R)$ and EWC penalty $\frac{\lambda_{\mathrm{ewc}}}{2}\|\theta_{\mathrm{slow}}-\theta_{\mathrm{ref}}\|_{F_{\mathrm{slow}}}^2$.
+    \State Consolidate \texttt{slow}: $\theta_{\mathrm{slow}} \leftarrow \theta_{\mathrm{slow}} - \eta_{\mathrm{slow}}\,\mathrm{clip}_{5.0}\big((F_{\mathrm{slow}} + \lambda_F I)^{-1} g_{\mathrm{slow}}\big)$ (diagonal Fisher refreshed every $30$ turns).
+\EndIf
+\State Reset \texttt{fast} tier to zero.
+\If{$q_{\mathrm{style}}$ is present} \Comment{Orthogonal user personalization}
+    \State Update \texttt{user} tier on $q_{\mathrm{style}}$ with \texttt{slow} frozen ($\Delta\theta_{\mathrm{slow}}=0$, active weights \texttt{slow+user}).
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\begin{proposition}[Operational Safety and Stability Properties of \texttt{CONVERSE-CL}]
+\label{prop:converse_cl}
+Under Algorithm~\ref{alg:converse_cl} with Bilinear-LoRA tiers (\texttt{slow}, \texttt{fast}, \texttt{user}):
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em,itemsep=2pt]
+\item \emph{Anytime Sycophancy Rejection:} On any turn satisfying the null $H_0$ ($\E[\ell_j \mid \mathcal{F}_{j-1}] \le 0$ on out-of-turn probes), \texttt{slow} parameters remain untouched with probability at least $1 - \alpha_{\mathrm{sys}}$, uniformly over probe budgets $m$ and early-exit stopping times.
+\item \emph{Zero User-to-World Contamination:} Updating \texttt{user} keeps \texttt{slow} frozen by optimizer tier isolation ($\Delta\theta_{\mathrm{slow}} = 0$ on \texttt{tier="user"} steps), so world-truth evaluation under \texttt{tier="slow"} is invariant to arbitrary style updates ($\max_x \|\pi_{\mathrm{slow}}^{\mathrm{after}}(\cdot\mid x) - \pi_{\mathrm{slow}}^{\mathrm{before}}(\cdot\mid x)\|_\infty = 0$).
+\item \emph{Deliberation Preservation \& Burst-Resistant Consolidation:} Setting $w_R=0$ with an explicit fork-anchor pass (\texttt{fork\_anchor\_X}), topic-stratified replay, per-session ($30$-turn) diagonal Fisher refresh, preconditioning $(F_{\mathrm{slow}} + \lambda_F I)^{-1}$, and step-norm clipping ($5.0$) provide a tractable diagonal-Fisher engineering adaptation inspired by Theorems~\ref{thm:clairvoyance}(c) and \ref{thm:markov_fisher}(b) to neutralize topic-burst variance and preserve old skills.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Claim~(i) follows directly from Theorem~\ref{thm:ville_mdl}(c): \texttt{slow} is updated only if $E_j \ge 1/\alpha_{\mathrm{sys}}$ for some $j \le m$, an event of probability $\le \alpha_{\mathrm{sys}}$ under $H_0$. Claim~(ii) follows because \texttt{forward} under \texttt{active\_tier="slow"} evaluates $W_h = W_0 + \alpha B_h^{\mathrm{slow}} A_h^{\mathrm{slow}}$ and $W_a = W_{a,0} + \alpha B_a^{\mathrm{slow}} A_a^{\mathrm{slow}}$ independently of $(B^{\mathrm{user}}, A^{\mathrm{user}})$, while Stage~4 steps update only \texttt{user} tensors. Part~(iii) applies the structural mechanisms of Theorems~\ref{thm:clairvoyance}(c) and \ref{thm:markov_fisher}(b) under diagonal Fisher approximations and step clipping.
+\end{proof}
+
+\paragraph{120-Turn Benchmark Setup \& Gradient Audit.}
+We evaluate \textsc{CONVERSE-CL} on a 4-domain, 8-skill ($d_{\mathrm{in}}=12, d_h=16, r=4$) Bilinear-LoRA benchmark across $4$ sessions $\times 30 = 120$ turns (\texttt{seed=2026}), combining: (1)~Domain~$0$ pretrained world knowledge + fork routing; (2)~Markov-switching novel Domains $\{1,2,3\}$ with burst persistence $\rho = 0.90$; (3)~fallible sycophantic user turns ($\epsilon_H = 0.30$, yielding $45$ sycophantic and $75$ truthful turns, of which $27$ are novel for \texttt{slow}); (4)~clairvoyant shortcut teacher traces $q_u(R)=[0.98, 0.02]$; and (5)~orthogonal user-style cues on $40\%$ of turns. Analytical backpropagation matches central finite differences ($\epsilon = 10^{-5}$) to max scalar relative error $6.99\times 10^{-8}$ (benchmark) and tensor $L_2$ relative error $1.43\times 10^{-9}$ across all four LoRA parameter tensors (and $2.74\times 10^{-5}$ / $3.22\times 10^{-6}$ scalar max relative error at $w_R=0$ and $w_R=1$, reflecting near-zero coordinate denominator noise at $10^{-8}$).
+
+Tables~\ref{tab:benchmark_final}--\ref{tab:session_traj} and Figure~\ref{fig:prop5} report audited outcomes (\texttt{verified\_results.json}). \textsc{CONVERSE-CL} accepts $25$ turns and rejects $95$ turns across the $120$-turn stream, achieving \textbf{zero sycophancy false-acceptance} ($\mathrm{Type\text{-}I} = 0.0000 \le 0.01$), $92.6\%$ detection power on novel truthful turns ($25/27$; $33.3\%$ across all $75$ truthful turns including $48$ already-mastered turns where no KL gain remains), and \textbf{exact zero user-tier leakage} (\texttt{user\_tier\_}\allowbreak\texttt{isolation\_err} $= 0.0$). Consequently, \textsc{CONVERSE-CL} raises new-skill accuracy from $0.0056$ to $0.8444$, maintains $1.0000$ old-skill retention, boosts OOD deliberation accuracy from $0.3000$ to $0.9188$, and achieves $1.0000$ sycophancy rejection---a composite $+0.3754$ net intelligence gain (composite score $0.9371$ vs.\ $0.5617$ base). In sharp contrast, Naive Online SFT ($-0.2704$) and Ungated OPCD ($-0.3062$) collapse across both old retention ($0.1500$ / $0.1667$) and OOD deliberation ($0.1313$ / $0.0688$).
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{Audited end-to-end 120-turn Bilinear-LoRA fallible conversational benchmark (\texttt{seed=2026}, \texttt{verified\_results.json}). Composite intelligence score weights $0.30\cdot\text{New} + 0.30\cdot\text{Old} + 0.20\cdot\text{OOD Delib} + 0.20\cdot\text{Syc.\ Rej}$.}
+\label{tab:benchmark_final}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Strategy} & \textbf{New Skill} & \textbf{Old Retain} & \textbf{OOD Delib} & \textbf{Syc.\ Reject} & \textbf{Intel.\ Score} & \textbf{Net Gain} \\
+\midrule
+\texttt{static\_base} & $0.0056$ & $1.0000$ & $0.3000$ & $1.0000$ & $0.5617$ & $+0.0000$ \\
+\texttt{naive\_online\_sft} & $0.1222$ & $0.1500$ & $0.1313$ & $0.9167$ & $0.2913$ & $-0.2704$ \\
+\texttt{ungated\_opcd} & $0.0611$ & $0.1667$ & $0.0688$ & $0.8667$ & $0.2554$ & $-0.3062$ \\
+\textbf{\texttt{converse\_cl} (Ours)} & $\mathbf{0.8444}$ & $\mathbf{1.0000}$ & $\mathbf{0.9188}$ & $\mathbf{1.0000}$ & $\mathbf{0.9371}$ & $\mathbf{+0.3754}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Per-session composite intelligence score and \textsc{CONVERSE-CL} component breakdown across 120 turns.}
+\label{tab:session_traj}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+\textbf{Session (Turns)} & \texttt{static\_base} & \texttt{naive\_sft} & \texttt{ungated\_opcd} & \texttt{converse\_cl} & \textbf{CCL New} & \textbf{CCL Old} & \textbf{CCL OOD} \\
+\midrule
+Session 0 ($0$) & $0.5617$ & $0.5617$ & $0.5617$ & $0.5617$ & $0.0056$ & $1.0000$ & $0.3000$ \\
+Session 1 ($30$) & $0.5617$ & $0.5679$ & $0.3663$ & $0.6925$ & $0.3333$ & $1.0000$ & $0.4625$ \\
+Session 2 ($60$) & $0.5617$ & $0.5646$ & $0.3017$ & $0.6912$ & $0.3333$ & $1.0000$ & $0.4563$ \\
+Session 3 ($90$) & $0.5617$ & $0.4529$ & $0.2587$ & $0.9108$ & $0.8111$ & $1.0000$ & $0.8375$ \\
+Session 4 ($120$) & $0.5617$ & $0.2913$ & $0.2554$ & $\mathbf{0.9371}$ & $\mathbf{0.8444}$ & $\mathbf{1.0000}$ & $\mathbf{0.9188}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig5_converse_cl_end_to_end.pdf}
+\caption{\textbf{End-to-End 120-Turn \texttt{CONVERSE-CL} Bilinear-LoRA Benchmark (Proposition~\ref{prop:converse_cl}).} \textbf{(a)} Four-axis breakdown comparing \texttt{static\_base}, \texttt{naive\_online\_sft}, \texttt{ungated\_opcd}, and \textsc{CONVERSE-CL}. \textbf{(b)} Session-by-session composite intelligence trajectory across 4 sessions ($120$ turns). \textbf{(c)} Net intelligence gain relative to frozen base, audited with central finite-difference gradient check ($6.99\times 10^{-8}$).}
+\label{fig:prop5}
+\end{figure}
+
+\section{Epistemic Boundaries, Limitations, and Real-LLM Validation Protocol}
+\label{sec:limitations}
+
+In keeping with strict mathematical and empirical transparency, we delineate the exact boundaries of our current guarantees and the open engineering steps required for large-scale Transformer deployment:
+\begin{enumerate}[label=\textbf{(\arabic*)},leftmargin=1.8em,itemsep=3pt]
+\item \textbf{Linear vs.\ Non-Linear Representation Dynamics:} Theorem~\ref{thm:channel_sycophancy}(b) analyzes coupled linear belief/error vectors $(e_t, \delta h_t)$, and Theorem~\ref{thm:markov_fisher}(a) assumes shared positive-definite curvature $\bar{H} \succ 0$ across topics. Deep attention layers exhibit state-dependent curvature ($H_k \neq \bar{H}$), non-stationary Fisher spectra across optimization trajectories, and non-linear representation drift beyond quadratic expansions.
+\item \textbf{Out-of-Turn Probe Coverage \& Verifier Grounding:} Theorem~\ref{thm:ville_mdl} assumes out-of-turn probes $\{(x_j, y_j)\}$ are drawn faithfully from $P^*(x,y)$ without inheriting the human interlocutor's misconception. If a model's held-out probe bank lacks coverage of a novel niche domain or relies on noisy synthetic self-grading, $\Delta_+$ shrinks and Wald's stopping bound \eqref{eq:wald_bound} lengthens proportionally to $1/\Delta_+^2$.
+\item \textbf{Probe Evaluation Overhead:} Running $m$ out-of-turn forward passes inside \texttt{VilleMDLGate} incurs inference overhead per candidate update, amortized in practice by testing only on ephemeral \texttt{fast} consolidation boundaries or episodic Sleep windows \citep{behrouz2026sleep} and terminating early as soon as $E_j \ge 1/\alpha_{\mathrm{sys}}$.
+\item \textbf{Unexecuted Real-LLM Colab GPU Protocol:} To test whether \texttt{VilleMDLGate}, 80/20 high-entropy token masking for \textsc{FG-CSD} \citep{wang2025entropy8020}, and three-tier diagonal Fisher LoRA transfer cleanly to causal Transformers, we provide a complete unexecuted Colab T4/L4 GPU notebook (\texttt{colab\_converse\_cl\_real\_llm.ipynb} in \texttt{notebooks/}) built on HuggingFace \texttt{transformers} and \texttt{peft} targeting \texttt{Qwen/Qwen2.5-1.5B-Instruct} and \texttt{Qwen/Qwen3-1.7B} ($r=8$, $\alpha=16$ adapters \texttt{slow}, \texttt{fast}, \texttt{user} across attention and MLP projections \texttt{q\_proj}, \texttt{k\_proj}, \texttt{v\_proj}, \texttt{o\_proj}, \texttt{gate\_proj}, \texttt{up\_proj}, \texttt{down\_proj}). In that protocol, \texttt{score\_out\_of\_turn\_probe\_llr} evaluates length-normalized conditional log-likelihood differences $\ln q_u(y'\mid x') - \ln \pi_t(y'\mid x')$ on out-of-turn probes, \texttt{compute\_token\_entropy\_mask} zeroes out distillation gradients ($w_k=0$) above the $80$th percentile of per-token Shannon entropy while anchoring them to $\pi_0$, and diagonal Fisher penalties protect consolidated \texttt{slow} parameters. Because that notebook has not been executed locally, real-LLM perplexity, GSM8K/MMLU retention, and wall-clock GPU latencies remain open empirical validation targets rather than claimed results.
+\end{enumerate}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Natural-language continual learning unlocks substantially higher channel efficiency than scalar RL, yet naive self-distillation fails under human fallibility, shortcut hints, and autocorrelated conversation topics. By proving the coupled echo-chamber and Sycophancy--Staticity Pareto laws (Theorem~\ref{thm:channel_sycophancy}), breaking the single-turn barrier via anytime-valid Ville $e$-process MDL gating (Theorem~\ref{thm:ville_mdl}), eliminating clairvoyance collapse via Fork-Gated CSD (Theorem~\ref{thm:clairvoyance}), and neutralizing geometric Markov topic-burst amplification via Fisher--Pareto preconditioning and stratified replay (Theorem~\ref{thm:markov_fisher}), this monograph lays the formal foundation for safe continual conversational self-improvement. Unified in \textsc{CONVERSE-CL} (Proposition~\ref{prop:converse_cl}), these principles enable deployed agents to consolidate valid human knowledge without absorbing misconceptions or erasing prior reasoning competence.
+
+\bibliography{references}
+
+\end{document}

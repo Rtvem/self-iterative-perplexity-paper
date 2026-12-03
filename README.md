@@ -11,8 +11,11 @@
 [![Toolkit](https://img.shields.io/badge/Toolkit-CLRA--Local%20Stack%20(9%20Modules)-6f42c1.svg)](toolkit/)
 [![Halo 1.3.0 Bridge](https://img.shields.io/badge/Halo%201.3.0-Async--GRPO%20Theory-111111.svg)](docs/HALO_INTEGRATION_GUIDE.md)
 [![Paper II](https://img.shields.io/badge/Paper%20II-Wake--Sleep%20Bifurcation%20Laws-0e7490.svg)](sleep_self_improvement/README.md)
+[![Paper III](https://img.shields.io/badge/Paper%20III-CONVERSE--CL%20Conversational%20Learning-b45309.svg)](conversational_continual_learning/README.md)
 
 > **Companion Breakthrough — Paper II ([`sleep_self_improvement/`](sleep_self_improvement/)):** Standalone COLT/ICML-grade monograph ([PDF](sleep_self_improvement/paper/main.pdf), verified code, 26 unit tests, 5 vector figures, & PyTorch Transformer/LoRA-MoE Colab notebook) proving the **Two-Regime Bifurcation Laws (Lambert-$W$ systematic wall vs. Youden-$J$ finite-sample threshold & Wake interference deadline)** left open by Google Research's *Language Models Need Sleep* (`arXiv:2606.03979`) and *Nested Learning* (`arXiv:2512.24695`).
+>
+> **New Companion Monograph — Paper III ([`conversational_continual_learning/`](conversational_continual_learning/)):** Standalone continual-dialogue monograph ([PDF](conversational_continual_learning/paper/main.pdf), 4 proved Theorems + Proposition 5, 34 unit tests, 5 vector figures, pure-NumPy Bilinear-LoRA `CONVERSE-CL` benchmark, & PyTorch/PEFT Colab GPU notebook) breaking the **Conversational Plasticity–Truth Wall** (echo-chamber bifurcation, anytime-valid Ville MDL truth gating, Fork-Gated CSD against clairvoyance collapse, and Markov topic-burst Fisher consolidation).
 
 ---
 
