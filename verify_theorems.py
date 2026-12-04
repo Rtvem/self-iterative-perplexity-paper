@@ -824,6 +824,174 @@ def verify_theorem_4_3_fisher_hc_fmerge() -> Dict[str, Any]:
     assert max_kl_ratio <= 0.25 + 1e-9
     assert abs(adv_kl_ratio - 0.25) < 1e-6
 
+    def _run_residual_benchmark(
+        Ws_b: List[np.ndarray],
+        dWs_b: List[List[np.ndarray]],
+        W_lm_b: np.ndarray,
+        Xs_b: List[np.ndarray],
+        r_b: int,
+        linear_phi: bool = False,
+    ) -> Dict[str, Any]:
+        L_b = len(Ws_b)
+        N_b = Xs_b[0].shape[1]
+        phi = (lambda x: x) if linear_phi else np.tanh
+
+        def _l2w(pairs: List[np.ndarray]) -> float:
+            return math.sqrt(0.5 * sum(float(np.mean(np.sum(p ** 2, axis=0))) for p in pairs))
+
+        H_sp_b = [[Xs_b[m].copy()] for m in range(2)]
+        for m in range(2):
+            for l_idx in range(L_b):
+                H_sp_b[m].append(H_sp_b[m][l_idx] + (Ws_b[l_idx] + dWs_b[m][l_idx]) @ phi(H_sp_b[m][l_idx]))
+
+        dW_avg_b = [0.5 * (dWs_b[0][l_idx] + dWs_b[1][l_idx]) for l_idx in range(L_b)]
+        dW_ol_b: List[np.ndarray] = []
+        for l_idx in range(L_b):
+            Us_l = [phi(H_sp_b[m][l_idx]) for m in range(2)]
+            Ss_l = [0.5 * (Us_l[m] @ Us_l[m].T) / N_b for m in range(2)]
+            St_l = sum(Ss_l)
+            C_l = sum(dWs_b[m][l_idx] @ Ss_l[m] for m in range(2))
+            el, evec = np.linalg.eigh(0.5 * (St_l + St_l.T))
+            assert float(np.min(el)) > 1e-3
+            Sih = (evec / np.sqrt(el)) @ evec.T
+            uz, sz, vtz = np.linalg.svd(C_l @ Sih, full_matrices=False)
+            dW_ol_b.append(((uz[:, :r_b] * sz[:r_b]) @ vtz[:r_b, :]) @ Sih)
+
+        dW_cl_b: List[np.ndarray] = []
+        H_cl = [Xs_b[m].copy() for m in range(2)]
+        H_ol = [Xs_b[m].copy() for m in range(2)]
+        B_quad, B_lin, E_prev = 0.0, 0.0, 0.0
+        bnd_duh_m = [0.0, 0.0]
+        rhos_nz: List[float] = []
+        r2s_nz: List[float] = []
+        E_cl_curve: List[float] = []
+        E_ol_curve: List[float] = []
+        B_cl_curve: List[float] = []
+        B_duh_curve: List[float] = []
+        max_pyth_step_err = 0.0
+
+        for l_idx in range(L_b):
+            Uh = [phi(H_cl[m]) for m in range(2)]
+            Us = [phi(H_sp_b[m][l_idx]) for m in range(2)]
+            D_prev = [-(H_cl[m] - H_sp_b[m][l_idx]) - Ws_b[l_idx] @ (Uh[m] - Us[m]) for m in range(2)]
+            G_task = [dWs_b[m][l_idx] @ Us[m] for m in range(2)]
+            Z_cl = [H_sp_b[m][l_idx + 1] - H_cl[m] - Ws_b[l_idx] @ Uh[m] for m in range(2)]
+            for m in range(2):
+                assert float(np.max(np.abs(Z_cl[m] - (D_prev[m] + G_task[m])))) < 1e-12
+
+            Sh = sum(0.5 * (Uh[m] @ Uh[m].T) / N_b for m in range(2))
+            el, evec = np.linalg.eigh(0.5 * (Sh + Sh.T))
+            min_eig_S = float(np.min(el))
+            assert min_eig_S > 1e-3
+            S_half = (evec * np.sqrt(el)) @ evec.T
+            Sih = (evec / np.sqrt(el)) @ evec.T
+            S_inv = (evec / el) @ evec.T
+
+            C_D = sum(0.5 * (D_prev[m] @ Uh[m].T) / N_b for m in range(2))
+            C_G = sum(0.5 * (G_task[m] @ Uh[m].T) / N_b for m in range(2))
+            C_Z = sum(0.5 * (Z_cl[m] @ Uh[m].T) / N_b for m in range(2))
+            A_D, A_G, A_Z = C_D @ S_inv, C_G @ S_inv, C_Z @ S_inv
+
+            uz, sz, vtz = np.linalg.svd(C_Z @ Sih, full_matrices=False)
+            dw_cl = ((uz[:, :r_b] * sz[:r_b]) @ vtz[:r_b, :]) @ Sih
+            tau_r = math.sqrt(float(np.sum(sz[r_b:] ** 2)))
+            dW_cl_b.append(dw_cl)
+
+            E_cl_full_sq = _l2w([A_Z @ Uh[m] - Z_cl[m] for m in range(2)]) ** 2
+            E_ol_step_sq = _l2w([dW_ol_b[l_idx] @ Uh[m] - Z_cl[m] for m in range(2)]) ** 2
+            gap = float(np.linalg.norm((dW_ol_b[l_idx] - A_Z) @ S_half, "fro") ** 2)
+            step_dom_err = abs((E_ol_step_sq - E_cl_full_sq) - gap)
+            assert step_dom_err < 1e-11
+            max_pyth_step_err = max(max_pyth_step_err, step_dom_err)
+
+            if l_idx == 0:
+                rho_cl = 0.0
+            else:
+                d_perp = _l2w([D_prev[m] - A_D @ Uh[m] for m in range(2)])
+                d_proj = _l2w([A_D @ Uh[m] for m in range(2)])
+                d_tot = _l2w(D_prev)
+                rho_cl = d_perp / E_prev
+                R2_cancel = (d_proj / d_tot) ** 2 if d_tot > 1e-15 else 1.0
+                rhos_nz.append(rho_cl)
+                r2s_nz.append(R2_cancel)
+            delta_cl = _l2w([G_task[m] - A_G @ Uh[m] for m in range(2)])
+            B_quad = math.sqrt((rho_cl * B_quad + delta_cl) ** 2 + tau_r ** 2)
+            B_lin = rho_cl * B_lin + delta_cl + tau_r
+
+            for m in range(2):
+                eps_m = float(np.sqrt(np.mean(np.sum(((dw_cl - dWs_b[m][l_idx]) @ Uh[m]) ** 2, axis=0))))
+                lip_m = float(np.linalg.norm(Ws_b[l_idx] + dWs_b[m][l_idx], 2))
+                bnd_duh_m[m] = (1.0 + lip_m) * bnd_duh_m[m] + eps_m
+                H_cl[m] = H_cl[m] + (Ws_b[l_idx] + dw_cl) @ Uh[m]
+                H_ol[m] = H_ol[m] + (Ws_b[l_idx] + dW_ol_b[l_idx]) @ phi(H_ol[m])
+
+            E_now = _l2w([H_cl[m] - H_sp_b[m][l_idx + 1] for m in range(2)])
+            E_ol_now = _l2w([H_ol[m] - H_sp_b[m][l_idx + 1] for m in range(2)])
+            assert abs((E_now ** 2) - (E_cl_full_sq + tau_r ** 2)) < 1e-11
+            assert E_now <= B_quad + 1e-11
+            E_prev = E_now
+            E_cl_curve.append(E_now)
+            E_ol_curve.append(E_ol_now)
+            B_cl_curve.append(B_quad)
+            B_duh_curve.append(0.5 * sum(bnd_duh_m))
+
+        def _eval_res(dw_seq: List[np.ndarray]) -> Tuple[float, float, float, float]:
+            kls_eval, eLs_eval, e2s_eval, bnds_eval = [], [], [], []
+            lm_n2 = float(np.linalg.norm(W_lm_b, 2)) ** 2
+            for m in range(2):
+                h = Xs_b[m].copy()
+                eps_l, lip_l = [], []
+                for l_idx in range(L_b):
+                    u = phi(h)
+                    eps_l.append(float(np.sqrt(np.mean(np.sum(((dw_seq[l_idx] - dWs_b[m][l_idx]) @ u) ** 2, axis=0)))))
+                    lip_l.append(float(np.linalg.norm(Ws_b[l_idx] + dWs_b[m][l_idx], 2)))
+                    h = h + (Ws_b[l_idx] + dw_seq[l_idx]) @ u
+                e2 = float(np.mean(np.sum((h - H_sp_b[m][L_b]) ** 2, axis=0)))
+                e2s_eval.append(e2)
+                eLs_eval.append(math.sqrt(e2))
+                bnd = sum(
+                    math.prod(1.0 + lip_l[k] for k in range(l_idx + 1, L_b)) * eps_l[l_idx]
+                    for l_idx in range(L_b)
+                )
+                bnds_eval.append(bnd)
+                zm = W_lm_b @ H_sp_b[m][L_b]; zm -= zm.max(axis=0, keepdims=True)
+                zh = W_lm_b @ h; zh -= zh.max(axis=0, keepdims=True)
+                pm = np.exp(zm); pm /= pm.sum(axis=0, keepdims=True)
+                ph = np.exp(zh); ph /= ph.sum(axis=0, keepdims=True)
+                kls_eval.append(float(np.mean(np.sum(ph * np.log(np.maximum(ph, 1e-30) / np.maximum(pm, 1e-30)), axis=0))))
+                assert eLs_eval[-1] <= bnd + 1e-9
+                assert kls_eval[-1] <= 0.25 * lm_n2 * (bnd ** 2) + 1e-9
+            return float(np.mean(eLs_eval)), math.sqrt(0.5 * sum(e2s_eval)), float(np.mean(kls_eval)), float(np.mean(bnds_eval))
+
+        eL_naive, eL_rms_naive, kl_naive, _ = _eval_res(dW_avg_b)
+        eL_ol, eL_rms_ol, kl_ol, _ = _eval_res(dW_ol_b)
+        eL_cl, eL_rms_cl, kl_cl, bnd_duhamel_cl = _eval_res(dW_cl_b)
+        assert abs(bnd_duhamel_cl - B_duh_curve[-1]) < 1e-7 * max(1.0, bnd_duhamel_cl)
+        assert abs(eL_rms_cl - E_cl_curve[-1]) < 1e-11
+        return {
+            "eL_naive": eL_naive,
+            "eL_ol": eL_ol,
+            "eL_cl": eL_cl,
+            "eL_rms_naive": eL_rms_naive,
+            "eL_rms_ol": eL_rms_ol,
+            "eL_rms_cl": eL_rms_cl,
+            "kl_naive": kl_naive,
+            "kl_ol": kl_ol,
+            "kl_cl": kl_cl,
+            "B_quad": B_quad,
+            "B_lin": B_lin,
+            "duhamel_bnd_cl": bnd_duhamel_cl,
+            "tightening_factor": bnd_duhamel_cl / B_quad,
+            "mean_rho_cl": float(np.mean(rhos_nz)),
+            "max_rho_cl": float(np.max(rhos_nz)),
+            "mean_R2_cancel": float(np.mean(r2s_nz)),
+            "pyth_step_dom_err": max_pyth_step_err,
+            "E_cl_curve": E_cl_curve,
+            "E_ol_curve": E_ol_curve,
+            "B_cl_curve": B_cl_curve,
+            "B_duh_curve": B_duh_curve,
+        }
+
     L_layers, d_res, r_res, N_cal = 6, 20, 4, 280
     Ws = [rng_hc.normal(size=(d_res, d_res)) * (0.25 / math.sqrt(d_res)) for _ in range(L_layers)]
     dWs_res = [[rng_hc.normal(size=(d_res, r_res)) @ rng_hc.normal(size=(r_res, d_res)) * (0.35 / math.sqrt(d_res)) for _ in range(L_layers)] for _ in range(2)]
@@ -835,69 +1003,40 @@ def verify_theorem_4_3_fisher_hc_fmerge() -> Dict[str, Any]:
         ev_m[m * 8 : (m + 1) * 8] = 2.5
         Xs_res.append(Q_res @ (np.sqrt(ev_m)[:, None] * rng_hc.normal(size=(d_res, N_cal))))
 
-    H_sp = [[Xs_res[m].copy()] for m in range(2)]
+    res6 = _run_residual_benchmark(Ws, dWs_res, W_lm, Xs_res, r_res)
+    assert res6["kl_cl"] < res6["kl_ol"] < res6["kl_naive"]
+    assert res6["eL_cl"] < res6["eL_ol"] < res6["eL_naive"]
+
+    rng_64 = np.random.default_rng(4364)
+    L_layers_64 = 64
+    scale_64 = math.sqrt(L_layers_64 / 6.0)
+    Ws_64 = [rng_64.normal(size=(d_res, d_res)) * (0.25 / math.sqrt(d_res) / scale_64) for _ in range(L_layers_64)]
+    dWs_res_64 = [
+        [rng_64.normal(size=(d_res, r_res)) @ rng_64.normal(size=(r_res, d_res)) * (0.35 / math.sqrt(d_res) / scale_64) for _ in range(L_layers_64)]
+        for _ in range(2)
+    ]
+    W_lm_64 = rng_64.normal(size=(28, d_res)) / math.sqrt(d_res)
+    Q_res_64, _ = np.linalg.qr(rng_64.normal(size=(d_res, d_res)))
+    Xs_res_64 = []
     for m in range(2):
-        for l_idx in range(L_layers):
-            H_sp[m].append(H_sp[m][l_idx] + (Ws[l_idx] + dWs_res[m][l_idx]) @ np.tanh(H_sp[m][l_idx]))
+        ev_m = np.full(d_res, 0.15)
+        ev_m[m * 8 : (m + 1) * 8] = 2.5
+        Xs_res_64.append(Q_res_64 @ (np.sqrt(ev_m)[:, None] * rng_64.normal(size=(d_res, N_cal))))
 
-    dW_res_avg = [0.5 * (dWs_res[0][l_idx] + dWs_res[1][l_idx]) for l_idx in range(L_layers)]
-    dW_res_ol = []
-    for l_idx in range(L_layers):
-        Us_l = [np.tanh(H_sp[m][l_idx]) for m in range(2)]
-        Ss_l = [0.5 * (Us_l[m] @ Us_l[m].T) / N_cal for m in range(2)]
-        St_l = sum(Ss_l) + 1e-6 * np.eye(d_res)
-        C_l = sum(dWs_res[m][l_idx] @ Ss_l[m] for m in range(2))
-        el, evec = np.linalg.eigh(St_l)
-        Sih = (evec / np.sqrt(el)) @ evec.T
-        uz, sz, vtz = np.linalg.svd(C_l @ Sih, full_matrices=False)
-        dW_res_ol.append(((uz[:, :r_res] * sz[:r_res]) @ vtz[:r_res, :]) @ Sih)
+    res64 = _run_residual_benchmark(Ws_64, dWs_res_64, W_lm_64, Xs_res_64, r_res)
+    assert res64["max_rho_cl"] < 1.0
+    assert res64["kl_cl"] < res64["kl_ol"] < res64["kl_naive"]
+    assert res64["eL_cl"] < res64["eL_ol"] < res64["eL_naive"]
 
-    dW_res_cl = []
-    H_cl = [Xs_res[m].copy() for m in range(2)]
-    for l_idx in range(L_layers):
-        Uh = [np.tanh(H_cl[m]) for m in range(2)]
-        Tars = [H_sp[m][l_idx + 1] - H_cl[m] - Ws[l_idx] @ Uh[m] for m in range(2)]
-        Sh = sum(0.5 * (Uh[m] @ Uh[m].T) / N_cal for m in range(2)) + 1e-6 * np.eye(d_res)
-        Ccl = sum(0.5 * (Tars[m] @ Uh[m].T) / N_cal for m in range(2))
-        el, evec = np.linalg.eigh(Sh)
-        Sih = (evec / np.sqrt(el)) @ evec.T
-        uz, sz, vtz = np.linalg.svd(Ccl @ Sih, full_matrices=False)
-        dw_cl = ((uz[:, :r_res] * sz[:r_res]) @ vtz[:r_res, :]) @ Sih
-        dW_res_cl.append(dw_cl)
-        for m in range(2):
-            H_cl[m] = H_cl[m] + (Ws[l_idx] + dw_cl) @ Uh[m]
-
-    def _eval_res(dw_seq: List[np.ndarray]) -> Tuple[float, float, float]:
-        kls_eval, eLs_eval, bnds_eval = [], [], []
-        lm_n2 = float(np.linalg.norm(W_lm, 2)) ** 2
-        for m in range(2):
-            h = Xs_res[m].copy()
-            eps_l, lip_l = [], []
-            for l_idx in range(L_layers):
-                u = np.tanh(h)
-                eps_l.append(float(np.sqrt(np.mean(np.sum(((dw_seq[l_idx] - dWs_res[m][l_idx]) @ u) ** 2, axis=0)))))
-                lip_l.append(float(np.linalg.norm(Ws[l_idx] + dWs_res[m][l_idx], 2)))
-                h = h + (Ws[l_idx] + dw_seq[l_idx]) @ u
-            e2 = float(np.mean(np.sum((h - H_sp[m][L_layers]) ** 2, axis=0)))
-            eLs_eval.append(math.sqrt(e2))
-            bnd = sum(
-                math.prod(1.0 + lip_l[k] for k in range(l_idx + 1, L_layers)) * eps_l[l_idx]
-                for l_idx in range(L_layers)
-            )
-            bnds_eval.append(bnd)
-            zm = W_lm @ H_sp[m][L_layers]; zm -= zm.max(axis=0, keepdims=True)
-            zh = W_lm @ h; zh -= zh.max(axis=0, keepdims=True)
-            pm = np.exp(zm); pm /= pm.sum(axis=0, keepdims=True)
-            ph = np.exp(zh); ph /= ph.sum(axis=0, keepdims=True)
-            kls_eval.append(float(np.mean(np.sum(ph * np.log(np.maximum(ph, 1e-30) / np.maximum(pm, 1e-30)), axis=0))))
-            assert eLs_eval[-1] <= bnd + 1e-9
-            assert kls_eval[-1] <= 0.25 * lm_n2 * (bnd ** 2) + 1e-9
-        return float(np.mean(eLs_eval)), float(np.mean(kls_eval)), float(np.mean(bnds_eval))
-
-    eL_naive, kl_naive, _ = _eval_res(dW_res_avg)
-    eL_ol, kl_ol, _ = _eval_res(dW_res_ol)
-    eL_cl, kl_cl, bnd_cl = _eval_res(dW_res_cl)
-    assert kl_cl < kl_ol < kl_naive
+    # Deadbeat single-layer annihilation on M=1 linear phi=id residual block (full-rank target -> rank-r tail > 0)
+    d_db, r_db, N_db, L_db = 8, 3, 200, 4
+    Ws_db = [rng_64.normal(size=(d_db, d_db)) * (0.20 / math.sqrt(d_db)) for _ in range(L_db)]
+    dW_db_single = [rng_64.normal(size=(d_db, d_db)) * (0.30 / math.sqrt(d_db)) for _ in range(L_db)]
+    X_db = rng_64.normal(size=(d_db, N_db))
+    W_lm_db = rng_64.normal(size=(16, d_db)) / math.sqrt(d_db)
+    res_db = _run_residual_benchmark(Ws_db, [dW_db_single, dW_db_single], W_lm_db, [X_db, X_db], r_db, linear_phi=True)
+    assert res_db["max_rho_cl"] < 1e-12
+    assert res_db["mean_R2_cancel"] > 1.0 - 1e-12
 
     return {
         "ftsv_fisher_cross": fisher_cross,
@@ -926,17 +1065,47 @@ def verify_theorem_4_3_fisher_hc_fmerge() -> Dict[str, Any]:
         "max_moe_ratio_err": max_moe_ratio_err,
         "max_softmax_kl_ratio": round(max_kl_ratio, 6),
         "adversarial_softmax_kl_ratio": round(adv_kl_ratio, 6),
-        "res6_eL_naive": round(eL_naive, 5),
-        "res6_eL_open_loop": round(eL_ol, 5),
-        "res6_eL_closed_loop": round(eL_cl, 5),
-        "res6_kl_naive": round(kl_naive, 6),
-        "res6_kl_open_loop": round(kl_ol, 6),
-        "res6_kl_closed_loop": round(kl_cl, 6),
-        "res6_duhamel_bnd_cl": round(bnd_cl, 2),
+        "res6_eL_naive": round(res6["eL_naive"], 5),
+        "res6_eL_open_loop": round(res6["eL_ol"], 5),
+        "res6_eL_closed_loop": round(res6["eL_cl"], 5),
+        "res6_eL_rms_naive": round(res6["eL_rms_naive"], 5),
+        "res6_eL_rms_ol": round(res6["eL_rms_ol"], 5),
+        "res6_eL_rms_cl": round(res6["eL_rms_cl"], 5),
+        "res6_kl_naive": round(res6["kl_naive"], 6),
+        "res6_kl_open_loop": round(res6["kl_ol"], 6),
+        "res6_kl_closed_loop": round(res6["kl_cl"], 6),
+        "res6_cl_proj_bnd_quad": round(res6["B_quad"], 4),
+        "res6_cl_proj_bnd_lin": round(res6["B_lin"], 4),
+        "res6_duhamel_bnd_cl": round(res6["duhamel_bnd_cl"], 2),
+        "res6_tightening_factor": round(res6["tightening_factor"], 2),
+        "res6_mean_rho_cl": round(res6["mean_rho_cl"], 4),
+        "res6_max_rho_cl": round(res6["max_rho_cl"], 4),
+        "res6_mean_R2_cancel": round(res6["mean_R2_cancel"], 4),
+        "res6_pyth_step_dom_err": res6["pyth_step_dom_err"],
+        "res64_eL_closed_loop": round(res64["eL_cl"], 5),
+        "res64_eL_open_loop": round(res64["eL_ol"], 5),
+        "res64_eL_naive": round(res64["eL_naive"], 5),
+        "res64_kl_closed_loop": round(res64["kl_cl"], 6),
+        "res64_kl_open_loop": round(res64["kl_ol"], 6),
+        "res64_kl_naive": round(res64["kl_naive"], 6),
+        "res64_cl_proj_bnd_quad": round(res64["B_quad"], 4),
+        "res64_cl_proj_bnd_lin": round(res64["B_lin"], 4),
+        "res64_duhamel_bnd_cl": float(f"{res64['duhamel_bnd_cl']:.6e}"),
+        "res64_tightening_factor": float(f"{res64['tightening_factor']:.6e}"),
+        "res64_mean_rho_cl": round(res64["mean_rho_cl"], 4),
+        "res64_max_rho_cl": round(res64["max_rho_cl"], 4),
+        "res64_mean_R2_cancel": round(res64["mean_R2_cancel"], 4),
+        "res64_pyth_step_dom_err": res64["pyth_step_dom_err"],
+        "deadbeat_linear_rho_cl": res_db["max_rho_cl"],
         # Plot arrays (stripped from JSON summary)
         "moe_alpha_dir_sweep": alpha_dir_sweep,
         "moe_harmonic_curve": moe_h_curve,
         "moe_bhattacharyya_curve": moe_bc_curve,
+        "res64_layers": list(range(1, L_layers_64 + 1)),
+        "res64_E_cl_curve": res64["E_cl_curve"],
+        "res64_E_ol_curve": res64["E_ol_curve"],
+        "res64_B_cl_curve": res64["B_cl_curve"],
+        "res64_B_duhamel_curve": res64["B_duh_curve"],
     }
 
 
@@ -999,6 +1168,82 @@ def verify_theorem_4_4_halo_async_rl() -> Dict[str, Any]:
     T_band_grid = [32, 64, 128, 256, 512, 1024, 2048, 4096]
     band_eps03 = [round(0.5 * 0.03**2 + 0.03 * math.sqrt(2.0 * math.log(2.0 / 0.05) / T), 5) for T in T_band_grid]
     band_eps08 = [round(0.5 * 0.08**2 + 0.08 * math.sqrt(2.0 * math.log(2.0 / 0.05) / T), 5) for T in T_band_grid]
+
+    # Core-Truncated Freedman-Bernstein Martingale Band (Zipf core + rare-token async lag spike)
+    rng_fr = np.random.default_rng(4401)
+    V_core, mu_rare, eps_core, rare_spike = 500, 5e-6, 0.06, 6.0
+    zipf_w = 1.0 / (np.arange(1, V_core + 1) ** 1.25)
+    zipf_w /= zipf_w.sum()
+    mu_zipf = np.concatenate([(1.0 - mu_rare) * zipf_w, [mu_rare]])
+    dl_core = np.clip(rng_fr.normal(scale=0.022, size=V_core), -eps_core, eps_core)
+    dl_full = np.concatenate([dl_core, [rare_spike]])
+    pi_zipf = mu_zipf * np.exp(dl_full)
+    pi_zipf /= pi_zipf.sum()
+    eta_rare = mu_rare
+    eta_rare_prime = float(pi_zipf[-1])
+    eta_max_fr = max(eta_rare, eta_rare_prime)
+
+    X_zipf = np.log(pi_zipf) - np.log(mu_zipf)
+    mu_core_c = mu_zipf[:-1] / (1.0 - eta_rare)
+    pi_core_c = pi_zipf[:-1] / (1.0 - eta_rare_prime)
+    X_tilde_core = np.log(pi_core_c) - np.log(mu_core_c)
+    r_core = math.log((1.0 - eta_rare_prime) / (1.0 - eta_rare))
+    freedman_part_id_err = float(np.max(np.abs(X_zipf[:-1] - (X_tilde_core + r_core))))
+    assert freedman_part_id_err < 1e-13
+    assert abs(r_core) <= -math.log(1.0 - eta_max_fr) + 1e-15
+
+    Y_zipf = np.concatenate([X_zipf[:-1], [0.0]])
+    E_Y_zipf = float(np.sum(mu_zipf * Y_zipf))
+    var_Y_zipf = float(np.sum(mu_zipf * ((Y_zipf - E_Y_zipf) ** 2)))
+    zipf_sigma_core = math.sqrt(var_Y_zipf)
+    mean_dl_c = float(np.sum(mu_core_c * dl_core))
+    var_dl_c = float(np.sum(mu_core_c * ((dl_core - mean_dl_c) ** 2)))
+    assert (1.0 - eta_rare) * var_dl_c <= var_Y_zipf + 1e-15
+
+    z_phi = 2.0 * eps_core
+    phi_2eps = (math.exp(z_phi) - 1.0 - z_phi) / (z_phi ** 2)
+    D_core_true = float(np.sum(mu_core_c * np.log(mu_core_c / pi_core_c)))
+    D_core_bound = min(0.5 * (eps_core ** 2), phi_2eps * (zipf_sigma_core ** 2))
+    assert D_core_true <= min(0.5 * (eps_core ** 2), phi_2eps * var_dl_c) + 1e-15
+    assert D_core_true <= D_core_bound + 1e-15
+
+    def _delta_star_freedman(T_val: int, sigma_c: float, eps_c: float, eta_r: float, eta_m: float) -> float:
+        z_c = 2.0 * eps_c
+        phi_c = (math.exp(z_c) - 1.0 - z_c) / (z_c ** 2) if z_c > 0.0 else 0.5
+        d_bar = min(0.5 * (eps_c ** 2), phi_c * (sigma_c ** 2))
+        m_core = 2.0 * eps_c - math.log(1.0 - eta_m)
+        l_alpha = math.log(2.0 / (alpha_ref - T_val * eta_r))
+        return (
+            d_bar
+            - math.log(1.0 - eta_m)
+            + (m_core * l_alpha) / (3.0 * T_val)
+            + math.sqrt(((m_core * l_alpha) / (3.0 * T_val)) ** 2 + 2.0 * (sigma_c ** 2) * l_alpha / T_val)
+        )
+
+    delta_fr_rare_1024 = _delta_star_freedman(1024, zipf_sigma_core, eps_core, eta_rare, eta_max_fr)
+    delta_az_rare_1024 = 0.5 * (rare_spike ** 2) + rare_spike * math.sqrt(2.0 * math.log(2.0 / alpha_ref) / 1024.0)
+    rare_spike_tightening = delta_az_rare_1024 / delta_fr_rare_1024
+
+    cdf_zipf = np.cumsum(mu_zipf)
+    idx_fr = np.searchsorted(cdf_zipf, rng_fr.random(size=(n_traj, 1024)))
+    bar_lr_fr = np.mean(X_zipf[idx_fr], axis=1)
+    emp_lr_mean_fr_1024 = float(np.mean(bar_lr_fr))
+    emp_exceed_fr_1024 = float(np.mean(np.abs(bar_lr_fr) > delta_fr_rare_1024))
+    assert emp_lr_mean_fr_1024 < 0.0
+    assert emp_exceed_fr_1024 <= alpha_ref
+
+    delta_fr_sync_1024 = _delta_star_freedman(1024, zipf_sigma_core, eps_core, 0.0, 0.0)
+    delta_az_sync_1024 = 0.5 * (eps_core ** 2) + eps_core * math.sqrt(2.0 * math.log(2.0 / alpha_ref) / 1024.0)
+    assert delta_az_sync_1024 / delta_fr_sync_1024 > 3.0
+
+    delta_fr_sync_128 = _delta_star_freedman(128, zipf_sigma_core, eps_core, 0.0, 0.0)
+    delta_az_sync_128 = 0.5 * (eps_core ** 2) + eps_core * math.sqrt(2.0 * math.log(2.0 / alpha_ref) / 128.0)
+    sigma_core_async08 = zipf_sigma_core * (0.08 / eps_core)
+    delta_fr_async_128_core = _delta_star_freedman(128, sigma_core_async08, 0.08, 0.0, 0.0)
+
+    band_fr_rare_spike = [round(_delta_star_freedman(T, zipf_sigma_core, eps_core, eta_rare, eta_max_fr), 6) for T in T_band_grid]
+    band_fr_sync = [round(_delta_star_freedman(T, zipf_sigma_core, eps_core, 0.0, 0.0), 6) for T in T_band_grid]
+    band_az_rare_spike = [round(0.5 * (rare_spike ** 2) + rare_spike * math.sqrt(2.0 * math.log(2.0 / alpha_ref) / T), 5) for T in T_band_grid]
 
     sigma_D, delta_b, gamma_b, N_batch, beta0 = 0.015, 0.025, 0.50, 64, 0.35
 
@@ -1169,6 +1414,25 @@ def verify_theorem_4_4_halo_async_rl() -> Dict[str, Any]:
         "T_band_grid": T_band_grid,
         "band_eps03": band_eps03,
         "band_eps08": band_eps08,
+        "band_fr_rare_spike": band_fr_rare_spike,
+        "band_fr_sync": band_fr_sync,
+        "band_az_rare_spike": band_az_rare_spike,
+        "delta_star_freedman_rare_spike_T1024": round(delta_fr_rare_1024, 5),
+        "delta_star_azuma_rare_spike_T1024": round(delta_az_rare_1024, 5),
+        "rare_spike_tightening_factor": round(rare_spike_tightening, 1),
+        "emp_lr_mean_freedman_rare_spike_T1024": round(emp_lr_mean_fr_1024, 6),
+        "emp_exceed_freedman_rare_spike_T1024": round(emp_exceed_fr_1024, 5),
+        "delta_star_freedman_sync_T1024": round(delta_fr_sync_1024, 5),
+        "delta_star_azuma_sync_T1024": round(delta_az_sync_1024, 5),
+        "delta_star_freedman_sync_T128": round(delta_fr_sync_128, 5),
+        "delta_star_azuma_sync_T128": round(delta_az_sync_128, 5),
+        "delta_star_freedman_async_T128_core": round(delta_fr_async_128_core, 5),
+        "zipf_sigma_core": round(zipf_sigma_core, 6),
+        "eta_rare": eta_rare,
+        "eta_rare_prime": round(eta_rare_prime, 6),
+        "rare_spike_logit": rare_spike,
+        "D_core_bound": float(f"{D_core_bound:.6e}"),
+        "freedman_part_id_err": freedman_part_id_err,
         "mc_surv_bias": round(mc_surv_bias, 5),
         "exact_surv_bias": round(exact_surv_bias, 5),
         "mc_renyi2_ess_ratio": round(mc_ess_ratio, 5),
@@ -1818,34 +2082,36 @@ def generate_figures(
     ax.set_ylim(0.0, 1.15)
     ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=7.0, loc="upper left")
 
-    # Panel (c): Closed-Loop vs Open-Loop vs Naive Multi-Layer KL Drift (Thm 4.3)
+    # Panel (c): 64-Layer Closed-Loop Projection Bound vs Duhamel Explosion (Thm 4.3)
     ax = axes[2]
-    ax2 = ax.twinx()
-    methods = ["Naive\nAverage", "Open-Loop\nHC-FMerge", "Closed-Loop\nHC-FMerge"]
-    kl_res = [t3["res6_kl_naive"], t3["res6_kl_open_loop"], t3["res6_kl_closed_loop"]]
-    el_res = [t3["res6_eL_naive"], t3["res6_eL_open_loop"], t3["res6_eL_closed_loop"]]
-    x_pos = np.arange(len(methods))
-    w_bar = 0.34
-    b1 = ax.bar(x_pos - w_bar / 2, kl_res, w_bar, color="#0072B2", label=r"Output Logit KL Drift")
-    b2 = ax2.bar(x_pos + w_bar / 2, el_res, w_bar, color="#E69F00", label=r"Final State Error $e_L$")
-    for rect, val in zip(b1, kl_res):
-        ax.text(rect.get_x() + rect.get_width() / 2.0, val + 0.012, f"{val:.3f}",
-                ha="center", va="bottom", fontsize=7.5, color="#0072B2")
-    for rect, val in zip(b2, el_res):
-        ax2.text(rect.get_x() + rect.get_width() / 2.0, val + 0.12, f"{val:.2f}",
-                 ha="center", va="bottom", fontsize=7.5, color="#B26B00")
-    ax.set_xticks(x_pos)
-    ax.set_xticklabels(methods)
-    ax.set_ylim(0.0, 0.70)
-    ax2.set_ylim(0.0, 7.0)
-    ax.set_ylabel("Output Logit KL Drift (nats)", color="#0072B2")
-    ax2.set_ylabel(r"Final State Error $e_L$", color="#B26B00")
-    ax2.spines["top"].set_visible(False)
-    ax.set_title(r"(c) 6-Layer Closed-Loop Drift Control (Thm 4.3)")
-    h1, lbl1 = ax.get_legend_handles_labels()
-    h2, lbl2 = ax2.get_legend_handles_labels()
-    ax.legend(h1 + h2, lbl1 + lbl2, frameon=True, facecolor="white", framealpha=0.92,
-              fontsize=7.0, loc="upper right")
+    L64_x = t3["res64_layers"]
+    ax.plot(L64_x, t3["res64_B_duhamel_curve"], "--", color="#D55E00", linewidth=1.8,
+            label=r"Duhamel Bound $\prod(1{+}L_k)$")
+    ax.plot(L64_x, t3["res64_B_cl_curve"], "-", color="#0072B2", linewidth=1.9,
+            label=r"Closed-Loop Proj. Bound $B_\ell^{\mathrm{CL}}$")
+    ax.plot(L64_x, t3["res64_E_ol_curve"], "-.", color="#E69F00", linewidth=1.7,
+            label=r"Open-Loop $E_\ell(\mathrm{OL})$")
+    ax.plot(L64_x, t3["res64_E_cl_curve"], "-", color="#009E73", linewidth=1.9,
+            label=r"Closed-Loop $E_\ell(\mathrm{CL})$")
+    ax.set_yscale("log")
+    ax.set_xlim(1, 65)
+    ax.set_ylim(0.15, 3e15)
+    ax.set_xlabel(r"Residual Layer Depth $\ell$")
+    ax.set_ylabel(r"RMS State Error / Bound (log scale)")
+    ax.set_title(r"(c) 64-Layer Closed-Loop Stability (Thm 4.3)")
+    b_duh_end = t3["res64_B_duhamel_curve"][-1]
+    b_cl_end = t3["res64_B_cl_curve"][-1]
+    e_cl_end = t3["res64_E_cl_curve"][-1]
+    ax.annotate(f"Duhamel: {b_duh_end:.1e}", xy=(64, b_duh_end), xytext=(36, b_duh_end * 0.25),
+                fontsize=6.8, color="#D55E00", fontweight="bold",
+                arrowprops=dict(arrowstyle="->", color="#D55E00", lw=0.8))
+    ax.annotate(f"$B_{{64}}^{{\\mathrm{{CL}}}}={b_cl_end:.2f}$", xy=(64, b_cl_end), xytext=(38, b_cl_end * 4.5),
+                fontsize=6.8, color="#0072B2",
+                arrowprops=dict(arrowstyle="->", color="#0072B2", lw=0.8))
+    ax.annotate(f"$E_{{64}}(\\mathrm{{CL}})={e_cl_end:.2f}$", xy=(64, e_cl_end), xytext=(37, 0.24),
+                fontsize=6.8, color="#009E73",
+                arrowprops=dict(arrowstyle="->", color="#009E73", lw=0.8))
+    ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=6.4, loc="upper left")
 
     fig.savefig(FIG_DIR / "fig3_fisher_hc_fmerge_and_compression.pdf", bbox_inches="tight", pad_inches=0.18)
     fig.savefig(FIG_DIR / "fig3_fisher_hc_fmerge_and_compression.png", bbox_inches="tight", pad_inches=0.18)
@@ -1857,22 +2123,26 @@ def generate_figures(
     fig, axes = plt.subplots(1, 3, figsize=(14.4, 4.25))
     fig.subplots_adjust(left=0.055, right=0.985, bottom=0.14, top=0.89, wspace=0.30)
 
-    # Panel (a): Safe Geometric IS Band delta*(T) (Thm 4.4)
+    # Panel (a): Core-Truncated Safe Band (Thm 4.4)
     ax = axes[0]
     Tb = t4["T_band_grid"]
-    ax.plot(Tb, t4["band_eps03"], "o-", color="#009E73", markersize=4.0,
-            label=r"Safe $\delta^*(T)$ ($\epsilon_{\mathrm{tot}}=0.03$, synced BF16)")
-    ax.plot(Tb, t4["band_eps08"], "s--", color="#D55E00", markersize=4.0,
-            label=r"Safe $\delta^*(T)$ ($\epsilon_{\mathrm{tot}}=0.08$, $\epsilon_{\mathrm{num}}{+}\epsilon_{\mathrm{lag}}$)")
-    ax.axhline(0.01, color="#0072B2", linestyle=":", linewidth=1.3, label=r"Halo [0.99, 1.01] ($\delta \approx 0.01$)")
-    ax.axhline(0.0488, color="#666666", linestyle="-.", linewidth=1.2, label=r"Halo [0.95, 1.05] ($\delta \approx 0.05$)")
+    ax.plot(Tb, t4["band_az_rare_spike"], ":", color="#D55E00", linewidth=1.8, marker="v", markersize=3.8,
+            label=r"Global Azuma ($|\Delta\ell_{\mathrm{rare}}|=6$)")
+    ax.plot(Tb, t4["band_eps08"], "--", color="#E69F00", linewidth=1.6, marker="^", markersize=3.8,
+            label=r"Global Azuma (no spike, $\epsilon=0.08$)")
+    ax.plot(Tb, t4["band_fr_rare_spike"], "o-", color="#0072B2", markersize=4.0,
+            label=r"Freedman-Bernstein ($|\Delta\ell_{\mathrm{rare}}|=6$)")
+    ax.plot(Tb, t4["band_fr_sync"], "s-", color="#009E73", markersize=4.0,
+            label=r"Freedman-Bernstein ($\eta_{\mathrm{rare}}=0$)")
+    ax.axhline(0.01, color="#444444", linestyle=":", linewidth=1.2, label=r"Halo [0.99, 1.01] ($\delta \approx 0.01$)")
+    ax.axhline(0.0488, color="#888888", linestyle="-.", linewidth=1.1, label=r"Halo [0.95, 1.05] ($\delta \approx 0.05$)")
     ax.set_xscale("log", base=2)
     ax.set_yscale("log")
-    ax.set_ylim(1.2e-3, 1.2e-1)
-    ax.set_title(r"(a) Safe Geometric Band $\delta^*(T)$ (Thm 4.4)")
+    ax.set_ylim(8e-4, 8e1)
+    ax.set_title(r"(a) Core-Truncated Safe Band (Thm 4.4)")
     ax.set_xlabel(r"Turn Length $T$ (tokens)")
     ax.set_ylabel(r"Half-Width Tolerance $\delta^*$")
-    ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=6.4, loc="upper right")
+    ax.legend(frameon=True, facecolor="white", framealpha=0.94, fontsize=6.0, loc="center left", bbox_to_anchor=(0.02, 0.54))
 
     # Panel (b): Selection-Bias Breaker M* = 0.3974 (Thm 4.4)
     ax = axes[1]
@@ -2001,13 +2271,16 @@ def main() -> int:
         f"[VERIFIED Thm 4.3] ftsv_cross={t3['ftsv_fisher_cross']:.2e}, "
         f"k10000_comp_ratio={t3['k10000_kl_reduction_ratio']}x, "
         f"op_lap_err={t3['op_laplacian_err']:.2e}, m2_ad_err={t3['m2_anderson_duffin_err']:.2e}, "
-        f"res6_kl={t3['res6_kl_closed_loop']}<{t3['res6_kl_open_loop']}<{t3['res6_kl_naive']}"
+        f"res6_kl={t3['res6_kl_closed_loop']}<{t3['res6_kl_open_loop']}<{t3['res6_kl_naive']}, "
+        f"res64_B={t3['res64_cl_proj_bnd_quad']}<<{t3['res64_duhamel_bnd_cl']:.2e}"
     )
 
     t4 = verify_theorem_4_4_halo_async_rl()
     print(
         f"[VERIFIED Thm 4.4] delta*_sync={t4['delta_star_T128_eps005']}, "
-        f"delta*_async={t4['delta_star_async_T128_epstot008']}, M*={t4['optimal_breaker_m_star']}, "
+        f"delta*_async={t4['delta_star_async_T128_epstot008']}, "
+        f"fr_rare_1024={t4['delta_star_freedman_rare_spike_T1024']}<<{t4['delta_star_azuma_rare_spike_T1024']}, "
+        f"M*={t4['optimal_breaker_m_star']}, "
         f"sc_id_err={t4['score_centering_id_err']:.2e}, "
         f"k3_max_clamp={t4['k3_clamp_max_frac']}<=exp(-5)={t4['markov_clamp_ceiling_exp_m5']}, "
         f"moe_ess_p005={t4['moe_ess_pflip_005_no_replay']}"
@@ -2048,11 +2321,15 @@ def main() -> int:
         },
         "theorem_4_3": {
             k: v for k, v in t3.items()
-            if k not in ("moe_alpha_dir_sweep", "moe_harmonic_curve", "moe_bhattacharyya_curve")
+            if "curve" not in k and k not in ("moe_alpha_dir_sweep", "res64_layers")
         },
         "theorem_4_4": {
             k: v for k, v in t4.items()
-            if "curve" not in k and k not in ("T_band_grid", "band_eps03", "band_eps08", "K_sweep")
+            if "curve" not in k and k not in (
+                "T_band_grid", "band_eps03", "band_eps08",
+                "band_fr_rare_spike", "band_fr_sync", "band_az_rare_spike",
+                "K_sweep",
+            )
         },
         "theorem_4_5": {
             k: v for k, v in t5.items()
