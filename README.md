@@ -12,10 +12,13 @@
 [![Halo 1.3.0 Bridge](https://img.shields.io/badge/Halo%201.3.0-Async--GRPO%20Theory-111111.svg)](docs/HALO_INTEGRATION_GUIDE.md)
 [![Paper II](https://img.shields.io/badge/Paper%20II-Wake--Sleep%20Bifurcation%20Laws-0e7490.svg)](sleep_self_improvement/README.md)
 [![Paper III](https://img.shields.io/badge/Paper%20III-CONVERSE--CL%20Conversational%20Learning-b45309.svg)](conversational_continual_learning/README.md)
+[![Paper IV](https://img.shields.io/badge/Paper%20IV-COSTAR--SI%20Compute--Optimal%20Laws-1d4ed8.svg)](compute_optimal_self_iteration/README.md)
 
 > **Companion Breakthrough — Paper II ([`sleep_self_improvement/`](sleep_self_improvement/)):** Standalone COLT/ICML-grade monograph ([PDF](sleep_self_improvement/paper/main.pdf), verified code, 26 unit tests, 5 vector figures, & PyTorch Transformer/LoRA-MoE Colab notebook) proving the **Two-Regime Bifurcation Laws (Lambert-$W$ systematic wall vs. Youden-$J$ finite-sample threshold & Wake interference deadline)** left open by Google Research's *Language Models Need Sleep* (`arXiv:2606.03979`) and *Nested Learning* (`arXiv:2512.24695`).
 >
 > **New Companion Monograph — Paper III ([`conversational_continual_learning/`](conversational_continual_learning/)):** Standalone continual-dialogue monograph ([PDF](conversational_continual_learning/paper/main.pdf), 4 proved Theorems + Proposition 5, 34 unit tests, 5 vector figures, pure-NumPy Bilinear-LoRA `CONVERSE-CL` benchmark, & PyTorch/PEFT Colab GPU notebook) breaking the **Conversational Plasticity–Truth Wall** (echo-chamber bifurcation, anytime-valid Ville MDL truth gating, Fork-Gated CSD against clairvoyance collapse, and Markov topic-burst Fisher consolidation).
+>
+> **New Companion Monograph — Paper IV ([`compute_optimal_self_iteration/`](compute_optimal_self_iteration/)):** Standalone compute-and-coverage monograph ([PDF](compute_optimal_self_iteration/paper/main.pdf), 4 proved Theorems + Proposition 5, 42 unit tests, 5 vector figures, 48-task pure-NumPy `COSTAR-SI` LoRA benchmark saving `78.5%` lifecycle compute vs. a `10x` static model, & PyTorch/PEFT Colab GPU notebook) resolving the **Self-Iterative Compute–Coverage Singularity** (finite-group `pass@K` extinction & mixture-anchor immunity, zero-bias Stop-on-Signal natural log-odds gradients & Bang-per-FLOP potential $\Phi(p)$, noisy compositional bridge shrinkage, and two-phase lifecycle optimal stopping).
 
 ---
 

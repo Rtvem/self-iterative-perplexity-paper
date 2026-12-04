@@ -1,0 +1,588 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[section]{placeins}
+\usepackage[round,authoryear]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.80}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+
+\bibliographystyle{plainnat}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\DKL}{D_{\mathrm{KL}}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\Cov}{\mathrm{Cov}}
+\newcommand{\Tr}{\mathrm{Tr}}
+\newcommand{\logit}{\operatorname{logit}}
+\newcommand{\passk}[1][K]{\mathrm{pass}@#1}
+\newcommand{\passone}{\mathrm{pass}@1}
+
+\title{\textbf{The Compute-Optimal Self-Iteration Laws: Breaking the Compute--Coverage Singularity via Stop-on-Signal Sampling, Mixture Anchoring, Compositional Bridges, and Lifecycle Scaling}}
+
+\author{
+Darwin Research Initiative \\
+Independent Systems \& Mathematical Alignment Lab \\
+\texttt{https://github.com/Rtvem/self-iterative-perplexity-paper}
+}
+
+\date{December 3, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Self-iterative reinforcement learning with verifiable rewards (RLVR) promises to let compact language models bootstrap reasoning capabilities beyond static pretraining \citep{anthony2017expert,zelikman2022star,singh2023restem,zhao2025absolutezero}. Yet in practice, self-iteration hits a fundamental \emph{Compute--Coverage Singularity}: fixed-batch rollout schemes waste nearly all FLOPs on dead zero-variance groups while extinguishing low-probability boundary skills \citep{yue2025rlvr,shao2024deepseekmath,yu2025dapo,liu2025drgrpo,cui2025entropy}, naive sequential stopping distorts leave-one-out policy gradients \citep{ahmadian2024rloo}, monolithic end-to-end verification scales exponentially in chain length $L$, and practitioners lack any closed-form rule specifying how far a compact model should self-iterate before deployment \citep{hoffmann2022chinchilla,sardana2024beyond,snell2024testtime}.
+
+We resolve this singularity with four exact, closed-form theorems and a unified controller (\textsc{COSTAR-SI}, Proposition~\ref{prop:costar_si}). \textbf{Theorem~1} derives exact finite-group drift extinction thresholds for Expert Iteration ($p_{\mathrm{ext}}^{\mathrm{EI}} = 1 - (1 + r)^{-1/G}$) and zero-signal-group GRPO ($p_{\mathrm{ext}}^{\mathrm{GRPO}} > p_{\mathrm{ext}}^{\mathrm{EI}}$), proves a unique two-point $\passk$ inversion crossover $K_{\mathrm{inv}}$ ($K_{\mathrm{inv}} = 3.42$ in our canonical regime), and proves that mixture anchoring $\pi_t = (1-\varepsilon)\tilde{\pi}_\theta + \varepsilon \pi_0$ bounds $\DKL(\pi_0 \parallel \pi_t) \le \ln(1/\varepsilon)$ and eliminates $\passk$ extinction. \textbf{Theorem~2} analyzes \emph{Stop-on-Signal} (\texttt{SoS}) sequential sampling, proving exact expected rollout cost $\E[\tau_\infty] = (1-p+p^2)/(p(1-p))$, proving that the contrastive log-odds estimator $g_{\mathrm{pair}} = \bar{s}_+ - \bar{s}_-$ is \emph{strictly unbiased} for $\nabla_\theta \logit p$ with uniform variance bound $\Var(g_{\mathrm{pair}} \mid \mathcal{E}_{\mathrm{pair}}) \le \sigma_+^2 + \sigma_-^2$ across all $G_{\max} \ge 2$ whereas stopped-RLOO incurs multiplicative distortion $1.5452\times$ at $p=0.5$ and $\Theta(\ln(1/p))$ blow-up as $p \to 0^+$, and integrating the Bang-per-FLOP index $I(p)$ into the exact cumulative compute potential $\Phi(p)$. \textbf{Theorem~3} proves that decomposing an $L$-step task into $k$-step locally verifiable bridges collapses discovery compute from $\Omega(L q_0^{-L})$ to $O(L)$ at unique optimum $k^*(0)$ ($1.0372$ at $q_0=0.45$), while false-positive bridge noise $\varepsilon_{\mathrm{br}} > 0$ pulls $k^*(\varepsilon_{\mathrm{br}})$ strictly leftward ($0.7983$ at $\varepsilon_{\mathrm{br}}=0.05$) and preserves polynomial scaling iff $\varepsilon_{\mathrm{br}} \le \varepsilon_{\mathrm{thresh}}$. \textbf{Theorem~4} establishes a sharp two-phase lifecycle stopping law at $Q_{\mathrm{crit}}$ ($182.46$ queries in our baseline) with Phase~II inaccuracy scaling $1 - p^*(Q) \propto Q^{-1/2}$, plus exact break-even $Q_{\mathrm{beat}}$ ($228.47$ queries, $91.8\%$ asymptotic savings) against a $10\times$ static frontier model. All symbolic identities pass SymPy verification to exact zero residual, Monte Carlo timing/variance estimates match theory within $\le 0.80\%$ (gradient means within $\le 1.23\%$), central finite-difference gradient checks pass to $1.45\times 10^{-10}$ ($L_2$), and on a 48-task pure-NumPy continual benchmark ($Q=50{,}000$, discrete Best-of-$K_{\mathrm{cap}}$ inference accounting), \textsc{COSTAR-SI} achieves $0.7950$ overall $\passone$, $1.0000$ hard $\passk[32]$, and $0.6041$ compositional $L{=}6$ $\passone$ using $146{,}180$ total lifecycle compute---saving $78.5\%$ over a $10\times$ static model ($679{,}200$) and $96.8\%$ over naive GRPO ($4{,}631{,}865$, which suffers boundary inversion to $0.3152 < 0.5800$ base).
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Self-iterative reasoning---training a policy on its own verified trajectories via Expert Iteration \citep{anthony2017expert}, STaR \citep{zelikman2022star}, ReST$^{\mathrm{EM}}$ \citep{singh2023restem}, GRPO \citep{shao2024deepseekmath}, Pass@K policy optimization \citep{walder2025pkpo}, or zero-data self-play \citep{zhao2025absolutezero}---has emerged as the primary engine for improving mathematical, algorithmic, and formal reasoning models. At the same time, inference-time compute scaling studies show that repeated sampling ($\passk$) and test-time search unlock latent capability even when $\passone$ is modest \citep{brown2024monkeys,snell2024testtime,wu2024inferencescaling}, while beyond-Chinchilla scaling analyses show that optimal training budgets depend critically on downstream query volume $Q$ \citep{hoffmann2022chinchilla,sardana2024beyond}.
+
+Combining self-iteration with test-time and lifecycle compute economics exposes a central bottleneck that we term the \textbf{Self-Iterative Compute--Coverage Singularity}. Specifically, four structural pathologies couple together whenever a compact model attempts to self-iterate over mixed easy, boundary-hard, and multi-step compositional tasks:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Finite-Rollout Extinction \& $\passk$ Inversion:} Under finite rollout group size $G$ and dead-round regularization or entropy decay $\gamma$, tasks whose initial probability $p_0$ falls below a critical threshold experience strictly negative logit drift toward zero in the small-step fluid limit (whereas finite large discrete steps at $p \ll 1/2$ also experience local sigmoid convexity $(1-2p)>0$ before noise-driven capture), sharpening easy modes at the cost of erasing multi-sample $\passk$ coverage on hard boundary problems \citep{yue2025rlvr,cui2025entropy,walder2025pkpo}.
+\item \textbf{Rollout Waste vs.\ Optional-Stopping Bias:} Fixed-budget RLVR wastes $O(1/p)$ rollouts on saturated or dead prompts. Stopping as soon as a contrastive $(1,0)$ signal appears slashes rollout cost, yet applying standard RLOO \citep{ahmadian2024rloo} to a stopped batch introduces severe optional-stopping bias.
+\item \textbf{Compositional Horizon Explosion:} On $L$-step chains with step competence $q_0$, monolithic end-to-end verification requires $\Omega(L q_0^{-L})$ discovery compute; conversely, naive step-level process reward models (PRMs) \citep{lightman2023verify,zhang2025qwenprm} suffer cumulative error leakage when local verifiers admit false positives.
+\item \textbf{Myopic Stopping:} Training every skill to saturation ignores the diminishing marginal returns near $p \to 1$, whereas stopping too early leaves cheap per-query inference savings on the table over $Q$ deployment queries.
+\end{enumerate}
+
+\subsection{Scope Separation: Explicitly Excluded Known Results}
+\label{sec:excluded}
+
+To isolate the Compute--Coverage Singularity cleanly and eliminate thematic overlap with prior continual-learning and empirical RLVR work, Table~\ref{tab:excluded_scope} enumerates the phenomena that are \emph{explicitly excluded} from our derivations.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Explicitly excluded known results separating prior continual-learning and empirical RLVR findings from the Compute--Coverage Singularity solved in Paper~IV.}
+\label{tab:excluded_scope}
+\begin{tabular}{@{}p{3.9cm}p{5.5cm}p{5.0cm}@{}}
+\toprule
+\textbf{Excluded Phenomenon} & \textbf{Established Prior Result} & \textbf{Separation from Paper~IV} \\
+\midrule
+Recursive Model Collapse \& Real-Data Accumulation & Unconditional resampling diverges in $\DKL$ and collapses tail Gini--Simpson diversity unless real data is accumulated \citep{shumailov2024nature,gerstgrasser2024accumulation}. & Paper~IV studies \emph{verifier-grounded} RLVR and self-iteration, not unverified generative resampling. \\
+The Perplexity Paradox & Generic next-token cross-entropy can improve or plateau independently of verified-task accuracy under mode sharpening. & Not re-derived here; Paper~IV measures exact task success probability $p$, $\passk$, and total lifecycle FLOPs. \\
+Wake--Sleep \& Two-Regime Horizon Bifurcation & Bio-inspired consolidation models derive sleep-cycle drift limits and memory interference deadlines \citep{behrouz2026sleep}. & Governs episodic/semantic memory schedules across tasks rather than per-prompt rollout and stopping economics. \\
+Conversational Sycophancy, Ville MDL, \texttt{FG-CSD}, \& Burst Forgetting & In-situ dialogue distillation \citep{shenfeld2026sdft} faces echo-chamber sycophancy, out-of-turn Ville $e$-process gating, fork masking, and Markov topic bursts. & Excluded entirely; Paper~IV assumes an automated verifier (sound or noisy $\varepsilon_{\mathrm{br}}$), not fallible human dialogue. \\
+Purely Empirical RLVR Observations & Empirical reports document $\passk$ narrowing, length bias, and entropy collapse in GRPO/DAPO/Dr.~GRPO \citep{yue2025rlvr,shao2024deepseekmath,yu2025dapo,liu2025drgrpo,cui2025entropy}. & Motivate our setting, but Paper~IV replaces empirical heuristics with exact closed-form laws (Theorems~1--4). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Summary of Contributions.}
+Within this strictly scoped verifier-grounded setting, we establish four exact closed-form theorems and synthesize them into the \textsc{COSTAR-SI} architecture:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Support Extinction, $\passk$ Inversion, and Mixture Anchoring (Theorem~\ref{thm:thm1}, Section~\ref{sec:thm1}):} We derive exact zero-drift thresholds $p_{\mathrm{ext}}^{\mathrm{EI}}$ and $p_{\mathrm{ext}}^{\mathrm{GRPO}} > p_{\mathrm{ext}}^{\mathrm{EI}}$, prove the unique two-point $\passk$ inversion crossover $K_{\mathrm{inv}}$, and prove that a mixture anchor $\pi_t = (1-\varepsilon)\tilde{\pi}_\theta + \varepsilon\pi_0$ enforces $\DKL(\pi_0 \parallel \pi_t) \le \ln(1/\varepsilon)$ and restores $\lim_{K\to\infty}\passk = 1$.
+\item \textbf{Stop-on-Signal Sampling \& Bang-per-FLOP Potential (Theorem~\ref{thm:thm2}, Section~\ref{sec:thm2}):} We derive exact uncapped and capped expected rollout counts $\E[\tau]$, prove zero optional-stopping bias and bounded variance $\le \sigma_+^2 + \sigma_-^2$ for the contrastive log-odds estimator $g_{\mathrm{pair}}$ while exposing exact $\E[1/\tau_\infty]$ distortion in stopped-RLOO, and integrate the Bang-per-FLOP index $I(p)$ into the exact cumulative compute potential $\Phi(p)$.
+\item \textbf{Compositional Bridges \& Noisy Verification Shrinkage (Theorem~\ref{thm:thm3}, Section~\ref{sec:thm3}):} We prove exponential-to-linear collapse $\Omega(L q_0^{-L}) \to O(L)$ at unique log-convex chunk size $k^*(0)$, prove strict leftward shrinkage $k^*(\varepsilon_{\mathrm{br}}) < k^*(0)$ under false-positive bridge noise $\varepsilon_{\mathrm{br}} > 0$, and characterize the polynomial-scaling boundary $\varepsilon_{\mathrm{thresh}}$.
+\item \textbf{Two-Phase Lifecycle Law \& Small-vs.-Large Break-Even (Theorem~\ref{thm:thm4}, Section~\ref{sec:thm4}):} Minimizing total lifecycle FLOPs over $Q$ production queries yields an exact transition at $Q_{\mathrm{crit}}$, a Phase~II $Q^{-1/2}$ residual inaccuracy law, and exact break-even volume $Q_{\mathrm{beat}}$ where a compact self-iterative model beats a $10\times$ larger static model.
+\item \textbf{The \texttt{COSTAR-SI} Controller (Proposition~\ref{prop:costar_si} \& Algorithm~\ref{alg:costar_si}, Section~\ref{sec:costar_si}):} We implement and audit \textsc{COSTAR-SI} over a pure-NumPy rank-$r$ \texttt{CompositionalLoRAPolicy} \citep{hu2022lora} with exact mixture-Jacobian gradients verified by central finite differences and evaluated end-to-end on a 48-task continual benchmark.
+\end{enumerate}
+
+\paragraph{Epistemic Scope Statement.}
+We strictly separate three evidentiary tiers:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{Tier~1 (Proved Closed-Form Mathematics):} Theorems~\ref{thm:thm1}--\ref{thm:thm4} and Proposition~\ref{prop:costar_si} are proved analytically and cross-checked via SymPy symbolic zero-residual verification in \texttt{experiments/\allowbreak verify\_and\_run\_all.py}.
+\item \textbf{Tier~2 (Executed Pure-NumPy/SciPy Verification):} Monte Carlo logit-particle trajectories, $N=25{,}000$-trial optional-stopping audits, Gauss--Kronrod quadrature of $\Phi(p)$, central finite-difference gradient checks, and the 48-task lifecycle benchmark were executed in pure NumPy/SciPy with audited outputs in \texttt{experiments/\allowbreak verified\_results.json}.
+\item \textbf{Tier~3 (Unexecuted Real-LLM GPU Protocol):} Scaling beyond our MLP-LoRA testbed to open-weight Transformers (\texttt{Qwen/\allowbreak Qwen2.5-1.5B-Instruct} / \texttt{Qwen/\allowbreak Qwen3-1.7B}) is specified in \texttt{notebooks/\allowbreak colab\_costar\_si\_\allowbreak real\_llm.ipynb} (implementing \texttt{Mixture\allowbreak Anchor\allowbreak Wrapper}, \texttt{StopOn\allowbreak Signal\allowbreak Sampler}, \texttt{BangPer\allowbreak Flop\allowbreak Scheduler}, and \texttt{Compositional\allowbreak Bridge\allowbreak Dataset}); this Colab T4/L4 GPU notebook has \emph{not} been executed locally and is reported strictly as an unexecuted validation protocol.
+\end{itemize}
+
+\section{Formal Model and Notation}
+\label{sec:setup}
+
+Consider a prompt/task space $\mathcal{X}$, response space $\mathcal{Y}$ (or $L$-step trajectory space $\mathcal{Y}^L$), and deterministic binary verifier $R : \mathcal{X} \times \mathcal{Y} \to \{0,1\}$ returning $R=1$ iff the output solves the task. For a prompt $x$, the policy $\pi_\theta(\cdot \mid x)$ induces per-rollout success probability $p(\theta) := \Prob_{y \sim \pi_\theta(\cdot \mid x)}(R(x,y)=1) \in (0,1)$ and logit $\ell(\theta) := \logit p(\theta) = \ln \frac{p(\theta)}{1-p(\theta)}$. Repeating independent draws $K \ge 1$ times yields
+\begin{equation}
+\passk(p) := 1 - (1 - p)^K.
+\label{eq:passk_def}
+\end{equation}
+At each training step on prompt $x$ with batch/group size $G$ (or sequential stopping time $\tau$), positive updates strengthen successful trajectories with step scale $\eta > 0$ when a positive signal is observed, while dead zero-signal batches incur downward logit decay $\gamma > 0$ (e.g., from KL/weight decay, clipping asymmetry, or shared-representation interference from solved prompts), with penalty-to-plasticity ratio $r := \gamma / \eta > 0$. Table~\ref{tab:notation} summarizes all core symbols used across Theorems~\ref{thm:thm1}--\ref{thm:thm4} and Proposition~\ref{prop:costar_si}.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Summary of notation across Theorems~\ref{thm:thm1}--\ref{thm:thm4} and Proposition~\ref{prop:costar_si}.}
+\label{tab:notation}
+\begin{tabular}{@{}ll@{\hspace{1.4em}}ll@{}}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} & \textbf{Symbol} & \textbf{Meaning} \\
+\midrule
+$p, p_0, p_{\max}$ & Current, initial, ceiling success prob. & $\tau_\infty, \tau_{G_{\max}}$ & Uncapped / capped Stop-on-Signal rollouts \\
+$G, G_{\max}$ & Fixed group size / sequential cap & $g_{\mathrm{pair}}$ & Contrastive log-odds grad $\bar{s}_+ - \bar{s}_-$ \\
+$\eta, \gamma, r$ & Plasticity, dead decay, $r=\gamma/\eta$ & $I(p), \Phi(p)$ & Bang-per-FLOP index \& compute potential \\
+$d_1$ & All-ones GRPO dead-batch factor & $L, k, q_0$ & Horizon, bridge size, step success prob. \\
+$K_{\mathrm{inv}}$ & Two-point $\passk$ inversion crossover & $\varepsilon_{\mathrm{br}}, \varepsilon_{\mathrm{thresh}}$ & Bridge false-pos.\ noise \& poly.\ threshold \\
+$\varepsilon$ & Mixture-anchor weight on base $\pi_0$ & $Q, Q_{\mathrm{crit}}, Q_{\mathrm{beat}}$ & Query volume, Phase II knee, break-even \\
+$\kappa_{\mathrm{tr}}, c_{\mathrm{inf}}$ & Training compute scale \& unit infer.\ cost & $\varepsilon_{\mathrm{fail}}, R$ & Target failure tol., $c_L / c_S$ cost ratio \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{\texorpdfstring{Theorem 1: Finite-Rollout Extinction, $\mathrm{pass}@K$ Inversion, and Mixture Anchoring}{Theorem 1: Finite-Rollout Extinction, pass@K Inversion, and Mixture Anchoring}}
+\label{sec:thm1}
+
+\begin{theorem}[Support Extinction, $\passk$ Inversion, and Mixture-Anchor Immunity]
+\label{thm:thm1}
+Consider on-policy self-iteration under Bernoulli success probability $p \in (0,1)$, group size $G$, plasticity $\eta > 0$, dead-round decay $\gamma > 0$, and penalty ratio $r := \gamma / \eta > 0$.
+\begin{enumerate}[leftmargin=1.4em,itemsep=3pt]
+\item[\textbf{(a)}] \textbf{Finite-Group Extinction Thresholds ($p_{\mathrm{ext}}$):}
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+\item Under \emph{Expert Iteration} (EI, $G \ge 1$), expected logit drift $\Delta_{\mathrm{EI}}(p) = \eta\bigl(1 - (1-p)^G\bigr) - \gamma(1-p)^G$ changes sign from negative to positive at the unique threshold
+\begin{equation}
+p_{\mathrm{ext}}^{\mathrm{EI}}(G, r) = 1 - (1 + r)^{-1/G}.
+\label{eq:pext_ei}
+\end{equation}
+\item Under \emph{zero-signal-group GRPO} ($G \ge 2$, which receives zero Advantage gradient when $k_{\mathrm{succ}} \in \{0, G\}$ and suffers dead decay $\gamma$ on $k_{\mathrm{succ}}=0$ and $d_1 \gamma$ on $k_{\mathrm{succ}}=G$ with $d_1 \ge 0$), expected logit drift is
+\begin{equation}
+\Delta_{\mathrm{GRPO}}(p) = \eta\bigl(1 - (1-p)^G - p^G\bigr) - \gamma\bigl((1-p)^G + d_1 p^G\bigr).
+\label{eq:grpo_drift}
+\end{equation}
+Let $a := 1+r$, $b := 1 + d_1 r$, and $p_{\min} := \bigl(1 + (b/a)^{1/(G-1)}\bigr)^{-1}$. If $a(1-p_{\min})^G + b\,p_{\min}^G < 1$, $\Delta_{\mathrm{GRPO}}(p) = 0$ admits an exact lower extinction threshold $p_{\mathrm{ext}}^{-} \in (0, p_{\min})$ and upper equilibrium $p_{\mathrm{eq}}^{+} \in (p_{\min}, 1]$ satisfying $p_{\mathrm{ext}}^{-} > p_{\mathrm{ext}}^{\mathrm{EI}}$ strictly whenever $d_1 \ge 0$ and $G \ge 2$. For $G=2$ and $d_1=1$, a survival band exists iff $r < 1$, with exact roots
+\begin{equation}
+p_{\pm} = \frac{1}{2} \pm \frac{1}{2}\sqrt{\frac{1 - r}{1 + r}}.
+\label{eq:grpo_g2_roots}
+\end{equation}
+\end{itemize}
+\item[\textbf{(b)}] \textbf{Two-Point $\passk$ Inversion Crossover ($K_{\mathrm{inv}}$):} Let a task population consist of fraction $q_{\mathrm{hard}} \in (0,1)$ hard tasks at $p_{\mathrm{lo}}$ and $1 - q_{\mathrm{hard}}$ easy tasks at $p_{\mathrm{hi}}$, with $0 < p_{\mathrm{lo}} < p_{\mathrm{hi}} < 1$. Suppose unanchored self-iteration sharpens easy tasks to $p_{\mathrm{hi}} \to 1$ while extinguishing hard tasks ($p_{\mathrm{lo}} \to 0$). Then the population gap $\Delta(K) := \passk_{\mathrm{post}}(K) - \passk_{\mathrm{base}}(K)$ satisfies:
+\begin{equation}
+\Delta(K) = (1 - q_{\mathrm{hard}})(1 - p_{\mathrm{hi}})^K - q_{\mathrm{hard}}\bigl(1 - (1 - p_{\mathrm{lo}})^K\bigr),
+\label{eq:passk_gap}
+\end{equation}
+which is strictly decreasing on $K \in (0,\infty)$, positive as $K \to 0^+$, negative as $K \to \infty$, and crosses zero at a unique crossover $K_{\mathrm{inv}} > 0$ where $\Delta(K) > 0$ for $K < K_{\mathrm{inv}}$ and $\Delta(K) < 0$ for $K > K_{\mathrm{inv}}$.
+\item[\textbf{(c)}] \textbf{Mixture-Anchor Immunity:} Defining the mixture-anchored policy
+\begin{equation}
+\pi_t(y \mid x) := (1 - \varepsilon)\,\tilde{\pi}_\theta(y \mid x) + \varepsilon\,\pi_0(y \mid x), \qquad \varepsilon \in (0, 1),
+\label{eq:mixture_anchor}
+\end{equation}
+guarantees for every prompt $x$ and arbitrary trainable $\tilde{\pi}_\theta$ (with Kullback--Leibler divergence $\DKL$ as in \citet{cover2006elements}):
+\begin{equation}
+\DKL(\pi_0(\cdot \mid x) \,\|\, \pi_t(\cdot \mid x)) \le \ln\!\left(\frac{1}{\varepsilon}\right),
+\qquad
+p_t(x) \ge \varepsilon\,p_0(x) > 0,
+\label{eq:kl_floor}
+\end{equation}
+with exact boundary equality as $\tilde{\pi}_\theta \to 0$ on $\operatorname{supp}(\pi_0)$, ensuring $\lim_{K\to\infty}\passk(p_t(x)) = 1$ and eliminating finite-rollout support extinction.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).} For EI, a batch of $G$ i.i.d.\ Bernoulli($p$) rollouts yields at least one success with probability $1 - (1-p)^G$ and all failures with probability $(1-p)^G$. Hence $\Delta_{\mathrm{EI}}(p) = \eta(1-(1-p)^G) - \gamma(1-p)^G = \eta\bigl(1 - (1+r)(1-p)^G\bigr)$. Setting this to zero gives $(1-p)^G = (1+r)^{-1}$, yielding~\eqref{eq:pext_ei}; since $(1-p)^G$ strictly decreases in $p$, drift is negative for $p < p_{\mathrm{ext}}^{\mathrm{EI}}$ and positive for $p > p_{\mathrm{ext}}^{\mathrm{EI}}$.
+
+For GRPO, normalized group advantages vanish identically whenever $k_{\mathrm{succ}} = 0$ (probability $(1-p)^G$) or $k_{\mathrm{succ}} = G$ (probability $p^G$), giving active signal probability $1 - (1-p)^G - p^G$ and yielding~\eqref{eq:grpo_drift}. Dividing by $\eta > 0$, $\Delta_{\mathrm{GRPO}}(p) = 0$ is equivalent to $f(p) := a(1-p)^G + b\,p^G = 1$. Differentiating gives $f'(p) = -G a (1-p)^{G-1} + G b\, p^{G-1}$ and $f''(p) = G(G-1)\bigl(a(1-p)^{G-2} + b\,p^{G-2}\bigr) > 0$ on $(0,1)$, so $f$ is strictly convex with unique minimizer $p_{\min} = \bigl(1 + (b/a)^{1/(G-1)}\bigr)^{-1}$ where $f'(p_{\min}) = 0$. Since $f(0) = a > 1$ and $f(1) = b \ge 1$, the condition $f(p_{\min}) < 1$ is necessary and sufficient for a positive-drift interval $(p_{\mathrm{ext}}^-, p_{\mathrm{eq}}^+)$, with $p_{\mathrm{eq}}^+ = 1$ when $d_1=0$ ($b=1$) and $p_{\mathrm{eq}}^+ \in (p_{\min},1)$ when $d_1 > 0$. Evaluating $f$ at $p_{\mathrm{ext}}^{\mathrm{EI}}$ gives $f(p_{\mathrm{ext}}^{\mathrm{EI}}) = a(1+r)^{-1} + b(p_{\mathrm{ext}}^{\mathrm{EI}})^G = 1 + b(p_{\mathrm{ext}}^{\mathrm{EI}})^G > 1$, while $a(1-p_{\min})^G < f(p_{\min}) < 1 = a(1-p_{\mathrm{ext}}^{\mathrm{EI}})^G$ implies $p_{\mathrm{ext}}^{\mathrm{EI}} < p_{\min}$; hence by strict convexity on $[0, p_{\min}]$, the lower root satisfies $p_{\mathrm{ext}}^- \in (p_{\mathrm{ext}}^{\mathrm{EI}}, p_{\min})$ strictly. For $G=2, d_1=1$, $a=b=1+r$, so $(1+r)\bigl((1-p)^2 + p^2\bigr) = 1 \iff 2p^2 - 2p + \frac{r}{1+r} = 0$, whose discriminant is $4\frac{1-r}{1+r}$, giving~\eqref{eq:grpo_g2_roots} for $r < 1$ and $f(p) \ge f(1/2) = \frac{1+r}{2} \ge 1$ for $r \ge 1$.
+
+\textbf{Part (b).} Under the two-point population, $\passk_{\mathrm{base}}(K) = q_{\mathrm{hard}}\bigl(1-(1-p_{\mathrm{lo}})^K\bigr) + (1-q_{\mathrm{hard}})\bigl(1-(1-p_{\mathrm{hi}})^K\bigr)$, whereas the unanchored limit gives $\passk_{\mathrm{post}}(K) = q_{\mathrm{hard}}\cdot 0 + (1-q_{\mathrm{hard}})\cdot 1 = 1-q_{\mathrm{hard}}$. Subtracting yields~\eqref{eq:passk_gap}. Differentiating with respect to $K > 0$:
+\[
+\Delta'(K) = (1-q_{\mathrm{hard}})(1-p_{\mathrm{hi}})^K \ln(1-p_{\mathrm{hi}}) + q_{\mathrm{hard}}(1-p_{\mathrm{lo}})^K \ln(1-p_{\mathrm{lo}}) < 0,
+\]
+since $\ln(1-p_{\mathrm{hi}}) < 0$ and $\ln(1-p_{\mathrm{lo}}) < 0$. Moreover, $\lim_{K\to 0^+}\Delta(K) = 1 - q_{\mathrm{hard}} > 0$ and $\lim_{K\to\infty}\Delta(K) = -q_{\mathrm{hard}} < 0$. By continuity and strict monotonicity, there is a unique $K_{\mathrm{inv}} \in (0,\infty)$ solving $\Delta(K_{\mathrm{inv}}) = 0$.
+
+\textbf{Part (c).} For every $y \in \operatorname{supp}(\pi_0(\cdot \mid x))$, $\pi_t(y \mid x) = (1-\varepsilon)\tilde{\pi}_\theta(y \mid x) + \varepsilon \pi_0(y \mid x) \ge \varepsilon \pi_0(y \mid x) > 0$. Because $\tilde{\pi}_\theta(y \mid x) \ge 0$ and $z \mapsto \ln(1/z)$ is strictly decreasing,
+\begin{align*}
+\DKL(\pi_0 \,\|\, \pi_t) &= \sum_{y \in \operatorname{supp}(\pi_0)} \pi_0(y \mid x) \ln\!\frac{\pi_0(y \mid x)}{(1-\varepsilon)\tilde{\pi}_\theta(y \mid x) + \varepsilon\pi_0(y \mid x)} \\
+&\le \sum_{y \in \operatorname{supp}(\pi_0)} \pi_0(y \mid x) \ln\!\left(\frac{1}{\varepsilon}\right) = \ln\!\left(\frac{1}{\varepsilon}\right),
+\end{align*}
+with exact equality in the limit $\tilde{\pi}_\theta(y \mid x) \to 0$ on $\operatorname{supp}(\pi_0)$ (attainable whenever $\operatorname{supp}(\pi_0) \subsetneq \mathcal{Y}$). Summing $\pi_t(y \mid x)$ over the verifier-accepting set $\{y : R(x,y)=1\}$ gives $p_t(x) = (1-\varepsilon)\tilde{p}_\theta(x) + \varepsilon p_0(x) \ge \varepsilon p_0(x) > 0$, whence $\passk(p_t(x)) \ge 1 - (1-\varepsilon p_0(x))^K \to 1$ as $K \to \infty$.
+\end{proof}
+
+\paragraph{Numerical \& Monte Carlo Verification.}
+With $G=8, r=0.5, d_1=1$, exact roots give $p_{\mathrm{ext}}^{\mathrm{EI}} = 0.049420$ and $p_{\mathrm{ext}}^{\mathrm{GRPO}} = 0.049420$ (exceeding EI by $6.34\times 10^{-12}$, since $p_{\mathrm{ext}}^8 \approx 3.5\times 10^{-11}$, in contrast to small groups such as $G=2, r=0.5$ where $p_{\mathrm{ext}}^{\mathrm{GRPO}} - p_{\mathrm{ext}}^{\mathrm{EI}} = 0.2113 - 0.1835 = 0.0278$, while the upper equilibrium at $G=8$ sits at $p_{\mathrm{eq}}^+ = 0.950580$). On the two-point population $(p_{\mathrm{lo}}=0.04, p_{\mathrm{hi}}=0.60, q_{\mathrm{hard}}=0.25)$, unanchored RL achieves $+0.2900$ gain at $K{=}1$ and $+0.1004$ at $K{=}2$, crosses zero at $K_{\mathrm{inv}} = 3.4223$, and degrades by $-0.1823$ at $K{=}32$ and $-0.2500$ at $K{=}256$. Setting $\varepsilon = 0.10$ enforces $\DKL(\pi_0 \parallel \pi_t) \le \ln 10 = 2.3026$ (verified across $50$ random Dirichlet policies) and yields $100\%$ survival fraction across all $200$-particle Monte Carlo logit trajectories ($T=80, G=8, \eta=0.18, \gamma=0.09$), whereas unanchored EI and GRPO drop to $0.000$ survival at $p_0=0.02$ (Figure~\ref{fig:thm1}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig1_extinction_and_passk_inversion.pdf}
+\caption{\textbf{Theorem~1 Verification.} \textbf{(a)} Finite-group drift extinction boundaries $p_{\mathrm{ext}}$ vs.\ dead-round penalty ratio $r=\gamma/\eta$ for EI and GRPO ($G \in \{4,8\}$) plus upper GRPO equilibrium $p_{\mathrm{eq}}^+$. \textbf{(b)} Exact two-point $\passk$ inversion crossover at $K_{\mathrm{inv}} = 3.42$ for unanchored RL ($\varepsilon=0$) vs.\ asymptotic recovery under mixture anchoring ($\varepsilon=0.10$). \textbf{(c)} $200$-particle Monte Carlo logit survival fraction ($T=80, G=8, \eta=0.18, \gamma=0.09$), showing total extinction below $p_{\mathrm{ext}}$ for unanchored EI/GRPO vs.\ $100\%$ survival under $\varepsilon=0.10$.}
+\label{fig:thm1}
+\end{figure}
+
+\section{\texorpdfstring{Theorem 2: Stop-on-Signal Sampling, Unbiased Contrastive Gradients, and Bang-per-FLOP Potential}{Theorem 2: Stop-on-Signal Sampling, Unbiased Contrastive Gradients, and Bang-per-FLOP Potential}}
+\label{sec:thm2}
+
+To eliminate dead-batch FLOP waste without introducing optional-stopping bias \citep{wald1945sequential}, we sample trajectories $y_1, y_2, \dots \stackrel{\text{i.i.d.}}{\sim} \pi_\theta(\cdot \mid x)$ sequentially and halt at the \emph{Stop-on-Signal} (\texttt{SoS}) stopping time:
+\begin{equation}
+\tau_\infty := \inf\bigl\{t \ge 2 : \{R_1, \dots, R_t\} = \{0, 1\}\bigr\}, \qquad \tau_{G_{\max}} := \min(\tau_\infty, G_{\max}),
+\label{eq:sos_stopping_time}
+\end{equation}
+where $R_j = R(x, y_j) \in \{0,1\}$. Let $\mathcal{E}_{\mathrm{pair}} := \{N_+ \ge 1, N_- \ge 1\}$ denote the event that both classes appear by stopping time $\tau$ (automatic a.s.\ for $\tau_\infty$ when $p \in (0,1)$), where $N_+ := \sum_{j=1}^\tau R_j$ and $N_- := \tau - N_+$. Define the REINFORCE score vector $s_j := \nabla_\theta \ln \pi_\theta(y_j \mid x)$ \citep{williams1992reinforce}, class averages $\bar{s}_+ := \frac{1}{N_+}\sum_{j:R_j=1} s_j$ and $\bar{s}_- := \frac{1}{N_-}\sum_{j:R_j=0} s_j$, and the \emph{contrastive log-odds gradient}
+\begin{equation}
+g_{\mathrm{pair}} := \bar{s}_+ - \bar{s}_-.
+\label{eq:gpair_def}
+\end{equation}
+
+\begin{theorem}[Stop-on-Signal Complexity, Optional-Stopping Unbiasedness, and Compute Potential]
+\label{thm:thm2}
+Let $p := \Prob_{y \sim \pi_\theta(\cdot \mid x)}(R(x,y)=1) \in (0,1)$, and let $\Sigma_+ := \Cov(s \mid R=1)$ and $\Sigma_- := \Cov(s \mid R=0)$ have traces $\sigma_+^2 := \Tr(\Sigma_+)$ and $\sigma_-^2 := \Tr(\Sigma_-)$.
+\begin{enumerate}[leftmargin=1.4em,itemsep=3pt]
+\item[\textbf{(a)}] \textbf{Exact Expected Rollouts:} Under uncapped and $G_{\max}$-capped \texttt{SoS} ($G_{\max} \ge 2$),
+\begin{align}
+\E[\tau_\infty] &= \frac{1 - p + p^2}{p(1 - p)}, \label{eq:tau_inf}\\
+\E[\tau_{G_{\max}}] &= 1 + p\,\frac{1 - p^{G_{\max}-1}}{1 - p} + (1 - p)\,\frac{1 - (1 - p)^{G_{\max}-1}}{p}. \label{eq:tau_cap}
+\end{align}
+\item[\textbf{(b)}] \textbf{Zero Optional-Stopping Bias vs.\ Stopped-RLOO Distortion \& Variance Bound:} Under uncapped \texttt{SoS} (and conditioned on $\mathcal{E}_{\mathrm{pair}}$ for any reward-measurable cap $\tau_{G_{\max}}$), $g_{\mathrm{pair}}$ is \emph{strictly unbiased} for the logit gradient:
+\begin{equation}
+\E[g_{\mathrm{pair}} \mid \mathcal{E}_{\mathrm{pair}}] = \nabla_\theta \logit p = \frac{\nabla_\theta p}{p(1 - p)},
+\label{eq:gpair_unbiased}
+\end{equation}
+with uniform conditional variance bound $\Var(g_{\mathrm{pair}} \mid \mathcal{E}_{\mathrm{pair}}) \le \sigma_+^2 + \sigma_-^2$ for every cap $G_{\max} \ge 2$ and $p \in (0,1)$, and under uncapped \texttt{SoS} ($\tau_\infty$, where $\Prob(\mathcal{E}_{\mathrm{pair}})=1$) exact closed-form variance
+\begin{equation}
+\Var(g_{\mathrm{pair}}) = \sigma_+^2\,(1 - p)\bigl(1 - \ln(1 - p)\bigr) + \sigma_-^2\,p\bigl(1 - \ln p\bigr) \le \sigma_+^2 + \sigma_-^2 \qquad \forall p \in (0,1).
+\label{eq:gpair_var}
+\end{equation}
+By contrast, applying standard RLOO \citep{ahmadian2024rloo} to the uncapped stopped sample $\hat{g}_{\mathrm{RLOO}}^{(\tau_\infty)} := \frac{1}{\tau_\infty}\sum_{j=1}^{\tau_\infty} (R_j - \bar{R}_{-j}) s_j$ equals $\frac{1}{\tau_\infty} g_{\mathrm{pair}}$ and suffers multiplicative distortion relative to $\nabla_\theta p$:
+\begin{equation}
+\begin{aligned}
+\E[\hat{g}_{\mathrm{RLOO}}^{(\tau_\infty)}] &= \frac{b_{\mathrm{RLOO}}(p)}{p(1-p)}\,\nabla_\theta p, \\
+b_{\mathrm{RLOO}}(p) := \E\!\left[\frac{1}{\tau_\infty}\right] &= \frac{p}{1-p}\bigl(-\ln p - (1-p)\bigr) + \frac{1-p}{p}\bigl(-\ln(1-p) - p\bigr),
+\end{aligned}
+\label{eq:rloo_bias}
+\end{equation}
+yielding bias ratio $b_{\mathrm{RLOO}}(1/2)/(1/4) = 8\ln 2 - 4 \approx 1.5452$ at $p=1/2$ and $\Theta(\ln(1/p)) \to \infty$ blow-up as $p \to 0^+$.
+\item[\textbf{(c)}] \textbf{Bang-per-FLOP Index \& Cumulative Compute Potential $\Phi(p)$:} Under per-rollout cost $c > 0$ and effective logit step $\eta_{\mathrm{eff}} > 0$ ($\Delta \E[p] \approx \eta_{\mathrm{eff}} p(1-p)$ per \texttt{SoS} update), expected probability gain per unit FLOP defines the Bang-per-FLOP index
+\begin{equation}
+I(p) := \frac{\eta_{\mathrm{eff}}\,p(1-p)}{c\,\E[\tau_\infty]} = \frac{\eta_{\mathrm{eff}}}{c}\,\frac{p^2(1-p)^2}{1 - p + p^2},
+\label{eq:bang_per_flop}
+\end{equation}
+which achieves its unique global maximum at $p = 1/2$ with $I(1/2) = \frac{\eta_{\mathrm{eff}}}{12 c}$ and $I''(1/2) = -\frac{14}{9}\frac{\eta_{\mathrm{eff}}}{c}$. Integrating $1/I(p)$ produces the exact closed-form cumulative compute potential
+\begin{equation}
+\Phi(p) = \int \frac{\mathrm{d}p}{I(p)} = \frac{c}{\eta_{\mathrm{eff}}}\left(\frac{1}{1-p} - \frac{1}{p} + \ln\!\frac{p}{1-p}\right), \qquad \Phi'(p) = \frac{c}{\eta_{\mathrm{eff}}}\,\frac{1 - p + p^2}{p^2(1-p)^2}.
+\label{eq:phi_potential}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).} For $k \ge 2$, $\tau_\infty = k$ occurs iff either the first $k-1$ draws are $1$ and the $k$-th is $0$ (probability $p^{k-1}(1-p)$) or the first $k-1$ draws are $0$ and the $k$-th is $1$ (probability $(1-p)^{k-1}p$). Using $\sum_{k=2}^\infty k x^{k-1}(1-x) = \frac{1}{1-x} - (1-x) = \frac{x(2-x)}{1-x}$ for $x \in (0,1)$,
+\[
+\E[\tau_\infty] = \frac{p(2-p)}{1-p} + \frac{(1-p)(1+p)}{p} = \frac{p^2(2-p) + (1-p)(1-p^2)}{p(1-p)} = \frac{1 - p + p^2}{p(1-p)}.
+\]
+For capped $\tau_{G_{\max}}$, $\E[\tau_{G_{\max}}] = \sum_{t=0}^{G_{\max}-1} \Prob(\tau_\infty > t) = 1 + \sum_{t=1}^{G_{\max}-1} \bigl(p^t + (1-p)^t\bigr)$, whose finite geometric sums give~\eqref{eq:tau_cap}.
+
+\textbf{Part (b).} Let $\mathcal{F}^R := \sigma(R_1, R_2, \dots)$ be the reward filtration. Since $\tau$ (uncapped or capped at $G_{\max}$) is a stopping time measurable with respect to $\mathcal{F}^R$, it does not depend on the score vectors $\{s_j\}$ given $\{R_j\}$. Specifically, for any fixed reward history $(r_1,\dots,r_t)$ with $\tau = t$ and $N_+ \ge 1, N_- \ge 1$, the trajectories $y_j$ ($j \le t$) remain conditionally independent given $(R_1,\dots,R_t)=(r_1,\dots,r_t)$ with $y_j \sim \pi_\theta(\cdot \mid x, R=r_j)$. Differentiating $p = \sum_{y:R(y)=1}\pi_\theta(y\mid x)$ gives
+\[
+\E[s_j \mid R_j = 1] = \sum_{y: R(y)=1} \frac{\pi_\theta(y \mid x)}{p}\,\nabla_\theta \ln \pi_\theta(y \mid x) = \frac{\nabla_\theta p}{p} = \nabla_\theta \ln p,
+\]
+and symmetrically $\E[s_j \mid R_j = 0] = \frac{\nabla_\theta(1-p)}{1-p} = \nabla_\theta \ln(1-p)$. Therefore, for every realization $(r_1,\dots,r_t) \in \mathcal{E}_{\mathrm{pair}}$,
+\[
+\E[g_{\mathrm{pair}} \mid R_{1:\tau}=r_{1:t}] = \E[\bar{s}_+ \mid R_{1:\tau}=r_{1:t}] - \E[\bar{s}_- \mid R_{1:\tau}=r_{1:t}] = \nabla_\theta \ln p - \nabla_\theta \ln(1-p) = \nabla_\theta \logit p.
+\]
+Taking the expectation over $R_{1:\tau}$ given $\mathcal{E}_{\mathrm{pair}}$ proves~\eqref{eq:gpair_unbiased}. Furthermore, because this conditional mean $\nabla_\theta \logit p$ is deterministic (independent of $(N_+, N_-)$), the law of total variance eliminates the between-stopping-time variance term:
+\[
+\Var(g_{\mathrm{pair}} \mid \mathcal{E}_{\mathrm{pair}}) = \E\bigl[\Var(\bar{s}_+ - \bar{s}_- \mid R_{1:\tau}) \mid \mathcal{E}_{\mathrm{pair}}\bigr] = \sigma_+^2\,\E\!\left[\frac{1}{N_+} \;\middle|\; \mathcal{E}_{\mathrm{pair}}\right] + \sigma_-^2\,\E\!\left[\frac{1}{N_-} \;\middle|\; \mathcal{E}_{\mathrm{pair}}\right].
+\]
+Since $N_+ \ge 1$ and $N_- \ge 1$ identically on $\mathcal{E}_{\mathrm{pair}}$ for every $G_{\max} \ge 2$, $\E[1/N_+ \mid \mathcal{E}_{\mathrm{pair}}] \le 1$ and $\E[1/N_- \mid \mathcal{E}_{\mathrm{pair}}] \le 1$, giving the uniform cap-independent bound $\Var(g_{\mathrm{pair}} \mid \mathcal{E}_{\mathrm{pair}}) \le \sigma_+^2 + \sigma_-^2$. Under uncapped $\tau_\infty$, $\Prob(\mathcal{E}_{\mathrm{pair}})=1$, and $N_+=1$ whenever $R_1=0$ (prob.\ $1-p$) while $N_+=j$ with prob.\ $p^j(1-p)$ for $j \ge 1$ ($R_1=\dots=R_j=1, R_{j+1}=0$). Hence
+\[
+\E\!\left[\frac{1}{N_+}\right] = (1-p) + \sum_{j=1}^\infty \frac{p^j(1-p)}{j} = (1-p)\bigl(1 - \ln(1-p)\bigr),
+\]
+and symmetrically $\E[1/N_-] = p(1 - \ln p)$, establishing the exact equality in~\eqref{eq:gpair_var}. Since $\ln(1/u) \le \frac{1}{u} - 1$ for all $u \in (0,1)$, we have $u(1-\ln u) \le u + (1-u) = 1$, proving $\Var(g_{\mathrm{pair}}) \le \sigma_+^2 + \sigma_-^2$.
+
+For stopped-RLOO at $\tau_\infty$, any $j$ with $R_j=1$ has $R_j - \bar{R}_{-j} = \frac{N_-}{\tau_\infty - 1}$, while any $j$ with $R_j=0$ has $R_j - \bar{R}_{-j} = -\frac{N_+}{\tau_\infty - 1}$. Averaging over $\tau_\infty$ yields $\hat{g}_{\mathrm{RLOO}}^{(\tau_\infty)} = \frac{N_+ N_-}{\tau_\infty(\tau_\infty - 1)} g_{\mathrm{pair}}$. Crucially, uncapped \texttt{SoS} halts at the first opposite sample, so $\min(N_+, N_-) \equiv 1$ and $\max(N_+, N_-) \equiv \tau_\infty - 1$, giving $N_+ N_- \equiv \tau_\infty - 1$ identically and $\hat{g}_{\mathrm{RLOO}}^{(\tau_\infty)} = \frac{1}{\tau_\infty} g_{\mathrm{pair}}$. By conditional independence of $g_{\mathrm{pair}}$ and $\tau_\infty$, $\E[\hat{g}_{\mathrm{RLOO}}^{(\tau_\infty)}] = \E[1/\tau_\infty]\,\nabla_\theta \logit p$, where
+\[
+b_{\mathrm{RLOO}}(p) = \E\!\left[\frac{1}{\tau_\infty}\right] = \sum_{j=1}^\infty \frac{p^j(1-p) + (1-p)^j p}{j+1} = \frac{1-p}{p}\bigl(-\ln(1-p) - p\bigr) + \frac{p}{1-p}\bigl(-\ln p - (1-p)\bigr).
+\]
+At $p=1/2$, $b_{\mathrm{RLOO}}(1/2) = 2\ln 2 - 1$, giving ratio $4(2\ln 2 - 1) = 8\ln 2 - 4 \approx 1.5452$. As $p \to 0^+$, $-\ln p - (1-p) \sim \ln(1/p)$ while $\frac{1-p}{p}(-\ln(1-p)-p) = O(p)$, so $b_{\mathrm{RLOO}}(p) \sim p\ln(1/p)$ and $b_{\mathrm{RLOO}}(p)/(p(1-p)) = \Theta(\ln(1/p)) \to \infty$.
+
+\textbf{Part (c).} Substituting~\eqref{eq:tau_inf} into $\frac{\eta_{\mathrm{eff}} p(1-p)}{c\E[\tau_\infty]}$ gives~\eqref{eq:bang_per_flop}. Writing $u = p(1-p) \in (0, 1/4]$, $I(p) = \frac{\eta_{\mathrm{eff}}}{c}\frac{u^2}{1 - 2u}$, whose derivative with respect to $u$ is $\frac{2u(1-u)}{(1-2u)^2} > 0$, so $I(p)$ is uniquely maximized when $u = p(1-p)$ is maximized at $p=1/2$, giving $I(1/2) = \frac{\eta_{\mathrm{eff}}}{12 c}$ and $I''(1/2) = -\frac{14}{9}\frac{\eta_{\mathrm{eff}}}{c}$. Finally, decomposing $\Phi'(p)$ into partial fractions,
+\[
+\frac{1 - p + p^2}{p^2(1-p)^2} = \frac{(1-p)^2 + p^2 + p(1-p)}{p^2(1-p)^2} = \frac{1}{p^2} + \frac{1}{(1-p)^2} + \frac{1}{p} + \frac{1}{1-p},
+\]
+and integrating term-by-term yields~\eqref{eq:phi_potential}.
+\end{proof}
+
+\paragraph{Monte Carlo \& Quadrature Verification.}
+Across $N=25{,}000$ Monte Carlo trials per probability $p \in \{0.10, 0.20, 0.30, 0.50, 0.70, 0.80, 0.90\}$ ($\sigma_+ = \sigma_- = 1$), empirical $\hat{\E}[\tau]$ and $\widehat{\Var}(g_{\mathrm{pair}})$ match Theorem~\ref{thm:thm2} within $\le 0.80\%$ relative error while all gradient-mean estimators ($\hat{\E}[g_{\mathrm{pair}}]$ and stopped-RLOO) match within $\le 1.23\%$ (Table~\ref{tab:thm2_mc}), and numerical quadrature of $\int_{0.08}^p I(u)^{-1}\mathrm{d}u$ matches~\eqref{eq:phi_potential} to max absolute error $1.07\times 10^{-14}$ (Figure~\ref{fig:thm2}).
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\caption{Audited $25{,}000$-trial Monte Carlo verification of Theorem~\ref{thm:thm2} ($\sigma_+=\sigma_-=1$). Reported Max Err.\ covers $\hat{\E}[\tau]$ and $\widehat{\Var}$ ($\le 0.80\%$) as well as $\hat{\E}[g_{\mathrm{pair}}]$ and stopped-RLOO means ($\le 1.23\%$).}
+\label{tab:thm2_mc}
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+$p$ & $\E[\tau_\infty]$ & $\hat{\E}[\tau]$ (MC) & $\hat{\E}[g_{\mathrm{pair}}]$ & RLOO (Th.) & RLOO (MC) & $\Var(g_{\mathrm{pair}})$ & $\widehat{\Var}$ (MC) & Max Rel.\ Err. \\
+\midrule
+$0.10$ & $10.1111$ & $10.0752$ & $0.9907$ & $2.2676$ & $2.2504$ & $1.3251$ & $1.3308$ & $0.93\%$ \\
+$0.20$ & $5.2500$  & $5.2586$  & $1.0030$ & $1.8433$ & $1.8461$ & $1.5004$ & $1.4952$ & $0.34\%$ \\
+$0.30$ & $3.7619$  & $3.7706$  & $1.0123$ & $1.6582$ & $1.6711$ & $1.6109$ & $1.6180$ & $1.23\%$ \\
+$0.50$ & $3.0000$  & $2.9890$  & $0.9988$ & $1.5452$ & $1.5554$ & $1.6931$ & $1.6975$ & $0.66\%$ \\
+$0.70$ & $3.7619$  & $3.7606$  & $0.9969$ & $1.6582$ & $1.6514$ & $1.6109$ & $1.6005$ & $0.64\%$ \\
+$0.80$ & $5.2500$  & $5.2487$  & $1.0000$ & $1.8433$ & $1.8455$ & $1.5004$ & $1.4886$ & $0.79\%$ \\
+$0.90$ & $10.1111$ & $10.0304$ & $0.9998$ & $2.2676$ & $2.2778$ & $1.3251$ & $1.3203$ & $0.80\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig2_stop_on_signal_and_potential.pdf}
+\caption{\textbf{Theorem~2 Verification.} \textbf{(a)} Exact uncapped $\E[\tau_\infty]$ and $G_{\max}=48$ capped rollout costs alongside the Bang-per-FLOP index $I(p)$ peaking at $I(0.5) = 1/12$. \textbf{(b)} Unbiased contrastive $\hat{\E}[g_{\mathrm{pair}}]=1$ and bounded variance $\Var(g_{\mathrm{pair}})\le 2$ vs.\ stopped-RLOO multiplicative distortion ($1.5452\times$ at $p=0.5$, blowing up as $p\to 0^+$ or $1^-$). \textbf{(c)} Exact closed-form compute potential $\Phi(p)-\Phi(p_0)$ matching numerical quadrature to $1.07\times 10^{-14}$.}
+\label{fig:thm2}
+\end{figure}
+
+\section{\texorpdfstring{Theorem 3: Compositional Verifiable Bridges and Noisy Shrinkage}{Theorem 3: Compositional Verifiable Bridges and Noisy Verification Shrinkage}}
+\label{sec:thm3}
+
+Consider a multi-step compositional task of horizon $L \ge 1$ whose single-step success probability is $q_0 \in (0,1)$, per-step token generation cost is $c_{\mathrm{tok}} > 0$, end-to-end verification cost is $c_{\mathrm{e2e}} \ge 0$, and intermediate bridge check cost is $c_{\mathrm{chk}} \ge 0$ with overhead ratio $r := c_{\mathrm{chk}} / c_{\mathrm{tok}} > 0$. Decomposing the chain into $L/k$ locally verified $k$-step bridges ($k \in (0, L]$) with per-bridge false-positive leakage $\varepsilon_{\mathrm{br}} \in [0, 1)$ (where an invalid $k$-step candidate falsely passes the local bridge check with probability $\varepsilon_{\mathrm{br}}$ relative to failure) yields conditional per-bridge validity $\bigl(1 + \varepsilon_{\mathrm{br}}(q_0^{-k} - 1)\bigr)^{-1}$ by Bayes' rule, and end-to-end chain validity
+\begin{equation}
+p_{\mathrm{e2e}}(L, k, \varepsilon_{\mathrm{br}}) := \Bigl(1 + \varepsilon_{\mathrm{br}}\bigl(q_0^{-k} - 1\bigr)\Bigr)^{-L/k}.
+\label{eq:bridge_pe2e}
+\end{equation}
+
+\begin{theorem}[Compositional Bridge Scaling, Optimal Chunking, and Noisy Shrinkage]
+\label{thm:thm3}
+Under the continuous-$k$ relaxation of $L/k$ independent/Markov bridge subgoals with locally sound local verification (false-negative rate $\mathrm{FN}=0$) and a single amortized final verification check $c_{\mathrm{e2e}}$:
+\begin{enumerate}[leftmargin=1.4em,itemsep=3pt]
+\item[\textbf{(a)}] \textbf{Exponential-to-Linear Collapse \& Sound Optimum ($\varepsilon_{\mathrm{br}} = 0$):} Monolithic end-to-end discovery requires expected compute $C_{\mathrm{mono}}(L) = L\,c_{\mathrm{tok}}\,q_0^{-L} + c_{\mathrm{e2e}} = \Omega(L q_0^{-L})$. With sound local bridges ($\varepsilon_{\mathrm{br}} = 0$), expected discovery compute is
+\begin{equation}
+C_{\mathrm{bridge}}(L, k, 0) = L\,c_{\mathrm{tok}}\left(1 + \frac{r}{k}\right) q_0^{-k} + c_{\mathrm{e2e}} = O(L),
+\label{eq:cbridge_sound}
+\end{equation}
+whose variable factor $(1 + r/k) q_0^{-k}$ is strictly log-convex on $k > 0$ with unique unconstrained global minimizer
+\begin{equation}
+k^*(0) = \frac{-r + \sqrt{r^2 + 4r / (-\ln q_0)}}{2}.
+\label{eq:kstar_sound}
+\end{equation}
+\item[\textbf{(b)}] \textbf{Noisy Bridge Shrinkage \& Polynomial-Scaling Threshold ($\varepsilon_{\mathrm{br}} > 0$):} With noisy local verifiers ($\varepsilon_{\mathrm{br}} \in (0,1)$), total expected compute to obtain a valid end-to-end solution is
+\begin{equation}
+C_{\mathrm{bridge}}(L, k, \varepsilon_{\mathrm{br}}) = \frac{L\,c_{\mathrm{tok}}\left(1 + \frac{r}{k}\right) q_0^{-k} + c_{\mathrm{e2e}}}{p_{\mathrm{e2e}}(L, k, \varepsilon_{\mathrm{br}})}.
+\label{eq:cbridge_noisy}
+\end{equation}
+For every $L \ge 1$, $\varepsilon_{\mathrm{br}} \in (0,1)$, and $c_{\mathrm{e2e}} \ge 0$, the reciprocal validity $p_{\mathrm{e2e}}(L, k, \varepsilon_{\mathrm{br}})^{-1}$ is strictly increasing in $k > 0$ (with $c_{\mathrm{e2e}} > 0$ further reinforcing the leftward pull via $N(k)\frac{\partial}{\partial k}(p_{\mathrm{e2e}}^{-1})$); consequently, whenever $k^*(0) \le L$, the noisy optimal chunk size shrinks strictly leftward:
+\begin{equation}
+k^*(\varepsilon_{\mathrm{br}}) < k^*(0).
+\label{eq:leftward_shrinkage}
+\end{equation}
+Moreover, $p_{\mathrm{e2e}}(L, k, \varepsilon_{\mathrm{br}}) \ge e^{-1}$ (preserving $O(L)$ polynomial scaling up to an $e$-factor) holds if and only if
+\begin{equation}
+\varepsilon_{\mathrm{br}} \le \varepsilon_{\mathrm{thresh}}(L, k, q_0) := \frac{e^{k/L} - 1}{q_0^{-k} - 1}.
+\label{eq:eps_thresh}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).} Monolithic sampling succeeds with probability $q_0^L$ at per-trajectory cost $L c_{\mathrm{tok}}$ plus $c_{\mathrm{e2e}}$ (amortized once or per check), giving $C_{\mathrm{mono}}(L) = L c_{\mathrm{tok}} q_0^{-L} + c_{\mathrm{e2e}}$. With $L/k$ sound local bridges, each bridge succeeds in expected $q_0^{-k}$ trials at per-trial cost $k c_{\mathrm{tok}} + c_{\mathrm{chk}}$, yielding total expected compute $(L/k)(k c_{\mathrm{tok}} + c_{\mathrm{chk}})q_0^{-k} + c_{\mathrm{e2e}} = L c_{\mathrm{tok}}(1 + r/k)q_0^{-k} + c_{\mathrm{e2e}}$. Let $\alpha := -\ln q_0 > 0$ and $f(k) := (1+r/k)e^{\alpha k}$. Then
+\[
+\frac{\mathrm{d}}{\mathrm{d}k}\ln f(k) = \alpha - \frac{r}{k(k+r)}, \qquad \frac{\mathrm{d}^2}{\mathrm{d}k^2}\ln f(k) = \frac{r(2k+r)}{k^2(k+r)^2} > 0 \quad \forall k > 0,
+\]
+proving strict log-convexity. Setting $\frac{\mathrm{d}}{\mathrm{d}k}\ln f(k) = 0$ yields $k^2 + r k - r/\alpha = 0$, whose unique positive root is~\eqref{eq:kstar_sound}.
+
+\textbf{Part (b).} Conditional on passing a local verifier (probability $q_0^k + (1-q_0^k)\varepsilon_{\mathrm{br}}$), the bridge is genuinely valid with probability $\frac{q_0^k}{q_0^k + (1-q_0^k)\varepsilon_{\mathrm{br}}} = \bigl(1 + \varepsilon_{\mathrm{br}}(q_0^{-k}-1)\bigr)^{-1}$. Across $L/k$ independent bridges, end-to-end validity is~\eqref{eq:bridge_pe2e}. Requiring $p_{\mathrm{e2e}} \ge e^{-1}$ is equivalent to $\frac{L}{k}\ln\bigl(1 + \varepsilon_{\mathrm{br}}(q_0^{-k}-1)\bigr) \le 1 \iff \varepsilon_{\mathrm{br}}(q_0^{-k}-1) \le e^{k/L}-1$, proving~\eqref{eq:eps_thresh}.
+
+To prove strict leftward shrinkage, write $\ln\bigl(p_{\mathrm{e2e}}(L,k,\varepsilon_{\mathrm{br}})^{-1}\bigr) = L \cdot \frac{g(k)}{k}$, where $g(k) := \ln\bigl(1 + \varepsilon_{\mathrm{br}}(e^{\alpha k}-1)\bigr)$. Clearly $g(0) = 0$, and differentiating gives
+\[
+g'(k) = \frac{\varepsilon_{\mathrm{br}}\alpha e^{\alpha k}}{1 + \varepsilon_{\mathrm{br}}(e^{\alpha k}-1)}, \qquad g''(k) = \frac{\varepsilon_{\mathrm{br}}(1-\varepsilon_{\mathrm{br}})\alpha^2 e^{\alpha k}}{\bigl(1 + \varepsilon_{\mathrm{br}}(e^{\alpha k}-1)\bigr)^2} > 0 \qquad \forall k > 0, \; \varepsilon_{\mathrm{br}} \in (0,1).
+\]
+By strict convexity of $g$ with $g(0)=0$, the mean-value inequality implies $g'(k) > g(k)/k$ for all $k > 0$, whence $\frac{\mathrm{d}}{\mathrm{d}k}\bigl(\frac{g(k)}{k}\bigr) = \frac{k g'(k) - g(k)}{k^2} > 0$. Thus $p_{\mathrm{e2e}}(L,k,\varepsilon_{\mathrm{br}})^{-1}$ is strictly increasing on $(0, \infty)$. Since the sound numerator $N(k) := L c_{\mathrm{tok}}(1+r/k)e^{\alpha k} + c_{\mathrm{e2e}}$ achieves its unique global minimum at $k^*(0)$ with $N'(k) \ge 0$ for all $k \ge k^*(0)$ and $N(k) > 0$, we have $\frac{\partial}{\partial k}C_{\mathrm{bridge}}(L, k, \varepsilon_{\mathrm{br}}) = N'(k) p_{\mathrm{e2e}}^{-1} + N(k)\frac{\partial}{\partial k}(p_{\mathrm{e2e}}^{-1}) > 0$ for every $k \ge k^*(0)$. Consequently, every minimizer on $(0, L]$ must satisfy $k^*(\varepsilon_{\mathrm{br}}) < k^*(0)$.
+\end{proof}
+
+\paragraph{Numerical Verification.}
+With $q_0=0.45, c_{\mathrm{tok}}=1.0, c_{\mathrm{chk}}=5.0, c_{\mathrm{e2e}}=10.0$ ($r=5$),~\eqref{eq:kstar_sound} gives $k^*(0) = 1.0372$. At $L=24$, monolithic compute reaches $5.048 \times 10^9$ vs.\ $329.80$ for sound bridges ($1.53 \times 10^7\times$ reduction). At $L=12$, increasing false-positive leakage pulls $k^*(\varepsilon_{\mathrm{br}})$ monotonically leftward from $1.0372$ ($\varepsilon_{\mathrm{br}}=0$) to $1.0001$ ($\varepsilon_{\mathrm{br}}=0.005$), $0.9676$ ($\varepsilon_{\mathrm{br}}=0.01$), $0.9129$ ($\varepsilon_{\mathrm{br}}=0.02$), $0.7983$ ($\varepsilon_{\mathrm{br}}=0.05$), and $0.7236$ ($\varepsilon_{\mathrm{br}}=0.08$), while $\varepsilon_{\mathrm{thresh}}(12, k^*(0), 0.45) = 0.0700$ cleanly separates the polynomial and exponential decay regimes (Figure~\ref{fig:thm3}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig3_compositional_bridges_and_noise.pdf}
+\caption{\textbf{Theorem~3 Verification.} \textbf{(a)} Log-scale discovery compute across horizon $L \in [2,24]$ ($q_0=0.45$), showing $\Omega(L q_0^{-L})$ monolithic blow-up vs.\ $O(L)$ bridge scaling. \textbf{(b)} Leftward shrinkage of optimal chunk size $k^*(\varepsilon_{\mathrm{br}})$ from $k^*(0)=1.0372$ to $k^*(0.05)=0.7983$ at $L=12$ alongside end-to-end validity $p_{\mathrm{e2e}}$. \textbf{(c)} Phase boundary $\varepsilon_{\mathrm{thresh}}(k)$ partitioning polynomial ($p_{\mathrm{e2e}} \ge e^{-1}$) and degraded regimes.}
+\label{fig:thm3}
+\end{figure}
+
+\section{\texorpdfstring{Theorem 4: Lifecycle Compute-Optimal Stopping and Break-Even}{Theorem 4: Lifecycle Compute-Optimal Stopping and Small-vs.-Large Break-Even}}
+\label{sec:thm4}
+
+We now connect the training compute potential $\Phi(p)$ from Theorem~\ref{thm:thm2}(c) to downstream deployment compute over $Q \ge 0$ production queries. Using dimensionless potential $\widetilde{\Phi}(p) := \frac{1}{1-p} - \frac{1}{p} + \ln\frac{p}{1-p}$ and training cost coefficient $\kappa_{\mathrm{tr}} := c_{\mathrm{tr}} / \eta_{\mathrm{eff}} > 0$, improving a prompt/skill from $p_0 \in (0, p_{\max}]$ to stopping target $p \in [p_0, p_{\max}]$ incurs training cost $\kappa_{\mathrm{tr}}(\widetilde{\Phi}(p) - \widetilde{\Phi}(p_0))$. At deployment, achieving reliability $1 - \varepsilon_{\mathrm{fail}} \in (0, 1]$ via adaptive Best-of-$K_{\mathrm{cap}}$ sampling at unit inference cost $c_{\mathrm{inf}} > 0$ follows the smooth continuous-$K_{\mathrm{cap}}$ envelope $(1-\varepsilon_{\mathrm{fail}})/p$ (taking $K_{\mathrm{cap}} = \ln\varepsilon_{\mathrm{fail}}/\ln(1-p) \in \R_+$, whereas discrete integer capping $K_{\mathrm{cap}} = \max(1, \lceil \ln\varepsilon_{\mathrm{fail}}/\ln(1-p)\rceil)$ saturates at $\frac{1-(1-p)^{K_{\mathrm{cap}}}}{p} = 1$ once $p \ge 1-\varepsilon_{\mathrm{fail}}$). Using this smooth analytical envelope yields total lifecycle compute
+\begin{equation}
+C_{\mathrm{life}}(p; Q) := \kappa_{\mathrm{tr}}\bigl(\widetilde{\Phi}(p) - \widetilde{\Phi}(p_0)\bigr) + \frac{Q\,c_{\mathrm{inf}}\,(1 - \varepsilon_{\mathrm{fail}})}{p}, \qquad p \in [p_0, p_{\max}].
+\label{eq:clife_def}
+\end{equation}
+
+\begin{theorem}[Two-Phase Lifecycle Stopping Law and Small-Iterative vs.\ Large-Static Break-Even]
+\label{thm:thm4}
+Define the dimensionless demand ratio $\Lambda(Q) := \frac{Q\,c_{\mathrm{inf}}(1 - \varepsilon_{\mathrm{fail}})}{\kappa_{\mathrm{tr}}}$ and the strictly increasing marginal-cost function $g(p) := \frac{1 - p + p^2}{(1 - p)^2}$.
+\begin{enumerate}[leftmargin=1.4em,itemsep=3pt]
+\item[\textbf{(a)}] \textbf{Two-Phase Lifecycle Optimal Stopping ($Q_{\mathrm{crit}}$ \& $Q^{-1/2}$ Scaling):} $C_{\mathrm{life}}(p; Q)$ is strictly quasiconvex on $[p_0, p_{\max}]$ with a sharp phase transition at critical query volume
+\begin{equation}
+Q_{\mathrm{crit}}(p_0) := \frac{\kappa_{\mathrm{tr}}}{c_{\mathrm{inf}}(1 - \varepsilon_{\mathrm{fail}})}\,\frac{1 - p_0 + p_0^2}{(1 - p_0)^2}.
+\label{eq:qcrit}
+\end{equation}
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+\item \textbf{Phase~I ($Q \le Q_{\mathrm{crit}}$):} $p^*(Q) = p_0$ (zero self-iteration compute is lifecycle-optimal).
+\item \textbf{Phase~II ($Q > Q_{\mathrm{crit}}$):}
+\begin{equation}
+p^*(Q) = \min\!\left(p_{\max},\; 1 - \frac{2}{1 + \sqrt{4\Lambda(Q) - 3}}\right),
+\label{eq:pstar_q}
+\end{equation}
+yielding asymptotic residual inaccuracy $1 - p^*(Q) = \Lambda(Q)^{-1/2}\bigl(1 + O(\Lambda^{-1/2})\bigr) \propto Q^{-1/2}$ whenever $p^*(Q) < p_{\max}$.
+\end{itemize}
+\item[\textbf{(b)}] \textbf{Small-Iterative vs.\ Large-Static Break-Even ($Q_{\mathrm{beat}}$):} Compare a compact self-iterative model (base accuracy $p_{0,S}$, ceiling $p_{\max,S} \in (p_{0,S}, 1)$, unit inference cost $c_S$) against a frozen large frontier model (static accuracy $p_L \in (0,1)$, unit inference cost $c_L = R\,c_S$ with $R > 1$, zero training cost). The self-iterative small model achieves strictly lower total lifecycle compute for sufficiently large $Q$ if and only if
+\begin{equation}
+R\,p_{\max,S} > p_L,
+\label{eq:be_cond}
+\end{equation}
+achieving asymptotic compute savings $1 - \frac{p_L}{R\,p_{\max,S}}$ and exact infimum break-even query volume
+\begin{equation}
+Q_{\mathrm{beat}} = \begin{cases}
+0, & p_{0,S} > p_{\mathrm{cross}}, \\[3pt]
+\displaystyle\inf_{p \in (p_{\mathrm{cross}},\, p_{\max,S}]} \frac{\kappa_{\mathrm{tr}}\bigl(\widetilde{\Phi}(p) - \widetilde{\Phi}(p_{0,S})\bigr)}{(1 - \varepsilon_{\mathrm{fail}})\bigl(c_L/p_L - c_S/p\bigr)}, & p_{0,S} \le p_{\mathrm{cross}} := \frac{p_L\,c_S}{c_L} < p_{\max,S}, \\[9pt]
++\infty, & R\,p_{\max,S} \le p_L,
+\end{cases}
+\label{eq:qbeat}
+\end{equation}
+(where the right-hand limit at $p_{0,S}^+$ is $\frac{\kappa_{\mathrm{tr}} g(p_{0,S})}{(1-\varepsilon_{\mathrm{fail}})c_S}$ when $p_{0,S} = p_{\mathrm{cross}}$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).} Using $\widetilde{\Phi}'(p) = \frac{1-p+p^2}{p^2(1-p)^2}$ from Theorem~\ref{thm:thm2}(c), differentiating~\eqref{eq:clife_def} yields
+\[
+\frac{1}{\kappa_{\mathrm{tr}}}\frac{\partial C_{\mathrm{life}}(p; Q)}{\partial p} = \frac{1}{p^2}\bigl(g(p) - \Lambda(Q)\bigr), \qquad g(p) = \frac{1 - p + p^2}{(1 - p)^2}.
+\]
+Note that $g'(p) = \frac{(2p-1)(1-p)^2 + 2(1-p)(1-p+p^2)}{(1-p)^4} = \frac{1 + p}{(1-p)^3} > 0$ for all $p \in (0,1)$, so $g(p) - \Lambda(Q)$ is strictly increasing and can change sign at most once, from negative to positive. Hence $C_{\mathrm{life}}(\cdot; Q)$ is strictly quasiconvex on $[p_0, p_{\max}]$.
+
+If $Q \le Q_{\mathrm{crit}}$, then $\Lambda(Q) \le g(p_0) \le g(p)$ for all $p \in [p_0, p_{\max}]$, so $\frac{\partial C_{\mathrm{life}}}{\partial p} \ge 0$ everywhere on $[p_0, p_{\max}]$ and the unique minimizer is $p^*(Q) = p_0$. If $Q > Q_{\mathrm{crit}}$, then $\Lambda(Q) > g(p_0) \ge 1$. Writing $u := 1 - p \in (0,1)$ so $p = 1 - u$, the stationarity equation $g(p) = \Lambda$ becomes
+\[
+\frac{u^2 + (1-u)}{u^2} = \Lambda \iff (\Lambda - 1)u^2 + u - 1 = 0.
+\]
+Since $\Lambda > 1$, the unique positive root is
+\[
+u^* = \frac{-1 + \sqrt{1 + 4(\Lambda - 1)}}{2(\Lambda - 1)} = \frac{4(\Lambda - 1)}{2(\Lambda - 1)\bigl(1 + \sqrt{4\Lambda - 3}\bigr)} = \frac{2}{1 + \sqrt{4\Lambda - 3}} < 1 - p_0.
+\]
+Thus the unconstrained minimizer is $1 - u^*$, and quasiconvexity implies that clamping to $[p_0, p_{\max}]$ gives~\eqref{eq:pstar_q}. Expanding as $\Lambda \to \infty$ yields $1 - p^*(Q) = \frac{2}{2\sqrt{\Lambda}(1 + O(\Lambda^{-1/2}))} = \Lambda^{-1/2}(1 + O(\Lambda^{-1/2})) \propto Q^{-1/2}$.
+
+\textbf{Part (b).} The static large model incurs $C_{\mathrm{large}}(Q) = Q\,(c_L / p_L)(1 - \varepsilon_{\mathrm{fail}})$. For $C_{\mathrm{small}}(p; Q) < C_{\mathrm{large}}(Q)$ to hold at some $p \in [p_0, p_{\max,S}]$, rearrangement requires
+\[
+Q\,(1 - \varepsilon_{\mathrm{fail}})\left(\frac{c_L}{p_L} - \frac{c_S}{p}\right) > \kappa_{\mathrm{tr}}\bigl(\widetilde{\Phi}(p) - \widetilde{\Phi}(p_{0,S})\bigr).
+\]
+If $R p_{\max,S} \le p_L$, then $\frac{c_L}{p_L} - \frac{c_S}{p} \le \frac{c_L}{p_L} - \frac{c_S}{p_{\max,S}} \le 0$ for all $p \le p_{\max,S}$, while $\widetilde{\Phi}(p) - \widetilde{\Phi}(p_{0,S}) \ge 0$, so small-iterative never beats static-large ($Q_{\mathrm{beat}} = +\infty$). Conversely, if $R p_{\max,S} > p_L$, then $p_{\mathrm{cross}} = p_L c_S / c_L = p_L / R < p_{\max,S}$. If $p_{0,S} > p_{\mathrm{cross}}$, then at $p = p_{0,S}$ training cost is zero and $c_S/p_{0,S} < c_L/p_L$, so small beats large for all $Q > 0$ ($Q_{\mathrm{beat}} = 0$). If $p_{0,S} \le p_{\mathrm{cross}}$, beating $C_{\mathrm{large}}(Q)$ requires $p \in (p_{\mathrm{cross}}, p_{\max,S}]$, where the denominator $(1-\varepsilon_{\mathrm{fail}})(c_L/p_L - c_S/p) > 0$, yielding~\eqref{eq:qbeat} directly. Applying L'H\^opital's rule when $p_{0,S} = p_{\mathrm{cross}}$ yields $\lim_{p \to p_{0,S}^+} \frac{\kappa_{\mathrm{tr}}\widetilde{\Phi}'(p)}{(1-\varepsilon_{\mathrm{fail}})c_S/p^2} = \frac{\kappa_{\mathrm{tr}} g(p_{0,S})}{(1-\varepsilon_{\mathrm{fail}})c_S}$. Taking $p = p_{\max,S}$ as $Q \to \infty$ gives $\lim_{Q\to\infty} C_{\mathrm{small}}(p_{\max,S};Q) / C_{\mathrm{large}}(Q) = \frac{c_S/p_{\max,S}}{c_L/p_L} = \frac{p_L}{R p_{\max,S}}$.
+\end{proof}
+
+\paragraph{Numerical Verification.}
+For $p_0=0.25, p_{\max}=0.95, \kappa_{\mathrm{tr}}=120.0, c_{\mathrm{inf}}=1.0, \varepsilon_{\mathrm{fail}}=0.05$, Theorem~\ref{thm:thm4}(a) predicts $Q_{\mathrm{crit}} = 182.46$ ($182.4561$), verified on the quasiconvex lifecycle U-curves across $Q \in \{100, 1000, 10000, 50000\}$ and a geometric sweep $Q \in [50, 10^6]$ whose Phase~II log-log tail slope is $-0.4864$ (matching $-0.50$). Comparing a compact model ($p_{0,S}=0.05, p_{\max,S}=0.88, c_S=1.0$) against a $10\times$ static frontier model ($p_L=0.72, c_L=10.0$), Theorem~\ref{thm:thm4}(b) yields $Q_{\mathrm{beat}} = 228.47$ queries and $91.8\%$ ($0.9182$) asymptotic lifecycle savings (Figure~\ref{fig:thm4}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig4_lifecycle_scaling_and_breakeven.pdf}
+\caption{\textbf{Theorem~4 Verification.} \textbf{(a)} Quasiconvex lifecycle U-curves $C_{\mathrm{life}}(p; Q)/Q$ across $Q \in \{100, 1000, 10000, 50000\}$ with exact optima $p^*(Q)$. \textbf{(b)} Phase~I ($p^*=p_0$) to Phase~II ($1-p^*(Q) \propto Q^{-1/2}$) transition at $Q_{\mathrm{crit}} = 182.5$ (empirical tail slope $-0.49$). \textbf{(c)} Small-iterative ($1\times$, $p_{\max}=0.88$) vs.\ static large ($10\times$, $p_L=0.72$) lifecycle cost, crossing at $Q_{\mathrm{beat}} = 228$ queries ($91.8\%$ asymptotic savings).}
+\label{fig:thm4}
+\end{figure}
+
+\section{\texorpdfstring{Proposition 5: The \texttt{COSTAR-SI} Controller and Audited Verification}{Proposition 5: The COSTAR-SI Controller and Audited Verification}}
+\label{sec:costar_si}
+
+We synthesize Theorems~\ref{thm:thm1}--\ref{thm:thm4} into \textsc{COSTAR-SI} (\emph{Compute-Optimal Self-Iteration via Stop-on-Signal, Mixture Anchoring, Compositional Bridges, and Lifecycle Stopping}), formalized in Proposition~\ref{prop:costar_si} and Algorithm~\ref{alg:costar_si}.
+
+\paragraph{\texttt{CompositionalLoRAPolicy} Parameterization.}
+Given task embedding $x \in \R^{d_{\mathrm{in}}}$ and step embedding $s_m \in \R^{d_{\mathrm{step}}}$, let $u_m = [x; s_m] \in \R^{d_{\mathrm{in}}+d_{\mathrm{step}}}$. A frozen base trunk $(W_{1,\mathrm{base}}, b_{1,\mathrm{base}}, W_{2,\mathrm{base}}, b_{2,\mathrm{base}})$ produces base logits and policy $\pi_0(a \mid u_m) = \operatorname{softmax}(W_{2,\mathrm{base}}^\top \tanh(W_{1,\mathrm{base}}^\top u_m + b_{1,\mathrm{base}}) + b_{2,\mathrm{base}})$. Trainable rank-$r$ LoRA adapters $\theta = (B_1, A_1, B_2, A_2)$ \citep{hu2022lora} form $W_1 = W_{1,\mathrm{base}} + \frac{\alpha_{\mathrm{lora}}}{r} B_1 A_1$ and $W_2 = W_{2,\mathrm{base}} + \frac{\alpha_{\mathrm{lora}}}{r} B_2 A_2$ ($B_1, B_2$ zero-initialized so step $0$ equals $\pi_0$), yielding trainable policy $\tilde{\pi}_\theta(\cdot \mid u_m)$ and mixture-anchored policy $\pi_{\mathrm{mix}}(\cdot \mid u_m) = (1-\varepsilon)\tilde{\pi}_\theta(\cdot \mid u_m) + \varepsilon \pi_0(\cdot \mid u_m)$.
+
+\begin{proposition}[Unified Guarantees of \texttt{COSTAR-SI}]
+\label{prop:costar_si}
+Executing Algorithm~\ref{alg:costar_si} with mixture anchor $\varepsilon \in (0,1)$, capped \texttt{SoS} budget $G_{\max} \ge 2$, Bang-per-FLOP unit selection $I(\hat{p}_u)$, local bridge chunk size $k$, and Theorem~\ref{thm:thm4} stopping target $p_u^*(Q)$ satisfies:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{Exact Mixture-Jacobian Score Gradient:} For any action $a$ and anchor $\varepsilon \in [0, 1)$, the exact score derivative with respect to the trainable logits $\ell_{\tilde{\pi}}$ is
+\begin{equation}
+\frac{\partial \ln \pi_{\mathrm{mix}}(a \mid u)}{\partial \ell_{\tilde{\pi}}} = \frac{(1 - \varepsilon)\,\tilde{\pi}_\theta(a \mid u)}{\pi_{\mathrm{mix}}(a \mid u)}\,\bigl(e_a - \tilde{\pi}_\theta(\cdot \mid u)\bigr).
+\label{eq:mix_jacobian}
+\end{equation}
+\item \textbf{Bounded KL \& Coverage Immunity:} Every reachable policy $\pi_{\mathrm{mix}}$ obeys per-step divergence bound $\max_{u} \DKL(\pi_0(\cdot \mid u) \parallel \pi_{\mathrm{mix}}(\cdot \mid u)) \le \ln(1/\varepsilon)$ and prevents single-step $\passk$ inversion (Theorem~\ref{thm:thm1}(c)); over an $L$-step rollout this yields trajectory KL $\le L\ln(1/\varepsilon)$ and base floor $\varepsilon^L p_0$, improved to $\varepsilon^k p_{\mathrm{br}}$ per $k$-step locally verified bridge under Theorem~\ref{thm:thm3}.
+\item \textbf{Unbiased Contrastive Updates \& Optimal Resource Allocation:} On every contrastive \texttt{SoS} event $\mathcal{E}_{\mathrm{pair}}$, the trajectory contrastive gradient $g_{\mathrm{pair}}$ is strictly unbiased for $\nabla_\theta \logit p_u$ with uniform variance bound $\le \sigma_+^2 + \sigma_-^2$ (Theorem~\ref{thm:thm2}(b)), Bang-per-FLOP prioritization ranks active units by $I(\hat{p}_u)$ when paired with full-cohort active sweeps to prevent low-$p$ boundary starvation under shared weights (Theorem~\ref{thm:thm2}(c)), $k$-step bridges reduce exponential discovery cost to $O(L)$ (Theorem~\ref{thm:thm3}), and halting active units at $\hat{p}_u \ge p_u^*(Q)$ prevents post-optimal FLOP waste (Theorem~\ref{thm:thm4}).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Differentiating $\ln \pi_{\mathrm{mix}}(a) = \ln\bigl((1-\varepsilon)\tilde{\pi}_\theta(a) + \varepsilon\pi_0(a)\bigr)$ with respect to $\ell_{\tilde{\pi}}$ via $\frac{\partial \tilde{\pi}_\theta(a)}{\partial \ell_{\tilde{\pi}}} = \tilde{\pi}_\theta(a)(e_a - \tilde{\pi}_\theta)$ gives~\eqref{eq:mix_jacobian} immediately since $\pi_0$ is frozen. Properties (2) and (3) follow by applying Theorems~\ref{thm:thm1}(c), \ref{thm:thm2}(b)--(c), \ref{thm:thm3}(a), and \ref{thm:thm4}(a) to the decomposed bridge units (using additivity of KL across factorized trajectory steps for $\le L\ln(1/\varepsilon)$, and $\nabla_\theta \ln \prod_{m=1}^{k_{\mathrm{len}}}\pi_{\mathrm{mix}}(a_m \mid u_m) = \sum_{m=1}^{k_{\mathrm{len}}} \nabla_\theta \ln \pi_{\mathrm{mix}}(a_m \mid u_m) = k_{\mathrm{len}} \cdot \frac{1}{k_{\mathrm{len}}}\sum_m s_m$, matching the exact $k_{\mathrm{len}}$ scaling in Algorithm~\ref{alg:costar_si}).
+\end{proof}
+
+\begin{algorithm}[htbp]
+\caption{\texttt{COSTAR-SI}: Compute-Optimal Self-Iteration Controller}
+\label{alg:costar_si}
+\begin{algorithmic}[1]
+\Require Frozen base policy $\pi_0$, LoRA adapter $\theta$, tasks $\{t_i\}_{i=1}^N$, anchor $\varepsilon$, cap $G_{\max}$, bridge size $k$, lifecycle params $(\kappa_{\mathrm{tr}}, c_{\mathrm{inf}}, \varepsilon_{\mathrm{fail}}, Q)$, learning rate $\alpha_{\mathrm{lr}}$, dead-round drift $\delta_{\mathrm{dead}}$.
+\State Decompose each task $t_i$ of horizon $L_i$ into $k$-step locally verifiable bridge units $\mathcal{U} = \{u\}$, computing $p_{0,u}$, unit cost $c_u$, and Theorem~\ref{thm:thm4} target $p_u^*(Q)$ via~\eqref{eq:pstar_q}.
+\For{round $t = 1, \dots, T_{\max}$}
+    \State Refresh unit success probabilities $\hat{p}_u$; mark $u$ as \texttt{stopped} whenever $\hat{p}_u \ge p_u^*(Q)$.
+    \State Select top-$B$ active units ranked by Theorem~\ref{thm:thm2}(c) Bang-per-FLOP index $I(\hat{p}_u) = \frac{\hat{p}_u^2(1-\hat{p}_u)^2}{c_u(1-\hat{p}_u+\hat{p}_u^2)}$.
+    \If{no active units remain} \textbf{break} \EndIf
+    \State Initialize gradient accumulator $\bar{g} \gets 0$, active count $m \gets 0$.
+    \For{each selected unit $u$ of length $k_u$}
+        \State Run sequential \texttt{SoS} rollouts up to $G_{\max}$, stopping at first contrastive pair $\tau_u$~\eqref{eq:sos_stopping_time}.
+        \If{$\mathcal{E}_{\mathrm{pair}}$ holds ($N_+ \ge 1, N_- \ge 1$)}
+            \State Compute exact mixture-Jacobian contrastive gradient $g_{\mathrm{pair},u}$ via~\eqref{eq:gpair_def} and~\eqref{eq:mix_jacobian}; $\bar{g} \gets \bar{g} + k_u g_{\mathrm{pair},u}$, $m \gets m + 1$.
+        \ElsIf{all-zero batch and $\delta_{\mathrm{dead}} > 0$}
+            \State Accumulate mode-sharpening drift $\delta_{\mathrm{dead}}\nabla_\theta \ln \pi_{\mathrm{mix}}(a_{\mathrm{mode}} \mid u)$; $m \gets m + 1$.
+        \EndIf
+    \EndFor
+    \If{$m > 0$} update $\theta \gets \mathrm{Adam}(\theta, \bar{g}/m, \alpha_{\mathrm{lr}})$ (gradient ascent). \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Central Finite-Difference Gradient Audit.}
+We audit \texttt{Compositional\allowbreak LoRA\allowbreak Policy} (\texttt{src/\allowbreak costar\_\allowbreak si\_\allowbreak engine.py}) via \texttt{verify\_\allowbreak policy\_\allowbreak gradients\_\allowbreak fd} ($123$ LoRA parameters, central step $\delta_{\mathrm{FD}} = 10^{-5}$). With mixture anchor $\varepsilon = 0.10$, the analytical contrastive gradient matches finite differences to flattened tensor $L_2$ relative error $1.45\times 10^{-10}$ ($< 10^{-7}$ threshold) and maximum coordinate relative error $4.68\times 10^{-8}$ ($< 10^{-5}$ threshold); unanchored ($\varepsilon=0$) yields $1.18\times 10^{-10}$ ($L_2$) and $7.11\times 10^{-8}$ (max coordinate).
+
+\paragraph{End-to-End 48-Task Continual Benchmark.}
+We evaluate five strategies on a calibrated $N=48$-task suite ($16$ Easy $L{=}1$, $16$ Hard Boundary $L{=}1$ with distractor modes, $16$ Compositional $L{=}6$) over $Q = 50{,}000$ production queries at $95\%$ reliability ($d_{\mathrm{in}}=56, d_{\mathrm{step}}=8, d_{\mathrm{hidden}}=96, n_{\mathrm{actions}}=8, r=32, \alpha_{\mathrm{lora}}=16, \varepsilon=0.10, G_{\max}=48, \kappa_{\mathrm{tr}}=6.5, \alpha_{\mathrm{lr}}=0.062, \delta_{\mathrm{dead}}=0.09, T_{\max}=26$). Integer bridge granularity $k=2$ aligns with $L=6$ divisibility ($3$ bridges per task), active stopping runs full-cohort un-stopped sweeps (\texttt{units\_per\_round}$=80/48$, since truncating low-$I(p)$ boundary tasks early under shared LoRA weights starves hard support before updates arrive), diagnostic stopping probabilities refresh via \texttt{refresh\_unit\_estimates}, and lifecycle inference uses the exact discrete truncated Best-of-$K_{\mathrm{cap}}$ cost $\frac{1-(1-p_i)^{K_{\mathrm{cap}}}}{p_i} \ge 1.0$ normalized per task decision unit (\texttt{cost\_unit}$=1.0$ vs.\ $10.0$). As reported in Table~\ref{tab:prop5_bench} and Figure~\ref{fig:prop5}, \texttt{naive\_\allowbreak uniform\_grpo} collapses hard boundary $\passk[32]$ from $0.5800$ (base) to $0.3152$ ($\passk$ inversion) while spending $4{,}631{,}865$ total lifecycle compute. \texttt{monolithic\_\allowbreak sos} protects boundary tasks ($1.0000$ hard $\passk[32]$) but stalls on $L{=}6$ compositional tasks ($0.0020$ $\passone$). Only \textsc{COSTAR-SI} solves all three regimes simultaneously: $0.8784$ Easy $\passone$, $0.9027$ Hard $\passone$, $1.0000$ Hard $\passk[32]$ ($1.724\times$ boundary retention ratio), $0.6041$ Compositional $L{=}6$ $\passone$, and $0.7950$ overall $\passone$, while strictly obeying the KL bound ($\max \DKL = 2.1683 \le \ln 10 = 2.3026$) and cutting total lifecycle compute to $146{,}180$---a $78.5\%$ savings over \texttt{static\_\allowbreak large\_10x} ($679{,}200$) and $96.8\%$ savings over \texttt{naive\_\allowbreak uniform\_grpo}.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\caption{Audited $N=48$ task continual self-iteration benchmark ($Q=50{,}000$ queries, $95\%$ reliability, discrete Best-of-$K_{\mathrm{cap}}$ inference accounting, \texttt{verified\_results.json}).}
+\label{tab:prop5_bench}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Strategy} & \textbf{Easy $@1$} & \textbf{Hard $@1$} & \textbf{Hard $@32$} & \textbf{Comp ($L{=}6$) $@1$} & \textbf{Overall $@1$} & \textbf{Train Compute} & \textbf{Lifecycle ($Q{=}50\mathrm{k}$)} \\
+\midrule
+\texttt{static\_small\_1x}    & $0.4547$ & $0.0269$ & $0.5800$ & $0.0054$ & $0.1623$ & $0$       & $3{,}578{,}670$ \\
+\texttt{static\_large\_10x}   & $0.7200$ & $0.7200$ & $1.0000$ & $0.7200$ & $0.7200$ & $0$       & $679{,}200$     \\
+\texttt{naive\_uniform\_grpo} & $1.0000$ & $0.3085$ & $0.3152$ & $0.2469$ & $0.5184$ & $53{,}248$ & $4{,}631{,}865$ \\
+\texttt{monolithic\_sos}      & $0.6628$ & $0.9027$ & $1.0000$ & $0.0020$ & $0.5225$ & $222{,}938$ & $3{,}335{,}013$ \\
+\textbf{\texttt{costar\_si} (Ours)} & $\mathbf{0.8784}$ & $\mathbf{0.9027}$ & $\mathbf{1.0000}$ & $\mathbf{0.6041}$ & $\mathbf{0.7950}$ & $\mathbf{51{,}802}$ & $\mathbf{146{,}180}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig5_costar_si_end_to_end.pdf}
+\caption{\textbf{Proposition~5 End-to-End Benchmark.} \textbf{(a)} Boundary $\passk[32]$, compositional $L{=}6$ $\passone$, and overall $\passone$ across all five strategies, highlighting $\passk$ inversion in naive GRPO and $L{=}6$ collapse in monolithic \texttt{SoS}. \textbf{(b)} Training trajectories vs.\ cumulative compute spent. \textbf{(c)} Log-scale lifecycle compute breakdown at $Q=50{,}000$, demonstrating $78.5\%$ savings for \texttt{COSTAR-SI} over $10\times$ static and $96.8\%$ over naive GRPO.}
+\label{fig:prop5}
+\end{figure}
+
+\section{Limitations, Unexecuted GPU Protocol, and Conclusion}
+\label{sec:conclusion}
+
+\paragraph{Limitations \& Tier~3 Real-LLM Protocol.}
+Our closed-form theorems assume stationary per-unit verifier rates, independent bridge steps, and known deployment horizon $Q$ (or an online estimate thereof). While Tier~1 symbolic identities and Tier~2 NumPy/SciPy simulations and \texttt{Compositional\allowbreak LoRA\allowbreak Policy} benchmarks are completely verified locally, real autoregressive Transformers introduce token-length variance, non-stationary representation drift across prompts, and executable test-suite latency. To bridge this gap transparently without claiming unverified GPU runs, we provide the complete, standalone PyTorch/PEFT Colab validation protocol in \texttt{notebooks/\allowbreak colab\_\allowbreak costar\_\allowbreak si\_\allowbreak real\_\allowbreak llm.ipynb} (implementing \texttt{Mixture\allowbreak Anchor\allowbreak Wrapper}, \texttt{StopOn\allowbreak Signal\allowbreak Sampler}, \texttt{BangPer\allowbreak Flop\allowbreak Scheduler}, and \texttt{Compositional\allowbreak Bridge\allowbreak Dataset} for \texttt{Qwen/\allowbreak Qwen2.5-\allowbreak 1.5B-\allowbreak Instruct} / \texttt{Qwen/\allowbreak Qwen3-\allowbreak 1.7B}); this notebook remains unexecuted locally.
+
+\paragraph{Conclusion.}
+By isolating and solving the Self-Iterative Compute--Coverage Singularity across Theorems~\ref{thm:thm1}--\ref{thm:thm4} and Proposition~\ref{prop:costar_si}, we replace heuristic RLVR tuning with exact, closed-form compute-optimal self-iteration laws: mixture anchoring prevents finite-rollout $\passk$ extinction, Stop-on-Signal contrastive gradients remove optional-stopping bias while maximizing Bang-per-FLOP progress, locally verifiable bridges collapse exponential horizon compute even under noisy verifiers, and two-phase lifecycle stopping dictates exactly when a compact self-iterative model outperforms a $10\times$ static frontier model.
+
+\bibliography{references}
+
+\end{document}
