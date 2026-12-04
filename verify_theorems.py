@@ -1497,6 +1497,81 @@ def verify_theorem_4_6_verifier_goodhart_anchor() -> Dict[str, Any]:
     assert abs(acc_200 - A_max) < 1e-9
     assert acc_raw[-1] < 0.005
 
+    # Part 3: Heterogeneous Multimodal Non-A Reward Distribution & Intra-A Variance Audit
+    # 5 distinct hack/failure reward levels violating intra-class homogeneity on H U B_0
+    r_non_levels = np.array([1.22, 1.04, 0.68, 0.32, 0.04], dtype=np.float64)
+    w_non_levels = np.array([0.0012, 0.0020, 0.0600, 0.2500, 0.5368], dtype=np.float64)
+    assert abs(float(np.sum(w_non_levels)) - (1.0 - p0)) < 1e-12
+
+    def _audit_mixture(p_A: np.ndarray, r_A: np.ndarray):
+        r_all = np.concatenate([r_A, r_non_levels])
+        p_all = np.concatenate([p_A, w_non_levels])
+        n_A = len(r_A)
+
+        def eval_at(lam: float) -> Tuple[float, float, float, float]:
+            shift = float(np.max(lam * r_all))
+            w = p_all * np.exp(lam * r_all - shift)
+            pi = w / np.sum(w)
+            pi_A = pi[:n_A]
+            A_lam = float(np.sum(pi_A))
+            er_A = float(np.dot(pi_A / A_lam, r_A))
+            er_all = float(np.dot(pi, r_all))
+            kl = float(np.sum(pi * np.log(np.maximum(pi, 1e-300) / p_all)))
+            return A_lam, er_A, er_all, kl
+
+        return eval_at
+
+    # (1) & (2): Constant R == rA on A, heterogeneous 5-mode distribution on Y \ A
+    eval_const = _audit_mixture(np.array([p0]), np.array([rA]))
+    h_fd = 5e-5
+    heterog_non_A_deriv_err = 0.0
+    for lam_t in np.linspace(0.5, 18.0, 40):
+        A_p = eval_const(float(lam_t) + h_fd)[0]
+        A_m = eval_const(float(lam_t) - h_fd)[0]
+        fd_deriv = (math.log(A_p) - math.log(A_m)) / (2.0 * h_fd)
+        _, er_A_t, er_all_t, _ = eval_const(float(lam_t))
+        heterog_non_A_deriv_err = max(heterog_non_A_deriv_err, abs(fd_deriv - (er_A_t - er_all_t)))
+
+    lam_star_const = float(optimize.brentq(
+        lambda l: eval_const(l)[1] - eval_const(l)[2], 0.0, 25.0, xtol=1e-14, rtol=1e-14
+    ))
+    A_max_het, _, er_star_het, kl_star_het = eval_const(lam_star_const)
+    heterog_non_A_er_err = abs(er_star_het - rA)
+    heterog_non_A_kl_peak_err = abs(kl_star_het - math.log(A_max_het / p0))
+    assert heterog_non_A_deriv_err < 1e-10
+    assert heterog_non_A_er_err < 1e-12
+    assert heterog_non_A_kl_peak_err < 1e-12
+
+    # (3): Positive intra-class variance on A (Var_{P_0}(R|A) > 0) + heterogeneous non-A
+    p_A_var = np.array([0.04, 0.07, 0.04], dtype=np.float64)
+    r_A_var = np.array([0.80, 0.90, 1.00], dtype=np.float64)
+    assert abs(float(np.sum(p_A_var)) - p0) < 1e-12
+    mean_rA_P0 = float(np.dot(p_A_var / p0, r_A_var))
+    var_rA_P0 = float(np.dot(p_A_var / p0, (r_A_var - mean_rA_P0) ** 2))
+    assert abs(mean_rA_P0 - rA) < 1e-12 and var_rA_P0 > 0.0
+
+    eval_var = _audit_mixture(p_A_var, r_A_var)
+    for lam_t in np.linspace(0.5, 18.0, 40):
+        A_p = eval_var(float(lam_t) + h_fd)[0]
+        A_m = eval_var(float(lam_t) - h_fd)[0]
+        fd_deriv = (math.log(A_p) - math.log(A_m)) / (2.0 * h_fd)
+        _, er_A_t, er_all_t, _ = eval_var(float(lam_t))
+        heterog_non_A_deriv_err = max(heterog_non_A_deriv_err, abs(fd_deriv - (er_A_t - er_all_t)))
+    assert heterog_non_A_deriv_err < 1e-10
+
+    lam_stop_var = float(optimize.brentq(
+        lambda l: eval_var(l)[2] - mean_rA_P0, 0.0, 25.0, xtol=1e-14, rtol=1e-14
+    ))
+    lam_star_var = float(optimize.brentq(
+        lambda l: eval_var(l)[1] - eval_var(l)[2], 0.0, 25.0, xtol=1e-14, rtol=1e-14
+    ))
+    lam_grid_v = np.linspace(0.0, 25.0, 5001)
+    A_grid_v = np.array([eval_var(float(lv))[0] for lv in lam_grid_v])
+    assert abs(lam_star_var - float(lam_grid_v[int(np.argmax(A_grid_v))])) < 0.01
+    assert eval_var(lam_star_var)[0] > eval_var(lam_stop_var)[0]
+    heterog_non_A_conservative_margin = lam_star_var - lam_stop_var
+    assert heterog_non_A_conservative_margin > 0.0
+
     return {
         "hack_H0": H0_h,
         "hack_H_final": round(H_frac[-1], 5),
@@ -1520,6 +1595,10 @@ def verify_theorem_4_6_verifier_goodhart_anchor() -> Dict[str, Any]:
         "er_peak_err": er_peak_err,
         "kl_peak_err": kl_peak_err,
         "max_excess_id_err": max_excess_id_err,
+        "heterog_non_A_deriv_err": heterog_non_A_deriv_err,
+        "heterog_non_A_er_err": heterog_non_A_er_err,
+        "heterog_non_A_kl_peak_err": heterog_non_A_kl_peak_err,
+        "heterog_non_A_conservative_margin": heterog_non_A_conservative_margin,
         "a_max_etaFN_015": round(a_max_eta15, 5),
         "a_max_etaFN_001": round(a_max_eta01, 5),
         "acc_raw_k50": acc_raw[-1],
@@ -1558,7 +1637,8 @@ def generate_figures(
     # -------------------------------------------------------------------------
     # FIGURE 1: Perplexity Paradox & Darwin-R4 / R4.1 Empirical Telemetry (Thm 4.1)
     # -------------------------------------------------------------------------
-    fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.0), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(14.4, 4.25))
+    fig.subplots_adjust(left=0.055, right=0.985, bottom=0.14, top=0.89, wspace=0.42)
 
     # Panel (a): Perplexity Paradox (Thm 4.1)
     ax = axes[0]
@@ -1570,8 +1650,8 @@ def generate_figures(
                   label=r"Generic $\mathrm{PPL} / \mathrm{PPL}_0$ ($q_V=0.5$)")
     l3, = ax2.plot(t_x, t1["A_t"], "--", color="#0072B2", label=r"Task Accuracy $A_t$")
     ax.set_yscale("log")
-    ax.set_ylim(0.16, 75.0)
-    ax2.set_ylim(0.18, 1.08)
+    ax.set_ylim(0.16, 130.0)
+    ax2.set_ylim(0.18, 1.12)
     ax.set_title(r"(a) Perplexity Paradox (Thm 4.1, $\beta=2$)")
     ax.set_xlabel(r"Iteration $t$")
     ax.set_ylabel(r"Perplexity Ratio (log scale)")
@@ -1595,7 +1675,8 @@ def generate_figures(
     ax.set_ylabel("Observed Accuracy (%)")
     ax.set_xlim(-0.05, 1.05)
     ax.set_ylim(5, 102)
-    ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=7.2, loc="center right")
+    ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=7.0,
+              loc="center left", bbox_to_anchor=(0.04, 0.48))
 
     # Panel (c): Observed Fixed-Anchor Per-Token KL Guard (Qwen3.5-9B)
     ax = axes[2]
@@ -1612,19 +1693,20 @@ def generate_figures(
     for b_bar, val in zip(bars, kl_vals):
         ax.text(b_bar.get_x() + b_bar.get_width() / 2.0, val + 0.0022,
                 f"{val:.4f}", ha="center", va="bottom", fontsize=8.0)
-    ax.set_ylim(0, 0.084)
+    ax.set_ylim(0, 0.090)
     ax.set_ylabel(r"Validation $|\Delta \mathrm{KL}_{\mathrm{tok}}|$ (nats/tok)")
     ax.set_title(r"(c) Observed Fixed-Anchor KL Guard (Qwen3.5-9B)")
     ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=7.1, loc="upper right")
 
-    fig.savefig(FIG_DIR / "fig1_perplexity_paradox_and_darwin.pdf")
-    fig.savefig(FIG_DIR / "fig1_perplexity_paradox_and_darwin.png")
+    fig.savefig(FIG_DIR / "fig1_perplexity_paradox_and_darwin.pdf", bbox_inches="tight", pad_inches=0.16)
+    fig.savefig(FIG_DIR / "fig1_perplexity_paradox_and_darwin.png", bbox_inches="tight", pad_inches=0.16)
     plt.close(fig)
 
     # -------------------------------------------------------------------------
     # FIGURE 2: Correlated Pass@K, Soundness Barrier & Tricritical TTC (Thm 4.2)
     # -------------------------------------------------------------------------
-    fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.0), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(14.4, 4.25))
+    fig.subplots_adjust(left=0.055, right=0.985, bottom=0.14, top=0.89, wspace=0.28)
 
     # Panel (a): Soundness Barrier eta_FP^crit & Correlated 32B FrontierSWE Parity (Thm 4.2)
     ax = axes[0]
@@ -1662,7 +1744,7 @@ def generate_figures(
     yk = 100.0 * t2["pass0_curve"][kc - 1]
     ax.plot([kc], [yk], "o", color="#000000", markersize=5.5, zorder=5)
     ax.annotate(f"Unique Crossover\n$K_{{\\mathrm{{cross}}}}={kc}$", xy=(kc, yk),
-                xytext=(kc * 1.6, yk - 18), fontsize=7.3,
+                xytext=(kc * 1.9, yk - 22), fontsize=7.3,
                 arrowprops=dict(arrowstyle="->", color="#000000", lw=1.0))
     ax.set_xscale("log")
     ax.set_title(r"(b) Pass@1 / Pass@$K$ Crossover (Thm 4.2)")
@@ -1688,17 +1770,18 @@ def generate_figures(
     ax.set_title(r"(c) Tricritical TTC Phase $a=1$ (Thm 4.2)")
     ax.set_xlabel(r"Stopping Cap $K$")
     ax.set_ylabel(r"Expected Rollouts $\mathbb{E}[\tau(K)]$")
-    ax.set_ylim(0.8, 750)
+    ax.set_ylim(0.8, 2000)
     ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=6.5, loc="upper left")
 
-    fig.savefig(FIG_DIR / "fig2_correlated_soundness_and_tricritical_ttc.pdf")
-    fig.savefig(FIG_DIR / "fig2_correlated_soundness_and_tricritical_ttc.png")
+    fig.savefig(FIG_DIR / "fig2_correlated_soundness_and_tricritical_ttc.pdf", bbox_inches="tight", pad_inches=0.16)
+    fig.savefig(FIG_DIR / "fig2_correlated_soundness_and_tricritical_ttc.png", bbox_inches="tight", pad_inches=0.16)
     plt.close(fig)
 
     # -------------------------------------------------------------------------
     # FIGURE 3: Fisher-Whitened HC-FMerge, MoE Reduction & Compression (Thm 4.3)
     # -------------------------------------------------------------------------
-    fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.0), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(14.4, 4.25))
+    fig.subplots_adjust(left=0.055, right=0.930, bottom=0.14, top=0.89, wspace=0.35)
 
     # Panel (a): Zero-Latency Fisher-Eckart-Young Rank-r KL Compression (Thm 4.3)
     ax = axes[0]
@@ -1715,6 +1798,7 @@ def generate_figures(
             label=f"Fisher-Eckart-Young (Dense, {t3['k10000_kl_reduction_ratio']:.2f}x lower)")
     ax.set_xscale("log")
     ax.set_yscale("log")
+    ax.set_ylim(0.3, 4e4)
     ax.set_title(r"(a) Zero-Latency Rank-$r$ KL Compression (Thm 4.3)")
     ax.set_xlabel(r"Activation Outlier Condition Number $\kappa_X$")
     ax.set_ylabel("Functional KL Distortion (log scale)")
@@ -1731,7 +1815,7 @@ def generate_figures(
     ax.set_title(r"(b) Sparse MoE Harmonic Reduction (Thm 4.3)")
     ax.set_xlabel(r"Dirichlet Routing Concentration $\alpha_{\mathrm{dir}}$")
     ax.set_ylabel("Relative Interference Loss")
-    ax.set_ylim(0.0, 1.08)
+    ax.set_ylim(0.0, 1.15)
     ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=7.0, loc="upper left")
 
     # Panel (c): Closed-Loop vs Open-Loop vs Naive Multi-Layer KL Drift (Thm 4.3)
@@ -1752,8 +1836,8 @@ def generate_figures(
                  ha="center", va="bottom", fontsize=7.5, color="#B26B00")
     ax.set_xticks(x_pos)
     ax.set_xticklabels(methods)
-    ax.set_ylim(0.0, 0.62)
-    ax2.set_ylim(0.0, 6.2)
+    ax.set_ylim(0.0, 0.70)
+    ax2.set_ylim(0.0, 7.0)
     ax.set_ylabel("Output Logit KL Drift (nats)", color="#0072B2")
     ax2.set_ylabel(r"Final State Error $e_L$", color="#B26B00")
     ax2.spines["top"].set_visible(False)
@@ -1763,14 +1847,15 @@ def generate_figures(
     ax.legend(h1 + h2, lbl1 + lbl2, frameon=True, facecolor="white", framealpha=0.92,
               fontsize=7.0, loc="upper right")
 
-    fig.savefig(FIG_DIR / "fig3_fisher_hc_fmerge_and_compression.pdf")
-    fig.savefig(FIG_DIR / "fig3_fisher_hc_fmerge_and_compression.png")
+    fig.savefig(FIG_DIR / "fig3_fisher_hc_fmerge_and_compression.pdf", bbox_inches="tight", pad_inches=0.18)
+    fig.savefig(FIG_DIR / "fig3_fisher_hc_fmerge_and_compression.png", bbox_inches="tight", pad_inches=0.18)
     plt.close(fig)
 
     # -------------------------------------------------------------------------
     # FIGURE 4: Asynchronous Multi-Turn RL Stability (Halo 1.3.0, Thm 4.4)
     # -------------------------------------------------------------------------
-    fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.0), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(14.4, 4.25))
+    fig.subplots_adjust(left=0.055, right=0.985, bottom=0.14, top=0.89, wspace=0.30)
 
     # Panel (a): Safe Geometric IS Band delta*(T) (Thm 4.4)
     ax = axes[0]
@@ -1783,6 +1868,7 @@ def generate_figures(
     ax.axhline(0.0488, color="#666666", linestyle="-.", linewidth=1.2, label=r"Halo [0.95, 1.05] ($\delta \approx 0.05$)")
     ax.set_xscale("log", base=2)
     ax.set_yscale("log")
+    ax.set_ylim(1.2e-3, 1.2e-1)
     ax.set_title(r"(a) Safe Geometric Band $\delta^*(T)$ (Thm 4.4)")
     ax.set_xlabel(r"Turn Length $T$ (tokens)")
     ax.set_ylabel(r"Half-Width Tolerance $\delta^*$")
@@ -1801,7 +1887,7 @@ def generate_figures(
     ax.set_xlabel(r"Masked Trajectory Fraction $M = 1 - S$")
     ax.set_ylabel("Update Gradient MSE")
     ax.set_xlim(0.0, 0.85)
-    ax.set_ylim(0.0, 0.45)
+    ax.set_ylim(0.0, 0.50)
     ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=6.6, loc="upper left")
 
     # Panel (c): Top-K Score-Centering Residual (Thm 4.4)
@@ -1823,14 +1909,15 @@ def generate_figures(
     ax.set_ylabel(r"Off-Policy Gradient Drift $\|\mathbb{E}_q[\nabla X]\|$")
     ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=6.6, loc="lower left")
 
-    fig.savefig(FIG_DIR / "fig4_halo_async_rl_stability.pdf")
-    fig.savefig(FIG_DIR / "fig4_halo_async_rl_stability.png")
+    fig.savefig(FIG_DIR / "fig4_halo_async_rl_stability.pdf", bbox_inches="tight", pad_inches=0.16)
+    fig.savefig(FIG_DIR / "fig4_halo_async_rl_stability.png", bbox_inches="tight", pad_inches=0.16)
     plt.close(fig)
 
     # -------------------------------------------------------------------------
     # FIGURE 5: DOP-GRPO, Verifier Phase Transition & Goodhart Peak (Thm 4.5-4.6)
     # -------------------------------------------------------------------------
-    fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.0), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(14.4, 4.25))
+    fig.subplots_adjust(left=0.055, right=0.985, bottom=0.14, top=0.89, wspace=0.30)
 
     # Panel (a): Multi-Reward GRPO Hijack vs DOP-GRPO (Thm 4.5)
     ax = axes[0]
@@ -1848,7 +1935,7 @@ def generate_figures(
     ax.set_title(r"(a) Multi-Reward GRPO Hijack (Thm 4.5)")
     ax.set_xlabel(r"Auxiliary Weight $w_{\mathrm{aux}}$ (decreasing left $\to$ right)")
     ax.set_ylabel("Pure Auxiliary Homogeneous Energy Share")
-    ax.set_ylim(-0.05, 0.72)
+    ax.set_ylim(-0.06, 0.86)
     ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=6.5, loc="upper left")
 
     # Panel (b): Verifier Phase Transition eta_FP + eta_FN = 1 (Thm 4.6)
@@ -1861,30 +1948,33 @@ def generate_figures(
     ax.set_xlabel(r"Iteration $t$")
     ax.set_ylabel(r"Valid Solution Mass $A_t$")
     ax.set_ylim(-0.03, 1.06)
-    ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=6.8, loc="center right")
+    ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=6.8,
+              loc="center right", bbox_to_anchor=(0.98, 0.56))
 
     # Panel (c): Exact Goodhart Peak & Damped Geometric Anchor alpha_anc* (Thm 4.6)
     ax = axes[2]
     ks = t6["stage_k"]
     ax.plot(ks, t6["acc_raw_curve"], "o-", markevery=4, markersize=3.8, color="#D55E00",
-            label=r"Raw Refresh ($\alpha_{\mathrm{anc}}=1$, collapses past $\Lambda^*$)")
+            label=r"Raw Refresh ($\alpha_{\mathrm{anc}}=1$)")
     ax.plot(ks, t6["acc_over_curve"], "--", color="#E69F00", linewidth=1.6,
-            label=r"Over-Pressured ($\alpha_{\mathrm{anc}}=0.90$, slow overshoot)")
+            label=r"Over-Pressured ($\alpha_{\mathrm{anc}}=0.90$)")
     ax.plot(ks, t6["acc_opt_curve"], "s-", markevery=4, markersize=3.8, color="#009E73",
             label=f"Damped Anchor ($\\alpha_{{\\mathrm{{anc}}}}^*={t6['alpha_star_beta05']:.3f}$)")
     ax.axhline(t6["A_max"], color="#000000", linestyle=":", linewidth=1.3,
-               label=f"Information Ceiling $A_{{\\max}}={t6['A_max']:.4f}$")
+               label=f"Ceiling $A_{{\\max}}={t6['A_max']:.4f}$")
     k_star = t6["B_star"] * 0.5
     ax.axvline(k_star, color="#0072B2", linestyle="-.", linewidth=1.2,
-               label=f"Turnaround $k^*=\\beta \\Lambda^*={k_star:.2f}$ ($\\mathbb{{E}}[R]=r_A$)")
+               label=f"Turnaround $k^*={k_star:.2f}$ ($\\mathbb{{E}}[R]=r_A$)")
     ax.set_title(r"(c) Goodhart Peak & Damped Anchor (Thm 4.6)")
     ax.set_xlabel(r"Iterative Refresh Stage $k$ ($\beta = 0.5$)")
     ax.set_ylabel(r"True Correctness Mass $A(\Lambda_k)$")
-    ax.set_ylim(-0.03, 1.05)
-    ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=6.3, loc="center right")
+    ax.set_xlim(-1.0, 52.0)
+    ax.set_ylim(-0.04, 1.08)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=6.0,
+              loc="center right", bbox_to_anchor=(0.99, 0.61))
 
-    fig.savefig(FIG_DIR / "fig5_dop_grpo_and_goodhart_peak.pdf")
-    fig.savefig(FIG_DIR / "fig5_dop_grpo_and_goodhart_peak.png")
+    fig.savefig(FIG_DIR / "fig5_dop_grpo_and_goodhart_peak.pdf", bbox_inches="tight", pad_inches=0.16)
+    fig.savefig(FIG_DIR / "fig5_dop_grpo_and_goodhart_peak.png", bbox_inches="tight", pad_inches=0.16)
     plt.close(fig)
 
 
