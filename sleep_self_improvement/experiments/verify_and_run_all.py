@@ -56,6 +56,11 @@ from sleep_self_improvement.src import (  # noqa: E402
     run_youden_threshold_sweep,
     submartingale_collapse_certificate,
 )
+from sleep_self_improvement.src.lambertw_theory import (  # noqa: E402
+    exact_finite_L_interference_wake_horizon,
+    exact_finite_L_wake_horizon,
+    max_wake_horizon,
+)
 
 
 def configure_matplotlib() -> None:
@@ -115,6 +120,12 @@ def verify_all_theorems() -> Dict[str, Any]:
     lam_max = kl_anchor_max_lambda(20, 15.0, 0.25, 0.5)
     roots_over = kl_anchor_fixed_points(20, 15.0, min(0.95, 1.2 * lam_max), 0.25)
     assert all(r > 0.125 for r in roots_over)
+
+    # Exact finite-L Wake deadline vs asymptotic W0 upper bound (including L=2, w=4, gamma_f=0.55)
+    assert exact_finite_L_wake_horizon(4.0, 0.55) == 1
+    assert max_wake_horizon(4.0, 0.55) > 2.0
+    assert exact_finite_L_interference_wake_horizon(23.5, 0.03, 0.25) == 20
+    assert interference_wake_horizon(23.5, 0.03, 0.25) > 21.0
 
     # 2. Theorem 1B: Exact Jeffreys cancellation to Youden-J & submartingale hitting time check
     N_ex_10, N_as_10 = exact_finite_sample_N_crit(8, 10, 0.90, 0.05)
@@ -331,8 +342,10 @@ def make_figures(results: Dict[str, Any]) -> None:
             label=r"Wake-Only ($\rho=0.03$, no Sleep)")
     ax.plot(Ls_iw, iw["wake_sleep_mean_err"], "s-", color=C_GREEN, lw=2.0, ms=4.5,
             label=rf"Wake + Periodic Sleep (every {iw['sleep_period']} skills)")
-    ax.axvline(iw["L_wake_theory"], color=C_DARK, ls="--", lw=1.6,
-               label=rf"Exact Wake bound $L_{{\mathrm{{wake}}}}^{{\max}}={iw['L_wake_theory']:.1f}$")
+    ax.axvline(iw["L_wake_exact_finite_L"], color=C_DARK, ls="--", lw=1.7,
+               label=rf"Exact finite-$L$ deadline $L_{{\mathrm{{wake}}}}^{{\max}}={iw['L_wake_exact_finite_L']}$")
+    ax.axvline(iw["L_wake_asymptotic_W0"], color=C_DARK, ls=":", lw=1.3, alpha=0.75,
+               label=rf"Asymptotic $W_0$ bound ({iw['L_wake_asymptotic_W0']:.1f})")
     ax.set_xlabel(r"Learned Compositional Horizon $L$")
     ax.set_ylabel(r"Mean Per-Step Error $\bar{\delta}$")
     ax.set_title(r"(a) Pairwise Wake Interference Collapse vs. Sleep")

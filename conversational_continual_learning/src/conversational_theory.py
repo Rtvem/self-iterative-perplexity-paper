@@ -16,6 +16,7 @@ implementations (zero PyTorch dependency) covering:
 from __future__ import annotations
 
 import math
+import sys
 from typing import Any, Dict, Optional, Union
 
 import numpy as np
@@ -422,19 +423,31 @@ def ville_eprocess_step(
         raise ValueError(f"m_bound must be > 0, got {m_bound}.")
     if not (math.isfinite(lam_f) and lam_f >= 0.0):
         raise ValueError(f"lam_e must be >= 0, got {lam_e}.")
-    if not (math.isfinite(e_f) and e_f >= 0.0):
+    if math.isnan(e_f) or e_f < 0.0:
         raise ValueError(f"e_prev must be >= 0, got {e_prev}.")
     if not math.isfinite(ell_f) or abs(ell_f) > m_f + 1e-12:
         raise ValueError(f"|ell| must be <= m_bound ({m_bound}), got {ell}.")
 
-    return float(e_f * math.exp(lam_f * ell_f - 0.5 * (lam_f**2) * (m_f**2)))
+    if e_f == 0.0:
+        return 0.0
+    if math.isinf(e_f):
+        return float("inf")
+
+    exponent = lam_f * ell_f - 0.5 * (lam_f**2) * (m_f**2)
+    if exponent > 709.0:
+        return float("inf")
+    res = e_f * math.exp(exponent)
+    return float("inf") if math.isinf(res) else float(res)
 
 
 class VilleMDLGate:
     """Anytime-valid sequential MDL gate based on Ville's inequality.
 
-    Maintains a non-negative supermartingale ``E_t`` under ``H0`` (non-positive drift)
-    and triggers when ``E_t >= 1 / alpha_sys``.
+    Maintains a non-negative supermartingale ``E_t`` under the strictly
+    history-conditional null ``H0`` (``E[ell_t | F_{t-1}] <= 0``) and triggers
+    when ``E_t >= 1 / alpha_sys``. Conditional independence of probes is
+    required; substituting marginal zero-mean or pooled variance under serial
+    dependence violates Ville's inequality.
     """
 
     def __init__(
@@ -447,6 +460,10 @@ class VilleMDLGate:
         m_f = float(m_bound)
         if not (math.isfinite(alpha_f) and 0.0 < alpha_f < 1.0):
             raise ValueError(f"alpha_sys must be in (0, 1), got {alpha_sys}.")
+        if alpha_f < sys.float_info.min:
+            raise ValueError(
+                f"alpha_sys must be >= sys.float_info.min ({sys.float_info.min}) to avoid threshold overflow, got {alpha_sys}."
+            )
         if not (math.isfinite(m_f) and m_f > 0.0):
             raise ValueError(f"m_bound must be > 0, got {m_bound}.")
         if lam_e is not None:
@@ -498,7 +515,7 @@ class VilleMDLGate:
         if not (math.isfinite(dp_f) and dp_f > 0.0):
             raise ValueError(f"delta_plus must be > 0, got {delta_plus}.")
         return float(
-            (2.0 * (self.m_bound**2) * math.log(1.0 / self.alpha_sys) + 2.0 * self.m_bound * dp_f)
+            (2.0 * (self.m_bound**2) * (-math.log(self.alpha_sys)) + 2.0 * self.m_bound * dp_f)
             / (dp_f**2)
         )
 
@@ -892,7 +909,7 @@ def fisher_pareto_update(
     lam: float,
     budget_forgetting: Optional[float] = None,
 ) -> Dict[str, Any]:
-    """Compute Fisher-preconditioned Pareto-optimal continual update (Theorem 5).
+    """Compute Fisher-preconditioned Pareto-optimal continual update (Theorem 4(b)).
 
     Args:
         f_old: Old-task Fisher information as 1D diagonal ``(d,)`` or 2D PSD ``(d, d)``.
@@ -930,9 +947,17 @@ def fisher_pareto_update(
         if f_arr.shape != (d, d):
             raise ValueError(f"2D f_old must have shape ({d}, {d}), got {f_arr.shape}.")
         f_sym = 0.5 * (f_arr + f_arr.T)
-        if float(np.min(np.linalg.eigvalsh(f_sym))) < -1e-10:
+        eigvals = np.linalg.eigvalsh(f_sym)
+        min_eig = float(np.min(eigvals))
+        if min_eig < -1e-10:
             raise ValueError("2D f_old must be positive semidefinite.")
-        raw_delta = np.linalg.solve(f_sym + lam_f * np.eye(d, dtype=np.float64), g_arr)
+        max_eig = float(np.max(eigvals))
+        if min_eig + lam_f <= 1e-12 * max(1.0, max_eig):
+            raise ValueError("f_old + lam * I must be strictly positive definite when f_old is 2D.")
+        try:
+            raw_delta = np.linalg.solve(f_sym + lam_f * np.eye(d, dtype=np.float64), g_arr)
+        except np.linalg.LinAlgError as exc:
+            raise ValueError("f_old + lam * I is singular and cannot be inverted.") from exc
     else:
         raise ValueError(f"f_old must be 1D or 2D, got ndim={f_arr.ndim}.")
 

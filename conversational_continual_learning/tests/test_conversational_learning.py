@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import importlib
 import inspect
+import io
 import math
 import sys
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -131,6 +135,8 @@ class TestInputValidation(unittest.TestCase):
             VilleMDLGate(alpha_sys=0.05, m_bound=-1.0, lam_e=0.2)
         with self.assertRaises(ValueError):
             VilleMDLGate(alpha_sys=0.05, m_bound=2.0, lam_e=0.0)
+        with self.assertRaises(ValueError):
+            VilleMDLGate(alpha_sys=1e-310, m_bound=2.0, lam_e=0.2)
 
         gate = VilleMDLGate(alpha_sys=0.05, m_bound=2.0, lam_e=0.2)
         with self.assertRaises(ValueError):
@@ -444,6 +450,22 @@ class TestTheorem2VilleMDLGate(unittest.TestCase):
         for i in range(len(bias_norms) - 1):
             self.assertGreater(bias_norms[i], bias_norms[i + 1])
 
+    def test_ville_eprocess_long_positive_stream_no_overflow(self) -> None:
+        e_val = 1.0
+        for _ in range(2500):
+            e_val = ville_eprocess_step(e_val, ell=2.0, lam_e=0.5, m_bound=2.0)
+        self.assertTrue(math.isinf(e_val) and e_val > 0.0)
+
+        # Also check immediate saturation near float max and unstopped VilleMDLGate
+        self.assertTrue(math.isinf(ville_eprocess_step(1.5e308, ell=2.0, lam_e=0.5, m_bound=2.0)))
+
+        gate = VilleMDLGate(alpha_sys=0.01, m_bound=2.0, lam_e=0.5)
+        for _ in range(2500):
+            triggered = gate.update(2.0)
+        self.assertTrue(triggered)
+        self.assertTrue(math.isinf(gate.e_value))
+        self.assertEqual(gate.n_probes, 2500)
+
 
 class TestTheorem3ClairvoyanceCollapseAndFGCSD(unittest.TestCase):
     """Verify Theorem 3: Clairvoyance DPI bounds and FG-CSD two-stage rescue."""
@@ -601,6 +623,19 @@ class TestTheorem4MarkovBurstAndFisherPareto(unittest.TestCase):
         f_diag = np.array([80.0, 4.0, 0.2], dtype=np.float64)
         res_diag = fisher_pareto_update(f_diag, g_new, lam=0.5, budget_forgetting=None)
         self.assertGreater(res_diag["new_gain"], res_diag["sgd_gain_at_same_forgetting"])
+
+    def test_fisher_pareto_singular_2d_zero_lam_raises_value_error(self) -> None:
+        g_new = np.array([1.0, 2.0], dtype=np.float64)
+        f_rank1 = np.array([[1.0, 1.0], [1.0, 1.0]], dtype=np.float64)
+        f_zero = np.zeros((2, 2), dtype=np.float64)
+
+        with self.assertRaises(ValueError):
+            fisher_pareto_update(f_rank1, g_new, lam=0.0)
+        with self.assertRaises(ValueError):
+            fisher_pareto_update(f_zero, g_new, lam=0.0)
+        # Positive Tikhonov damping rescues singular f_old
+        res = fisher_pareto_update(f_rank1, g_new, lam=0.5)
+        self.assertTrue(np.all(np.isfinite(res["delta"])))
 
     def test_fisher_nullspace_projection_orthogonality_and_forgetting_bound(self) -> None:
         rng = np.random.default_rng(77)
@@ -820,6 +855,28 @@ class TestProposition5BilinearLoRAAndConverseCL(unittest.TestCase):
             self.assertGreater(cl_m["sycophancy_rejection_rate"], baseline["sycophancy_rejection_rate"])
             self.assertGreater(cl_m["ood_deliberation_acc"], baseline["ood_deliberation_acc"])
             self.assertGreater(cl_m["net_intelligence_gain"], baseline["net_intelligence_gain"])
+
+
+class TestVerificationScriptOptionalDependencies(unittest.TestCase):
+    """Verify optional SymPy handling in verify_and_run_all.py."""
+
+    def test_verify_symbolic_theorems_skips_when_sympy_missing(self) -> None:
+        mod_name = "conversational_continual_learning.experiments.verify_and_run_all"
+        prev_mod = sys.modules.pop(mod_name, None)
+        buf = io.StringIO()
+        try:
+            with mock.patch.dict(sys.modules, {"sympy": None}):
+                mod = importlib.import_module(mod_name)
+                self.assertIsNone(mod.sp)
+                with redirect_stdout(buf):
+                    res = mod.verify_symbolic_theorems()
+                self.assertEqual(res, {"sympy_available": False, "status": "skipped"})
+                self.assertIn("[SKIPPED SymPy]", buf.getvalue())
+        finally:
+            sys.modules.pop(mod_name, None)
+            if prev_mod is not None:
+                sys.modules[mod_name] = prev_mod
+                importlib.reload(prev_mod)
 
 
 if __name__ == "__main__":

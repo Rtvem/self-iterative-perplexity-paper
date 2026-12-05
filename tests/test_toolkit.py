@@ -12,6 +12,7 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -216,6 +217,23 @@ class TestFixedAnchorKL(unittest.TestCase):
         tax = estimate_cot_length_kl_tax(mu_policy=4568.0, mu_anchor=5487.5, sigma_anchor=1800.0)
         self.assertAlmostEqual(tax, 0.1305, places=3)
 
+    def test_schulman_k3_full_vocab_exact_extreme_logits(self) -> None:
+        lp = np.array([0.0, -50.0], dtype=np.float64)
+        lp0 = np.array([-50.0, 0.0], dtype=np.float64)
+        kl = compute_token_kl_np(lp, lp0, estimator="schulman_k3", sampled_token_ids=None)
+        self.assertAlmostEqual(kl, 50.0, places=9)
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            kl_inf = compute_token_kl_np(
+                np.array([0.0, -np.inf], dtype=np.float64),
+                np.array([0.0, -np.inf], dtype=np.float64),
+                estimator="schulman_k3",
+                sampled_token_ids=None,
+            )
+        self.assertEqual(kl_inf, 0.0)
+        self.assertFalse(any(issubclass(w.category, RuntimeWarning) for w in caught))
+
 
 class TestCascadedVerifier(unittest.TestCase):
     def test_sandbox_rejects_bugs_timeouts_and_banned_imports(self) -> None:
@@ -306,7 +324,7 @@ class TestPracticalCalibrator(unittest.TestCase):
         self.assertIsNotNone(good["certified_bounds"]["K_star_certified"])
 
     def test_quantization_and_top_p_bounds(self) -> None:
-        # Check Theorem 4.11a-b exact numbers matching verify_theorems.py
+        # Check tab:excluded_known #10 (ex-Thm 4.11a-b) exact numbers matching verify_theorems.py
         q = audit_quantization_and_truncation(eps_q=0.020, cot_tokens=1024, top_p_tail_eps=0.05, valid_tail_eps=0.002)
         self.assertAlmostEqual(q["trajectory_kl_ub_nats"], 0.2048, places=4)
         self.assertAlmostEqual(q["pinsker_pass1_drift_ub"], 0.32, places=4)
@@ -399,6 +417,36 @@ class TestAdaptiveTTCScheduler(unittest.TestCase):
         # Bayesian hazard strictly decreases
         hs = [bayesian_hazard(k, 1.6, 5.7, zeta=0.2) for k in range(25)]
         self.assertTrue(all(hs[k + 1] < hs[k] for k in range(24)))
+
+    def test_expected_compute_closed_form_numerical_stability(self) -> None:
+        self.assertAlmostEqual(
+            expected_compute_closed_form(1000, 1.0 + 1.1e-10, 100.0),
+            240.244899140800,
+            places=9,
+        )
+        self.assertAlmostEqual(
+            expected_compute_closed_form(10, 0.7, 1e16),
+            10.0,
+            places=11,
+        )
+        self.assertAlmostEqual(
+            expected_compute_closed_form(10000, 1.0 + 1.1e-10, 100.0),
+            462.007934,
+            places=5,
+        )
+        self.assertAlmostEqual(
+            expected_compute_closed_form(10000, 0.7, 1e16),
+            9999.999999996500,
+            places=10,
+        )
+        ref_1e9 = 1612.3092399820665
+        got_1e9 = expected_compute_closed_form(1000000000, 1.0 + 9e-8, 100.0)
+        self.assertLess(abs(got_1e9 - ref_1e9) / ref_1e9, 1e-10)
+        self.assertAlmostEqual(
+            expected_compute_closed_form(4097, 1.0 + 1.1e-7, 1e16),
+            4096.999999999161,
+            places=10,
+        )
 
     def test_gittins_scheduler_beats_fixed_and_naive(self) -> None:
         rng = np.random.default_rng(4130)
@@ -895,11 +943,12 @@ class TestMultiskillPosttraining(unittest.TestCase):
         self.assertLessEqual(metrics["closed_loop"]["mean_kl"], metrics["closed_loop"]["kl_sharp_quarter_bound_duhamel"] + 1e-12)
 
         gp = goodhart_peak_analysis(p0=0.15, h0=0.002, r_a=0.90, r_h=1.00, r_b=0.05, beta=0.5)
+        self.assertTrue(gp.first_step_feasible)
         self.assertAlmostEqual(gp.kl_star, math.log(gp.a_max / 0.15), places=12)
         sched = damped_anchor_schedule(beta=0.5, alpha=gp.alpha_star, num_stages=120)
         self.assertAlmostEqual(float(sched[-1]), gp.b_star, places=6)
 
-        # Verify exact algebraic equivalence with Theorem 4.5(c):
+        # Verify exact algebraic equivalence with Theorem 4.6(d) (ex-Thm 4.5(c) / tab:excluded_known #4):
         # tilde_beta = alpha * beta, tilde_lambda = (1 - alpha) * beta, rho = tilde_beta / (tilde_beta + tilde_lambda) = alpha
         beta_val = 0.5
         lam_tilde = (1.0 - gp.alpha_star) * beta_val
@@ -911,9 +960,38 @@ class TestMultiskillPosttraining(unittest.TestCase):
         mon = GoodhartPeakMonitor(r_a_valid=0.90, p0_base=0.15, beta=0.5)
         c1 = mon.step(mean_proxy_reward=0.60, kl_to_p0=0.80)
         self.assertEqual(c1["status"], "CLIMBING")
+        self.assertIsNone(c1["first_step_feasible"])
         c2 = mon.step(mean_proxy_reward=0.9001, kl_to_p0=gp.kl_star, cumulative_B=gp.b_star)
         self.assertEqual(c2["status"], "GOODHART_PEAK_STOP")
+        self.assertTrue(c2["first_step_feasible"])
         self.assertAlmostEqual(c2["recommended_damping_alpha"], gp.alpha_star, places=6)
+
+        # Infeasible 1/beta > Lambda* flags first_step_feasible=False + warns while preserving alpha_star=0.0
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            gp_infeas = goodhart_peak_analysis(p0=0.15, h0=0.20, r_a=0.90, r_h=1.00, r_b=0.05, beta=0.2)
+            self.assertFalse(gp_infeas.first_step_feasible)
+            self.assertEqual(gp_infeas.alpha_star, 0.0)
+            self.assertTrue(any(issubclass(w.category, UserWarning) for w in caught))
+
+        with warnings.catch_warnings(record=True) as caught_mon:
+            warnings.simplefilter("always")
+            mon_infeas = GoodhartPeakMonitor(r_a_valid=0.90, p0_base=0.15, beta=0.2)
+            c_infeas = mon_infeas.step(mean_proxy_reward=0.60, kl_to_p0=0.5, cumulative_B=gp_infeas.b_star)
+            self.assertFalse(c_infeas["first_step_feasible"])
+            self.assertTrue(any(issubclass(w.category, UserWarning) for w in caught_mon))
+
+        with warnings.catch_warnings(record=True) as caught_sched:
+            warnings.simplefilter("always")
+            damped_anchor_schedule(beta=0.2, alpha=0.0, num_stages=5, max_pressure=gp_infeas.b_star)
+            self.assertTrue(any(issubclass(w.category, UserWarning) for w in caught_sched))
+
+        # Feasible max_pressure=gp.b_star with large num_stages must not emit 1-ULP false-positive UserWarning
+        with warnings.catch_warnings(record=True) as caught_feas:
+            warnings.simplefilter("always")
+            sched_feas = damped_anchor_schedule(0.5, gp.alpha_star, 10000, max_pressure=gp.b_star)
+            self.assertFalse(any(issubclass(w.category, UserWarning) for w in caught_feas))
+            self.assertAlmostEqual(float(sched_feas[-1]), gp.b_star, places=12)
 
         # Conservative r_a_uncertainty triggers early-stop before noisy overestimate crosses r_a_valid
         mon_cons = GoodhartPeakMonitor(r_a_valid=0.90, p0_base=0.15, beta=0.5, r_a_uncertainty=0.03)

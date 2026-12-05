@@ -559,6 +559,42 @@ class TestTheorem3CompositionalBridges(unittest.TestCase):
         cost_at_point_one = compositional_bridge_compute(12, 0.1, 0.45, c_tok=1.0, c_chk=0.001, c_e2e=10.0, eps_br=0.05)
         self.assertLess(res["c_opt_noisy"], cost_at_point_one)
 
+    def test_wald_noisy_bridge_exact_numerical_values(self) -> None:
+        # (a) Canonical Wald noisy bridge compute at L=12, k=2, eps_br=0.05
+        c_canonical = compositional_bridge_compute(12, 2, 0.45, 1.0, 5.0, 10.0, 0.05)
+        self.assertAlmostEqual(c_canonical, 538.8950, places=4)
+
+        # (b) When k = L and c_e2e = 0, Wald exponent (L/k - 1) = 0 cancels eps_br
+        c_l4k4_noisy = compositional_bridge_compute(4, 4, 0.45, 1.0, 5.0, 0.0, 0.05)
+        c_l4k4_sound = compositional_bridge_compute(4, 4, 0.45, 1.0, 5.0, 0.0, 0.0)
+        self.assertAlmostEqual(c_l4k4_noisy, 219.4787, places=4)
+        self.assertAlmostEqual(c_l4k4_noisy, c_l4k4_sound, places=12)
+
+        # (d) Canonical L=12, eps_br=0.05 continuous noisy optimum
+        res_noisy = optimal_bridge_chunk_noisy(12, 0.45, 1.0, 5.0, 10.0, 0.05)
+        self.assertAlmostEqual(res_noisy["k_opt_noisy"], 0.8449, places=4)
+
+    def test_small_L_zero_e2e_rightward_shift_counterexample(self) -> None:
+        # (c) L=2, c_e2e=0, r=5, q0=0.45 exhibits rightward k* shift and discrete flip k=1 -> 2
+        res_0 = optimal_bridge_chunk_noisy(2, 0.45, 1.0, 5.0, 0.0, 0.0)
+        res_005 = optimal_bridge_chunk_noisy(2, 0.45, 1.0, 5.0, 0.0, 0.05)
+        res_035 = optimal_bridge_chunk_noisy(2, 0.45, 1.0, 5.0, 0.0, 0.35)
+        self.assertAlmostEqual(res_0["k_opt_noisy"], 1.0372, places=4)
+        self.assertAlmostEqual(res_005["k_opt_noisy"], 1.0813, places=4)
+        self.assertAlmostEqual(res_035["k_opt_noisy"], 1.9119, places=4)
+        self.assertGreater(res_005["k_opt_noisy"], res_0["k_opt_noisy"])
+        self.assertGreater(res_035["k_opt_noisy"], res_005["k_opt_noisy"])
+        self.assertEqual(res_005["k_best_divisor"], 1)
+        self.assertEqual(res_035["k_best_divisor"], 2)
+
+    def test_verify_symbolic_theorems_skips_cleanly_without_sympy(self) -> None:
+        from unittest.mock import patch
+        import compute_optimal_self_iteration.experiments.verify_and_run_all as vra
+
+        with patch.object(vra, "sp", None):
+            out = vra.verify_symbolic_theorems()
+        self.assertEqual(out, {"skipped": True})
+
 
 class TestTheorem4LifecycleComputeLaw(unittest.TestCase):
     """Verify Theorem 4(a)-(b): two-phase optimal stopping and small-vs-large break-even."""

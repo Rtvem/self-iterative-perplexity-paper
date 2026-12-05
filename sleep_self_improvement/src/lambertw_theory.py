@@ -257,11 +257,29 @@ def min_moe_capacity(L: int, w: float, B: float) -> float:
 
 
 def max_wake_horizon(w: float, gamma_f: float) -> float:
-    """Return exact maximum horizon L_wake^max = 0.5 + sqrt(2*W0/gamma_f + 0.25) before Sleep is mandatory."""
+    """Return the asymptotic (L -> inf, W_0) upper bound 0.5 + sqrt(2*W0/gamma_f + 0.25) on Wake horizon.
+
+    For finite L, use ``exact_finite_L_wake_horizon`` which enforces 0.5 * gamma_f * L * (L - 1) <= c_L(w).
+    """
     if gamma_f <= 0.0:
         return float("inf")
     W0 = float(lambert_w_ceiling(w))
     return 0.5 + math.sqrt((2.0 * W0) / gamma_f + 0.25)
+
+
+def exact_finite_L_wake_horizon(w: float, gamma_f: float, max_L: int = 10000) -> int:
+    """Return largest integer L >= 1 (up to max_L) with 0.5 * gamma_f * L * (L - 1) <= c_L(w)."""
+    if max_L < 1:
+        raise ValueError(f"max_L must be >= 1; got {max_L}")
+    _ = lambert_w_ceiling(w)
+    if gamma_f <= 0.0:
+        return int(max_L)
+    hi = min(max_L, max(1, int(math.floor(max_wake_horizon(w, gamma_f))) + 1))
+    for L in range(hi, 0, -1):
+        c_L, _, _, _ = exact_finite_L_peak(L, w)
+        if 0.5 * gamma_f * L * (L - 1) <= c_L:
+            return L
+    return 1
 
 
 def jeffreys_divergence(alpha: float, beta_fp: float) -> float:
@@ -311,23 +329,49 @@ def gaussian_verifier_roc(tau: float, mu: float) -> Tuple[float, float, float, f
 
 
 def exact_jeffreys_next_error(
-    delta: ArrayLike, d_eff: int, L: int, N: int, alpha: float, beta_fp: float
+    delta: ArrayLike, d_eff: int, L: int, N: Union[int, float], alpha: float, beta_fp: float
 ) -> ArrayLike:
     """Exact one-step conditional expected error Phi_{N, d_eff, L}(delta) for Jeffreys Filtered MLE."""
-    if d_eff < 1 or L < 1 or N < 0:
-        raise ValueError("Require d_eff >= 1, L >= 1, N >= 0")
+    if d_eff < 1 or L < 1 or not math.isfinite(N) or N < 0:
+        raise ValueError("Require d_eff >= 1, L >= 1, and finite N >= 0")
     if not (0.0 < beta_fp < alpha <= 1.0):
         raise ValueError(f"Require 0 < beta_fp < alpha <= 1; got alpha={alpha}, beta_fp={beta_fp}")
 
+    scalar = np.ndim(delta) == 0
     d = np.asarray(delta, dtype=float)
+    if not np.all(np.isfinite(d)) or np.any((d < 0.0) | (d > 1.0)):
+        raise ValueError("Require 0 <= delta <= 1")
+
+    if N == 0:
+        return 0.5 if scalar else np.full_like(d, 0.5, dtype=float)
+
     w = alpha / beta_fp
     pC = np.power(1.0 - d, L)
     F = d / (1.0 + (w - 1.0) * pC)
     p_acc = alpha * pC + beta_fp * (1.0 - pC)
-    q = np.clip(p_acc / float(d_eff), 1e-15, 1.0)
-    inv_n1 = (1.0 - np.power(1.0 - q, N + 1)) / ((N + 1.0) * q)
-    res = F + (0.5 - F) * inv_n1
-    return float(res) if np.ndim(delta) == 0 else res
+    q_arr = np.atleast_1d(p_acc / float(d_eff)).astype(float)
+
+    n1 = float(N) + 1.0
+    inv_n1 = np.empty_like(q_arr)
+    mask_zero = q_arr <= 0.0
+    mask_one = q_arr >= 1.0
+    mask_taylor = (~mask_zero) & (~mask_one) & ((n1 * q_arr) < 1e-6)
+    mask_mid = (~mask_zero) & (~mask_one) & (~mask_taylor)
+
+    if np.any(mask_zero):
+        inv_n1[mask_zero] = 1.0
+    if np.any(mask_one):
+        inv_n1[mask_one] = 1.0 / n1
+    if np.any(mask_taylor):
+        qt = q_arr[mask_taylor]
+        inv_n1[mask_taylor] = 1.0 - 0.5 * N * qt + (N * (N - 1.0) * qt * qt) / 6.0
+    if np.any(mask_mid):
+        qm = q_arr[mask_mid]
+        inv_n1[mask_mid] = -np.expm1(n1 * np.log1p(-qm)) / (n1 * qm)
+
+    inv_n1_out = inv_n1[0] if scalar else inv_n1.reshape(d.shape)
+    res = F + (0.5 - F) * inv_n1_out
+    return float(res) if scalar else res
 
 
 def exact_finite_sample_N_crit(
@@ -393,9 +437,19 @@ def submartingale_collapse_certificate(
 
 
 def interference_wake_horizon(w: float, rho: float, gamma_0: float = 1.0) -> float:
-    """Return exact interference-driven Wake limit L_wake^max = 0.5 + sqrt(2*W0/(rho*gamma_0) + 0.25)."""
+    """Return the asymptotic (L -> inf, W_0) upper bound 0.5 + sqrt(2*W0/(rho*gamma_0) + 0.25) on Wake horizon.
+
+    For finite L, use ``exact_finite_L_interference_wake_horizon``.
+    """
     eff_gamma = rho * gamma_0
     return max_wake_horizon(w, eff_gamma)
+
+
+def exact_finite_L_interference_wake_horizon(
+    w: float, rho: float, gamma_0: float = 1.0, max_L: int = 10000
+) -> int:
+    """Return largest integer L >= 1 (up to max_L) with 0.5 * rho * gamma_0 * L * (L - 1) <= c_L(w)."""
+    return exact_finite_L_wake_horizon(w, rho * gamma_0, max_L=max_L)
 
 
 def grpo_zero_gradient_prob(p_acc: ArrayLike, G: int) -> ArrayLike:

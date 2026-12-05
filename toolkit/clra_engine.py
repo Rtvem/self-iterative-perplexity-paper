@@ -3,9 +3,9 @@
 
 Unifies all primitives of the CLRA-32B architecture into a single runnable local runtime:
   1. AST + BM25 Repository Context Virtualizer (Section 6.4, capped at <= 16k tokens).
-  2. Speculative Draft-then-Escalate Gate (Theorem 4.13c Pareto condition c1/c2 < p1).
-  3. Smith's Rule Ordered Verification Cascade (Theorems 4.8b, 4.9c, 4.13c).
-  4. Multi-Task Gittins Index Test-Time Compute Scheduler (Theorem 4.13c).
+  2. Speculative Draft-then-Escalate Gate (tab:excluded_known #12 Pareto condition c1/c2 < p1).
+  3. Smith's Rule Ordered Verification Cascade (Theorem 4.2(a,c) & tab:excluded_known #12).
+  4. Multi-Task Gittins Index Test-Time Compute Scheduler (tab:excluded_known #12).
   5. Automatic JSONL Telemetry Logging -> Finite-Sample Clopper-Pearson GO/NO-GO Audit.
   6. Stdlib ThreadingHTTPServer OpenAI-compatible proxy (`/v1/chat/completions`, `/health`).
 

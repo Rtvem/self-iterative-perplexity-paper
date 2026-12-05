@@ -1,4 +1,4 @@
-"""Lambert-W Adaptive Sleep & Curriculum (LW-ASC) closed-loop controller (Theorem 4)."""
+"""Lambert-W Adaptive Sleep & Curriculum (LW-ASC) closed-loop controller (Proposition 4)."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from scipy.stats import beta as beta_dist
 
 from .lambertw_theory import (
     exact_finite_L_peak,
+    exact_finite_L_wake_horizon,
     exact_finite_sample_N_crit,
     lambert_w_ceiling,
     optimal_block_size,
@@ -165,11 +166,12 @@ class LWASCController:
             )
             return decision
 
-        W0 = float(lambert_w_ceiling(w_lcb))
+        if math.isnan(gamma_f_hat):
+            raise ValueError(f"gamma_f_hat must not be NaN; got {gamma_f_hat}")
         c_L, delta_star, _, _ = exact_finite_L_peak(eff_L, w_lcb)
         margin = c_L - eff_L * e_ucb
         wake_limit = (
-            max(1, int(math.floor(math.sqrt(W0 / gamma_f_hat))))
+            exact_finite_L_wake_horizon(w_lcb, gamma_f_hat)
             if gamma_f_hat > 0.0
             else 10 ** 9
         )

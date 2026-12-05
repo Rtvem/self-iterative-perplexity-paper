@@ -647,7 +647,13 @@ class ConverseCLAgent:
         X_probes: np.ndarray,
         y_probes: np.ndarray,
     ) -> Tuple[bool, int, float]:
-        """Evaluate ``slow+fast`` vs ``slow`` on out-of-turn probes via ``VilleMDLGate``."""
+        """Evaluate ``slow+fast`` vs ``slow`` on out-of-turn probes via ``VilleMDLGate``.
+
+        Note: ``X_probes, y_probes`` must be conditionally independent out-of-turn draws
+        under ``P^*`` so the strictly history-conditional supermartingale null
+        ``E[ell_m | F_{m-1}] <= 0`` holds; serially correlated probes violate Ville's
+        inequality.
+        """
         gate = VilleMDLGate(
             alpha_sys=self.alpha_sys,
             m_bound=self.m_bound,

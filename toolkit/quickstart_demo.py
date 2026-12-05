@@ -22,15 +22,15 @@ from toolkit.multiskill_posttraining import run_demo as run_multiskill_demo
 
 
 def main() -> int:
-    print("=== 1. Norm-Equalized Polar TSV-M LoRA Merge (Theorem 4.7) ===")
+    print("=== 1. Norm-Equalized Polar TSV-M LoRA Merge (tab:excluded_known #6 / ex-Thm 4.7) ===")
     run_tsvm_demo()
-    print("\n=== 2. Fixed-Anchor KL Guard & DV Length-Tax Monitor (Theorems 4.4 & 4.5) ===")
+    print("\n=== 2. Fixed-Anchor KL Guard & DV Length-Tax Monitor (Thm 4.6(d) & tab:excluded_known #3-4) ===")
     run_kl_demo()
-    print("\n=== 3. Tier-1 AST/Subprocess + Tier-2 PRM Cascade (Theorems 4.8 & 4.9) ===")
+    print("\n=== 3. Tier-1 AST/Subprocess + Tier-2 PRM Cascade (Thm 4.2(a,c) & tab:excluded_known #7-8) ===")
     run_cascade_demo()
-    print("\n=== 4. Finite-Sample ANOVA, Crossover & Quantization Audit (Theorems 4.11 & 4.12) ===")
+    print("\n=== 4. Finite-Sample ANOVA, Crossover & Quantization Audit (Thm 4.2(a-b) & tab:excluded_known #10-11) ===")
     run_calibrator_demo()
-    print("\n=== 5. Optimal Gittins TTC Scheduler & Fisher-Whitened TSV-M (Theorems 4.13 & 4.14) ===")
+    print("\n=== 5. Optimal Gittins TTC Scheduler & Fisher-Whitened TSV-M (Thms 4.2(d), 4.3(a-b) & tab:excluded_known #12) ===")
     run_gittins_demo()
     rng = __import__("numpy").random.default_rng(42)
     act_rms = __import__("numpy").sqrt(__import__("numpy").geomspace(4000.0, 1.0, 64))
@@ -49,9 +49,9 @@ def main() -> int:
     print("\n=== 6. Turnkey Activation RMS Collector & End-to-End CLRA-Local Engine ===")
     run_rms_demo()
     run_engine_demo()
-    print("\n=== 7. Halo 1.3.0 Async Multi-Turn RL Stability Bridge (Theorem 4.15) ===")
+    print("\n=== 7. Halo 1.3.0 Async Multi-Turn RL Stability Bridge (Theorem 4.4) ===")
     run_halo_bridge_demo()
-    print("\n=== 8. Multi-Skill Anchored RLVR & Consolidation (Theorems 4.16-4.18) ===")
+    print("\n=== 8. Multi-Skill Anchored RLVR & Consolidation (Theorems 4.3(c-d), 4.5, 4.6(b-d)) ===")
     run_multiskill_demo()
     print("\nQUICKSTART_OK")
     return 0

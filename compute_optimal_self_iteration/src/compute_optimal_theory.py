@@ -545,8 +545,8 @@ def compositional_bridge_compute(
 
     p_e2e = bridge_e2e_validity(l_int, k_f, q, eps)
     q_inv_k = math.exp(-k_f * math.log(q))
-    numerator = float(l_int) * (ct + cc / k_f) * q_inv_k + ce
-    return float(numerator / p_e2e)
+    denom_pass = 1.0 + eps * (q_inv_k - 1.0)
+    return float((float(l_int) * (ct + cc / k_f) * q_inv_k / denom_pass + ce) / p_e2e)
 
 
 def polynomial_bridge_eps_threshold(L: int, k: float, q0: float) -> float:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Minimal Functional Cascaded Verifier & Test-Time Compute Engine (CLRA Option II/IV).
 
-Implements Theorems 4.8 and 4.9(c):
+Implements Theorem 4.2(a,c) (and tab:excluded_known #8 process-verified beam search):
   - Tier-1 Deterministic Code Sandbox: AST parse + import allow/deny + isolated
     Python subprocess execution under hard timeout (`eta_FP,1 -> ~0%` for syntax/tests).
   - Tier-2 Learned PRM Scorer: pluggable callable or OpenAI-compatible local
@@ -26,7 +26,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 
 # ---------------------------------------------------------------------------
-# Soundness Barrier & Frechet-Hoeffding Analytical Guards (Thms 4.8 & 4.9(c))
+# Soundness Barrier & Frechet-Hoeffding Analytical Guards (Thm 4.2(a,c))
 # ---------------------------------------------------------------------------
 
 def soundness_barrier_report(
@@ -69,7 +69,7 @@ def frechet_hoeffding_safe(
     eta_fp_2: float,
     eta_fn_2: float,
 ) -> Dict[str, Any]:
-    """Check distribution-free Frechet-Hoeffding cascade immunity (Thm 4.9(c))."""
+    """Check distribution-free Frechet-Hoeffding cascade immunity (Thm 4.2(c))."""
     worst_fp = min(eta_fp_1, eta_fp_2)
     worst_recall = max(0.0, 1.0 - eta_fn_1 - eta_fn_2)
     worst_crit = worst_recall * (p_L / (1.0 - p_L)) * ((1.0 - p_F) / p_F)
@@ -300,7 +300,7 @@ class CascadedTestTimeEngine:
         step_verifiers: Sequence[Callable[[str, str], SandboxResult]],
         k_branch: int = 4,
     ) -> Dict[str, Any]:
-        """H-step process-verified beam search (O(H / q_L log H), Theorem 4.8(d))."""
+        """H-step process-verified beam search (O(H / q_L log H), tab:excluded_known #8 / Sec. 6.2)."""
         prefix = initial_state
         step_logs: List[Dict[str, Any]] = []
         total_step_evals = 0

@@ -25,7 +25,7 @@
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
-\newtheorem{proposition}{Proposition}
+\newtheorem{proposition}[theorem]{Proposition}
 \theoremstyle{definition}
 \newtheorem{definition}{Definition}
 \newtheorem{remark}{Remark}
@@ -319,7 +319,7 @@ with $c = \frac{(\tau + \Delta_-)^2}{2M_L^2} > 0$, collapsing the single-turn Pa
 E_m := E_{m-1}\exp\!\left(\lambda_m \ell_m(u) - \frac{1}{2}\lambda_m^2 M_L^2\right)
 \label{eq:ville_eprocess}
 \end{equation}
-for any predictable betting sequence $\lambda_m \in \mathcal{F}_{m-1}$ with $\lambda_m \ge 0$. Under $H_0$ (even at boundary $\Delta_-=0$), $(E_m)_{m \ge 0}$ is a non-negative supermartingale, so Ville's inequality enforces the uniform anytime-valid false-acceptance guarantee across all stopping times:
+for any predictable betting sequence $\lambda_m \in \mathcal{F}_{m-1}$ with $\lambda_m \ge 0$. Under the strictly history-conditional null $H_0$ ($\E[\ell_m \mid \mathcal{F}_{m-1}] \le 0$, even at boundary $\Delta_-=0$), $(E_m)_{m \ge 0}$ is a history-conditional non-negative supermartingale, so Ville's inequality enforces the uniform anytime-valid false-acceptance guarantee across all stopping times:
 \begin{equation}
 \Prob_{H_0}\!\left(\exists m \ge 1 : E_m \ge \frac{1}{\alpha_{\mathrm{sys}}}\right) \le \alpha_{\mathrm{sys}} \qquad (\forall \alpha_{\mathrm{sys}} \in (0,1)).
 \label{eq:ville_guarantee}
@@ -365,8 +365,9 @@ because at $\tau_{\mathrm{gate}}$ (when $\tau_{\mathrm{gate}} \le N$) the oversh
 proving \eqref{eq:wald_bound}.
 \end{proof}
 
-\begin{remark}[Adaptive Predictable Betting \& World-Truth vs.\ User-Preference Separation]
-Two practical design consequences follow directly from Theorem~\ref{thm:ville_mdl}:
+\begin{remark}[Adaptive Predictable Betting, User-Preference Separation, \& History-Conditional Null]
+\label{rem:ville_design}
+Three practical design consequences follow directly from Theorem~\ref{thm:ville_mdl}:
 \begin{enumerate}[label=(\roman*),leftmargin=1.8em,itemsep=2pt]
 \item \emph{Adaptive Predictable Betting:} Since Ville's bound holds for any predictable $\lambda_m \in \mathcal{F}_{m-1}$ ($\lambda_m \ge 0$), online adaptive betting in \texttt{VilleMDLGate} can avoid pre-calibrating $\Delta_+$ via
 \[
@@ -374,6 +375,7 @@ Two practical design consequences follow directly from Theorem~\ref{thm:ville_md
 \]
 preserving \eqref{eq:ville_guarantee} identically.
 \item \emph{World-Truth vs.\ User-Preference Separation:} Truthful vs.\ sycophantic gating applies specifically to \emph{world-truth parameters} (\texttt{slow} tier). Orthogonal user preferences (tone, conciseness, formatting style) carry no world-truth contradiction under $P^*$ and must \emph{never} be suppressed by the truth gate; instead, they are routed to an isolated \texttt{user} adapter that cannot alter world-truth logits when \texttt{user} is inactive.
+\item \emph{History-Conditional Null vs.\ Serial Dependence:} Theorem~\ref{thm:ville_mdl}(c) strictly requires the history-conditional supermartingale null $\E[\ell_m \mid \mathcal{F}_{m-1}] \le 0$ at every step (satisfied by conditionally independent out-of-turn probes). Substituting a marginal zero-mean assumption ($\E[\ell_m] \le 0$) or pooled variance under persistent serial dependence violates Ville's inequality: for example, on a symmetric persistent Markov sign process ($\ell_m \in \{\pm M_L\}$ with marginal mean $0$), persistent streaks inflate false acceptance to $\approx 46\%$ at nominal $\alpha_{\mathrm{sys}}=0.01$ ($\approx 43\%$--$56\%$ for $\rho \in [0.8, 0.9]$) rather than $\le 1\%$.
 \end{enumerate}
 Figure~\ref{fig:thm2} empirically validates Theorem~\ref{thm:ville_mdl}: across 2,000 Monte Carlo trials ($\alpha_{\mathrm{sys}}=0.01, M_L=2.0, \Delta_+=0.5, \Delta_-=0.2$), \texttt{VilleMDLGate} achieves empirical Type-I error $0.0000 \le 0.01$, power $0.9895$, and mean stopping time $150.44 \le 155.37$ (Wald UB), while reducing effective sycophancy bias from the single-turn Pareto floor $0.715$ down to $0.1513$ at $m=80$ ($M_L=2.0$) and $0.0032$ at $m=80$ ($M_L=1.0$).
 \end{remark}
@@ -705,7 +707,7 @@ Session 4 ($120$) & $0.5617$ & $0.2913$ & $0.2554$ & $\mathbf{0.9371}$ & $\mathb
 In keeping with strict mathematical and empirical transparency, we delineate the exact boundaries of our current guarantees and the open engineering steps required for large-scale Transformer deployment:
 \begin{enumerate}[label=\textbf{(\arabic*)},leftmargin=1.8em,itemsep=3pt]
 \item \textbf{Linear vs.\ Non-Linear Representation Dynamics:} Theorem~\ref{thm:channel_sycophancy}(b) analyzes coupled linear belief/error vectors $(e_t, \delta h_t)$, and Theorem~\ref{thm:markov_fisher}(a) assumes shared positive-definite curvature $\bar{H} \succ 0$ across topics. Deep attention layers exhibit state-dependent curvature ($H_k \neq \bar{H}$), non-stationary Fisher spectra across optimization trajectories, and non-linear representation drift beyond quadratic expansions.
-\item \textbf{Out-of-Turn Probe Coverage \& Verifier Grounding:} Theorem~\ref{thm:ville_mdl} assumes out-of-turn probes $\{(x_j, y_j)\}$ are drawn faithfully from $P^*(x,y)$ without inheriting the human interlocutor's misconception. If a model's held-out probe bank lacks coverage of a novel niche domain or relies on noisy synthetic self-grading, $\Delta_+$ shrinks and Wald's stopping bound \eqref{eq:wald_bound} lengthens proportionally to $1/\Delta_+^2$.
+\item \textbf{Out-of-Turn Probe Coverage, Conditional Independence, \& Verifier Grounding:} Theorem~\ref{thm:ville_mdl} assumes out-of-turn probes $\{(x_j, y_j)\}$ are drawn conditionally independently from $P^*(x,y)$ without inheriting the human interlocutor's misconception, ensuring the strictly history-conditional null $\E[\ell_m \mid \mathcal{F}_{m-1}] \le 0$. As noted in Remark~\ref{rem:ville_design}(iii), deploying \texttt{VilleMDLGate} on serially correlated probes (e.g., clustered near-duplicates or persistent Markov streams) breaks Ville's inequality even under zero marginal mean. Moreover, if a model's held-out probe bank lacks coverage of a novel niche domain or relies on noisy synthetic self-grading, $\Delta_+$ shrinks and Wald's stopping bound \eqref{eq:wald_bound} lengthens proportionally to $1/\Delta_+^2$.
 \item \textbf{Probe Evaluation Overhead:} Running $m$ out-of-turn forward passes inside \texttt{VilleMDLGate} incurs inference overhead per candidate update, amortized in practice by testing only on ephemeral \texttt{fast} consolidation boundaries or episodic Sleep windows \citep{behrouz2026sleep} and terminating early as soon as $E_j \ge 1/\alpha_{\mathrm{sys}}$.
 \item \textbf{Unexecuted Real-LLM Colab GPU Protocol:} To test whether \texttt{VilleMDLGate}, 80/20 high-entropy token masking for \textsc{FG-CSD} \citep{wang2025entropy8020}, and three-tier diagonal Fisher LoRA transfer cleanly to causal Transformers, we provide a complete unexecuted Colab T4/L4 GPU notebook (\texttt{colab\_converse\_cl\_real\_llm.ipynb} in \texttt{notebooks/}) built on HuggingFace \texttt{transformers} and \texttt{peft} targeting \texttt{Qwen/Qwen2.5-1.5B-Instruct} and \texttt{Qwen/Qwen3-1.7B} ($r=8$, $\alpha=16$ adapters \texttt{slow}, \texttt{fast}, \texttt{user} across attention and MLP projections \texttt{q\_proj}, \texttt{k\_proj}, \texttt{v\_proj}, \texttt{o\_proj}, \texttt{gate\_proj}, \texttt{up\_proj}, \texttt{down\_proj}). In that protocol, \texttt{score\_out\_of\_turn\_probe\_llr} evaluates length-normalized conditional log-likelihood differences $\ln q_u(y'\mid x') - \ln \pi_t(y'\mid x')$ on out-of-turn probes, \texttt{compute\_token\_entropy\_mask} zeroes out distillation gradients ($w_k=0$) above the $80$th percentile of per-token Shannon entropy while anchoring them to $\pi_0$, and diagonal Fisher penalties protect consolidated \texttt{slow} parameters. Because that notebook has not been executed locally, real-LLM perplexity, GSM8K/MMLU retention, and wall-clock GPU latencies remain open empirical validation targets rather than claimed results.
 \end{enumerate}

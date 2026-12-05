@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Fixed-Anchor KL Guardrail, Asymmetric SFT Loss & CoT Length-Tax Monitor.
 
-Implements Theorem 4.5(c) (Fixed-Anchor Contraction D_KL(P_t || P_0) < 1/lambda)
-and Theorem 4.4(c) (Donsker-Varadhan CoT length-compression KL tax warning).
+Implements Theorem 4.6(d) (Fixed-Anchor Contraction D_KL(P_t || P_0) < 1/lambda; ex-Thm 4.5(c) / tab:excluded_known #4)
+and tab:excluded_known #3 / ex-Thm 4.4 (Donsker-Varadhan CoT length-compression KL tax warning).
 
 Works standalone with NumPy for evaluation/telemetry or drops into PyTorch
 training loops (`FixedAnchorKLLoss`) whenever `torch` is installed.
@@ -67,8 +67,9 @@ def compute_token_kl_np(
         - "reverse": exact sum P * (log P - log P_0)
         - "forward": exact sum P_0 * (log P_0 - log P)
         - "schulman_k3": unbiased nonnegative k3 = exp(log r) - 1 - log r on
-          sampled tokens (with exact fallback if sampled_token_ids is None,
-          computing E_P[exp(log P_0 - log P) - 1 - (log P_0 - log P)]).
+          sampled tokens (or exact reverse KL sum P * (log P - log P_0) over
+          the full distribution when sampled_token_ids is None, avoiding
+          log-ratio clipping distortion).
     """
     lp = _log_softmax_np(np.asarray(policy_logits, dtype=np.float64))
     lp0 = _log_softmax_np(np.asarray(anchor_logits, dtype=np.float64))
@@ -88,8 +89,9 @@ def compute_token_kl_np(
             tok_kl = np.exp(log_ratio) - 1.0 - log_ratio
         else:
             p = np.exp(lp)
-            log_ratio = np.clip(lp0 - lp, -20.0, 20.0)
-            tok_kl = np.sum(p * (np.exp(log_ratio) - 1.0 - log_ratio), axis=-1)
+            with np.errstate(invalid="ignore"):
+                safe_diff = np.where(p > 0.0, lp - lp0, 0.0)
+            tok_kl = np.sum(p * safe_diff, axis=-1)
     else:
         raise ValueError(f"Unknown KL estimator: {estimator!r}")
 
@@ -123,7 +125,7 @@ def estimate_cot_length_kl_tax(
     mu_anchor: float = 5487.5,
     sigma_anchor: float = 1800.0,
 ) -> float:
-    """Lower bound on conditional KL(P(.|A) || P_0(.|A)) due to CoT length shift (Thm 4.4(c))."""
+    """Lower bound on conditional KL(P(.|A) || P_0(.|A)) due to CoT length shift (tab:excluded_known #3 / ex-Thm 4.4)."""
     if sigma_anchor <= 0.0:
         raise ValueError("sigma_anchor must be positive")
     return float(((mu_anchor - mu_policy) ** 2) / (2.0 * (sigma_anchor ** 2)))

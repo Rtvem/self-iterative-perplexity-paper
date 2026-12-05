@@ -15,7 +15,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-import sympy as sp
+try:
+    import sympy as sp
+except ImportError:  # pragma: no cover
+    sp = None
 from scipy.integrate import quad
 from scipy.optimize import brentq
 
@@ -104,13 +107,16 @@ def to_json_native(obj: Any) -> Any:
     return obj
 
 
-def _pw_first_branch(expr: sp.Expr) -> sp.Expr:
+def _pw_first_branch(expr: Any) -> Any:
     """Extract the convergent interior branch of a SymPy Piecewise expression."""
     return expr.replace(sp.Piecewise, lambda *args: args[0][0])
 
 
 def verify_symbolic_theorems() -> Dict[str, Any]:
     """Run all 10 exact SymPy symbolic zero-residual proofs for Theorems 1-4."""
+    if sp is None:
+        print("[SKIPPED SymPy] sympy not installed; skipping symbolic zero-residual proofs")
+        return {"skipped": True}
     # 1) thm1a_ei_drift
     p, eta, gamma, G = sp.symbols("p eta gamma G", positive=True)
     p_star_ei = 1 - (eta / (eta + gamma)) ** (1 / G)

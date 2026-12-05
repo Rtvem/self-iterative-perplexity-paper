@@ -1022,7 +1022,12 @@ class COSTARSIController:
         return scored[: min(batch_size, len(scored))]
 
     def step_round(self, units_per_round: int = 24) -> Dict[str, Any]:
-        """Execute one Bang-per-FLOP curriculum round with SOS + unbiased ``g_pair``."""
+        """Execute one Bang-per-FLOP curriculum round with SOS + unbiased ``g_pair``.
+
+        When ``self.dead_drift > 0``, all-zero batches apply mode-sharpening drift
+        (the ``gamma > 0`` mechanism required by Theorem 1(a)-(b) for extinction /
+        ``pass@K`` inversion; isolated updates with ``gamma = 0`` have ``p_ext = 0``).
+        """
         self.refresh_unit_estimates(active_only=True)
         selected = self.select_next_units(units_per_round)
         if not selected:
@@ -1037,7 +1042,7 @@ class COSTARSIController:
             k_len = u.step_end - u.step_start
             if not sos["has_signal"]:
                 if sos["all_zero"] and self.dead_drift > 0.0:
-                    # Label-free dead-round mode-sharpening drift (Theorem 1a)
+                    # Label-free dead-round mode-sharpening drift (gamma > 0 in Theorem 1a)
                     a_mode = np.argmax(sos["probs"], axis=1).astype(np.int64)
                     x_m = np.broadcast_to(u.x[None, :], (k_len, self.policy.d_in))
                     w_m = np.full((k_len,), self.dead_drift, dtype=np.float64)
@@ -1096,7 +1101,13 @@ def _run_naive_uniform_grpo(
     target_reliability: float = 0.95,
     seed: int = 2026,
 ) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
-    """Run baseline ``naive_uniform_grpo`` (G=8, uniform tasks, eps_anchor=0, monolithic L=6)."""
+    """Run baseline ``naive_uniform_grpo`` (G=8, uniform tasks, eps_anchor=0, monolithic L=6).
+
+    ``dead_drift > 0`` models the ``gamma > 0`` dead-round decay/mode-sharpening drift
+    required by Theorem 1(a)-(b) for extinction and ``pass@K`` inversion; isolated
+    vanilla GRPO with ``dead_drift = 0.0`` (``gamma = 0``) has zero gradient on
+    all-zero groups and ``p_ext = 0``.
+    """
     rng = np.random.default_rng(seed + 101)
     pol = base_policy.clone_policy()
     cum_compute = 0.0
@@ -1132,7 +1143,8 @@ def _run_naive_uniform_grpo(
             r_std = float(np.std(rewards))
             if r_std < 1e-12:
                 if float(np.sum(rewards)) == 0.0 and dead_drift > 0.0:
-                    # Symmetric label-free dead-round mode-sharpening drift (Theorem 1a)
+                    # Symmetric label-free dead-round mode-sharpening drift (gamma > 0 in Theorem 1a;
+                    # isolated vanilla GRPO with dead_drift=0 has zero gradient and p_ext=0)
                     a_mode = np.argmax(probs, axis=1).astype(np.int64)
                     w_m = np.full((t.horizon,), dead_drift, dtype=np.float64)
                     g_m, _ = pol._mean_weighted_log_grad(

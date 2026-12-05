@@ -15,7 +15,11 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-import sympy as sp
+
+try:
+    import sympy as sp
+except ImportError:
+    sp = None
 
 EXP_DIR = Path(__file__).resolve().parent
 BASE_DIR = EXP_DIR.parent
@@ -96,6 +100,9 @@ def to_json_native(obj: Any) -> Any:
 
 def verify_symbolic_theorems() -> Dict[str, Any]:
     """Run exact SymPy symbolic proofs for Theorems 1(a), 1(b), 2(c), 4(a), and 4(b)."""
+    if sp is None:
+        print("[SKIPPED SymPy] sympy is not installed; skipping symbolic theorem checks.")
+        return {"sympy_available": False, "status": "skipped"}
     # ------------------------------------------------------------------
     # Theorem 1(a): KL-Damped OPCD optimality & Bayes-factor/PMI equivalence
     # ------------------------------------------------------------------

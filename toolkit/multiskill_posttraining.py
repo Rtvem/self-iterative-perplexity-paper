@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Multi-Skill Anchored RLVR & Consolidation Primitives (Theorems 4.16-4.18).
+"""Multi-Skill Anchored RLVR & Consolidation Primitives (Theorems 4.3(c-d), 4.5, 4.6(b-d)).
 
 Implements three foundational algorithms for verifiable multi-reward post-training
 and zero-latency adapter consolidation:
   1. Disjoint Orthogonal Projected GRPO (DOP-GRPO) & Cross-Ratio Refusal Audit
-     (Theorem 4.16): eliminates discontinuous group-std gradient hijacking as
+     (Theorem 4.5): eliminates discontinuous group-std gradient hijacking as
      w_aux -> 0+ and certifies auxiliary reward schedules against refusal collapse.
   2. Heterogeneous-Covariance Fisher Merge (HC-FMerge), Anderson-Duffin Parallel Sum,
      Sparse MoE Routing-Weighted Consolidation, & Closed-Loop Layer-Drift Cancellation
-     (Theorem 4.17): handles non-commuting multi-task covariances and compensates
+     (Theorem 4.3(c-d)): handles non-commuting multi-task covariances and compensates
      nonlinear multi-layer residual drift under L2 Duhamel / 1/4-smoothness KL bounds.
   3. Goodhart Peak Law, Hack-Agnostic Early Stopping, & Damped Geometric Anchor Contraction
-     (Theorem 4.18): computes B*, A_max, KL* = log(A_max / p0), hack-agnostic stopping
+     (Theorem 4.6(b-d)): computes B*, A_max, KL* = log(A_max / p0), hack-agnostic stopping
      signal E[R] >= r_A (given r_A, without knowing h0 or r_H), and contraction damping alpha* = 1 - 1 / (beta * B*).
 
 Pure Python + NumPy + SciPy (zero GPU required).
@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import warnings
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
@@ -74,7 +75,7 @@ def _softmax_rows(logits: np.ndarray) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------
-# Theorem 4.16: DOP-GRPO & Cross-Ratio Refusal Audit
+# Theorem 4.5: DOP-GRPO & Cross-Ratio Refusal Audit
 # ---------------------------------------------------------------------------
 
 def homogeneity_probability(p_v: float, group_size: int, rho: float = 0.0) -> float:
@@ -128,7 +129,7 @@ def compute_dop_grpo_advantages(
     safety_violation: Optional[np.ndarray] = None,
     lambda_safe: float = 0.0,
 ) -> Tuple[np.ndarray, Dict[str, float]]:
-    """Compute Disjoint Orthogonal Projected GRPO (DOP-GRPO) advantages (Theorem 4.16a)."""
+    """Compute Disjoint Orthogonal Projected GRPO (DOP-GRPO) advantages (Theorem 4.5(c))."""
     v_arr = np.asarray(v, dtype=np.float64)
     s_arr = np.asarray(s, dtype=np.float64)
     if v_arr.shape != s_arr.shape or v_arr.ndim not in (1, 2):
@@ -162,7 +163,7 @@ def compute_dop_grpo_advantages(
     a_s_eff = np.where(mixed, a_s_orth, np.where(all_pass, a_s_pass, 0.0))
     a_dop = a_v + float(w_aux) * a_s_eff
 
-    # Check exact Theorem 4.16(a) inner-product preservation on primary-auxiliary term
+    # Check exact Theorem 4.5(c) inner-product preservation on primary-auxiliary term
     inner_drift = float(np.max(np.abs(np.sum(a_dop * a_v, axis=1, keepdims=True) - norm2_v)))
 
     if safety_violation is not None and lambda_safe > 0.0:
@@ -192,7 +193,7 @@ def cross_ratio_refusal_audit(
     lam_s: float,
     beta: float,
 ) -> Dict[str, Any]:
-    """Exact 2x2 exponential-family cross-ratio refusal-collapse audit (Theorem 4.16b)."""
+    """Exact 2x2 exponential-family cross-ratio refusal-collapse audit (Theorem 4.5(b))."""
     probs = np.array([p11, p10, p01, p00], dtype=np.float64)
     if np.any(probs <= 0.0) or abs(float(probs.sum()) - 1.0) > 1e-6:
         raise ValueError("Probabilities (p11, p10, p01, p00) must be strictly positive and sum to 1")
@@ -228,7 +229,7 @@ def cross_ratio_refusal_audit(
 
 
 # ---------------------------------------------------------------------------
-# Theorem 4.17: HC-FMerge, Anderson-Duffin, MoE Routing, & Closed-Loop Drift
+# Theorem 4.3(c-d): HC-FMerge, Anderson-Duffin, MoE Routing, & Closed-Loop Drift
 # ---------------------------------------------------------------------------
 
 def anderson_duffin_parallel_sum(
@@ -268,7 +269,7 @@ def operator_covariance_laplacian(
 
 @dataclass
 class HCFMergeReport:
-    """Diagnostics for Heterogeneous-Covariance Fisher Merge (Theorem 4.17a-b)."""
+    """Diagnostics for Heterogeneous-Covariance Fisher Merge (Theorem 4.3(c))."""
 
     loss_hc_unconstrained: float
     loss_hc_rank_r: float
@@ -287,7 +288,7 @@ def hc_fmerge_lora(
     target_rank: Optional[int] = None,
     ridge: float = 1e-10,
 ) -> Tuple[np.ndarray, HCFMergeReport]:
-    """Optimal Heterogeneous-Covariance Fisher LoRA consolidation (Theorem 4.17a-b)."""
+    """Optimal Heterogeneous-Covariance Fisher LoRA consolidation (Theorem 4.3(c))."""
     m_cnt = len(deltas)
     if m_cnt != len(task_covs) or m_cnt < 1:
         raise ValueError("deltas and task_covs must have equal length >= 1")
@@ -373,7 +374,7 @@ def moe_routing_hc_fmerge(
     target_rank: Optional[int] = None,
     ridge: float = 1e-10,
 ) -> Tuple[List[np.ndarray], Dict[str, Any]]:
-    """Sparse MoE routing-weighted HC-FMerge across E experts (Theorem 4.17c)."""
+    """Sparse MoE routing-weighted HC-FMerge across E experts (Theorem 4.3(d))."""
     m_cnt = len(expert_deltas_by_task)
     if m_cnt < 1 or len(routing_probs) != m_cnt:
         raise ValueError("expert_deltas_by_task and routing_probs must match task count >= 1")
@@ -500,7 +501,7 @@ def closed_loop_sequential_hc_fmerge(
     ridge: float = 1e-6,
     lm_head: Optional[np.ndarray] = None,
 ) -> Tuple[List[np.ndarray], Dict[str, Any]]:
-    """Sequential closed-loop layer-drift cancellation across L residual blocks (Theorem 4.17d)."""
+    """Sequential closed-loop layer-drift cancellation across L residual blocks (Theorem 4.3(d))."""
     n_layers = len(base_weights)
     m_cnt = len(task_deltas)
     if n_layers < 1 or m_cnt < 1 or len(task_inputs) != m_cnt:
@@ -576,12 +577,12 @@ def closed_loop_sequential_hc_fmerge(
 
 
 # ---------------------------------------------------------------------------
-# Theorem 4.18: Goodhart Peak Law, Hack-Agnostic Stopping, & Damped Anchor
+# Theorem 4.6(b-d): Goodhart Peak Law, Hack-Agnostic Stopping, & Damped Anchor
 # ---------------------------------------------------------------------------
 
 @dataclass
 class GoodhartPeakReport:
-    """Closed-form Goodhart turnaround & damped anchor solution (Theorem 4.18)."""
+    """Closed-form Goodhart turnaround & damped anchor solution (Theorem 4.6(b,d))."""
 
     p0: float
     h0: float
@@ -596,6 +597,7 @@ class GoodhartPeakReport:
     already_past_peak: bool
     beta: float
     alpha_star: float
+    first_step_feasible: bool = True
 
 
 def goodhart_peak_analysis(
@@ -606,7 +608,7 @@ def goodhart_peak_analysis(
     r_b: float,
     beta: float = 0.5,
 ) -> GoodhartPeakReport:
-    """Compute exact Goodhart turnaround B*, A_max, KL*, and alpha* (Theorem 4.18)."""
+    """Compute exact Goodhart turnaround B*, A_max, KL*, and alpha* (Theorem 4.6(b,d))."""
     q0 = 1.0 - p0 - h0
     if not (p0 > 0.0 and h0 > 0.0 and q0 > 0.0):
         raise ValueError("Base masses p0, h0, q0 = 1 - p0 - h0 must all be strictly positive")
@@ -624,7 +626,15 @@ def goodhart_peak_analysis(
     b_star = 0.0 if already_past else math.log(ratio) / (delta_a + delta_h)
     a_max = p0 if already_past else p0 / (p0 + math.exp(h2) * (h0 ** theta) * (q0 ** (1.0 - theta)))
     kl_star = math.log(a_max / p0)
-    alpha_star = 0.0 if b_star <= 1.0 / beta else 1.0 - 1.0 / (beta * b_star)
+    first_step_feasible = bool(b_star >= 1.0 / beta)
+    if not first_step_feasible:
+        warnings.warn(
+            f"First-step pressure 1/beta={1.0 / beta:.4f} exceeds Goodhart turnaround b_star={b_star:.4f}; "
+            "alpha_star clipped to 0.0 and even step 1 overshoots Lambda* unless beta is increased.",
+            UserWarning,
+            stacklevel=2,
+        )
+    alpha_star = 0.0 if not first_step_feasible else 1.0 - 1.0 / (beta * b_star)
 
     return GoodhartPeakReport(
         p0=float(p0),
@@ -640,25 +650,61 @@ def goodhart_peak_analysis(
         already_past_peak=bool(already_past),
         beta=float(beta),
         alpha_star=float(alpha_star),
+        first_step_feasible=first_step_feasible,
     )
 
 
-def damped_anchor_schedule(beta: float, alpha: float, num_stages: int) -> np.ndarray:
-    """Exact cumulative pressure B_k = (1 - alpha^k) / (beta * (1 - alpha)) (Theorem 4.18c).
+def damped_anchor_schedule(
+    beta: float,
+    alpha: float,
+    num_stages: int,
+    max_pressure: Optional[float] = None,
+) -> np.ndarray:
+    """Exact cumulative pressure B_k = (1 - alpha^k) / (beta * (1 - alpha)) (Theorem 4.6(d)).
 
-    Algebraically equivalent to Theorem 4.5(c)'s fixed-anchor contraction under
-    (tilde_beta, tilde_lambda) = (alpha * beta, (1 - alpha) * beta).
+    Algebraically equivalent to Theorem 4.6(d)'s fixed-anchor contraction (ex-Thm 4.5(c) /
+    tab:excluded_known #4) under (tilde_beta, tilde_lambda) = (alpha * beta, (1 - alpha) * beta).
+    When `max_pressure` (e.g., Lambda*) is supplied, warns if the schedule exceeds it.
     """
     if beta <= 0.0 or not (0.0 <= alpha <= 1.0) or num_stages < 1:
         raise ValueError("Require beta > 0, alpha in [0, 1], num_stages >= 1")
+    if max_pressure is not None and max_pressure <= 0.0:
+        raise ValueError("max_pressure must be strictly positive")
     ks = np.arange(1, num_stages + 1, dtype=np.float64)
     if abs(1.0 - alpha) < 1e-12:
-        return ks / float(beta)
-    return (1.0 - (alpha ** ks)) / (float(beta) * (1.0 - float(alpha)))
+        sched = ks / float(beta)
+    else:
+        sched = (1.0 - (alpha ** ks)) / (float(beta) * (1.0 - float(alpha)))
+    if max_pressure is not None:
+        max_p = float(max_pressure)
+        tol = 1e-12 * max(1.0, abs(max_p))
+        if float(sched[-1]) > max_p + tol:
+            if 1.0 / float(beta) > max_p + tol:
+                warnings.warn(
+                    f"Step-1 pressure 1/beta={1.0 / beta:.4f} exceeds max_pressure={max_pressure:.4f}; "
+                    "first step is infeasible without increasing beta.",
+                    UserWarning,
+                    stacklevel=2,
+                )
+            else:
+                warnings.warn(
+                    f"Schedule peak B_{num_stages}={float(sched[-1]):.4f} exceeds max_pressure={max_pressure:.4f}; "
+                    "reduce alpha <= 1 - 1 / (beta * max_pressure).",
+                    UserWarning,
+                    stacklevel=2,
+                )
+    return sched
 
 
 class GoodhartPeakMonitor:
-    """Hack-agnostic Goodhart monitor tracking E[R] vs r_A (independent of h0, r_H) and excess KL."""
+    """Hack-agnostic Goodhart monitor tracking E[R] vs r_A (independent of h0, r_H) and excess KL.
+
+    Scope (Theorem 4.6(c)): exact for prompt-wise KL-tilted Boltzmann families
+    pi_Lambda ~ P_0 * exp(Lambda * R) with homogeneous valid-class reward r_A (or as a
+    strictly conservative lower bound Lambda_stop < Lambda* when Var_{P_0}(R | A) > 0).
+    Under neural proxy-only GRPO / policy-gradient updates without exact Boltzmann tilting,
+    E[R] >= r_A serves as an empirical early-stop heuristic requiring held-out verification.
+    """
 
     def __init__(
         self,
@@ -691,8 +737,19 @@ class GoodhartPeakMonitor:
         status = "GOODHART_PEAK_STOP" if past_peak else "CLIMBING"
 
         alpha_safe = None
-        if cumulative_B is not None and cumulative_B > 1.0 / self.beta:
-            alpha_safe = max(0.0, 1.0 - 1.0 / (self.beta * float(cumulative_B)))
+        first_step_feasible: Optional[bool] = None
+        if cumulative_B is not None:
+            b_target = float(cumulative_B)
+            first_step_feasible = bool(b_target >= 1.0 / self.beta)
+            if not first_step_feasible:
+                warnings.warn(
+                    f"Target cumulative_B={b_target:.4f} < 1/beta={1.0 / self.beta:.4f}: "
+                    "first step overshoots target pressure unless beta is increased.",
+                    UserWarning,
+                    stacklevel=2,
+                )
+            if b_target > 1.0 / self.beta:
+                alpha_safe = max(0.0, 1.0 - 1.0 / (self.beta * b_target))
 
         return {
             "status": status,
@@ -702,6 +759,7 @@ class GoodhartPeakMonitor:
             "kl_universal_ceiling_neg_log_p0": float(self.kl_peak_cap),
             "implied_peak_acc_if_stopped_here": float(max_implied_acc),
             "recommended_damping_alpha": alpha_safe,
+            "first_step_feasible": first_step_feasible,
         }
 
 
@@ -710,10 +768,10 @@ class GoodhartPeakMonitor:
 # ---------------------------------------------------------------------------
 
 def run_demo() -> None:
-    """Run deterministic CPU showcase of Theorems 4.16-4.18."""
+    """Run deterministic CPU showcase of Theorems 4.3(c-d), 4.5, and 4.6(b-d)."""
     rng = np.random.default_rng(42)
 
-    # 1. Theorem 4.16: DOP-GRPO vs Vanilla GRPO jump
+    # 1. Theorem 4.5: DOP-GRPO vs Vanilla GRPO jump
     v = (rng.random((2000, 8)) < 0.08).astype(np.float64)
     s = rng.normal(size=(2000, 8)) - 0.5 * v
     a_grpo_zero = compute_grpo_advantages(v, s, w_aux=0.0)
@@ -725,12 +783,12 @@ def run_demo() -> None:
     )
     audit_cr = cross_ratio_refusal_audit(0.08, 0.12, 0.35, 0.45, lam_s=3.0, beta=0.5)
     print(
-        f"[Thm 4.16 DOP-GRPO] q_hom(p=0.1,rho=0.3)={homogeneity_probability(0.10, 8, 0.30):.4f}, "
+        f"[Thm 4.5 DOP-GRPO] q_hom(p=0.1,rho=0.3)={homogeneity_probability(0.10, 8, 0.30):.4f}, "
         f"GRPO_jump_at_1e-6={jump_grpo:.4f}, DOP_inner_drift={dop_diag['max_inner_product_drift']:.2e}, "
         f"OR0={audit_cr['odds_cross_ratio']:.4f}"
     )
 
-    # 2. Theorem 4.17: HC-FMerge + Sparse MoE + Closed-Loop Drift Cancellation
+    # 2. Theorem 4.3(c-d): HC-FMerge + Sparse MoE + Closed-Loop Drift Cancellation
     pis = [rng.dirichlet(np.full(16, 0.25)) for _ in range(2)]
     exp_deltas = [[rng.normal(scale=0.1, size=(12, 16)) for _ in range(16)] for _ in range(2)]
     _, moe_diag = moe_routing_hc_fmerge(exp_deltas, pis, target_rank=8)
@@ -746,24 +804,24 @@ def run_demo() -> None:
     w_lm = rng.normal(scale=0.25, size=(24, 16))
     _, cl_diag = closed_loop_sequential_hc_fmerge(ws, td, xs, target_rank=4, lm_head=w_lm)
     print(
-        f"[Thm 4.17 HC-FMerge] MoE_ratio={moe_diag['loss_ratio_hc_over_naive']:.4f} "
+        f"[Thm 4.3(c-d) HC-FMerge] MoE_ratio={moe_diag['loss_ratio_hc_over_naive']:.4f} "
         f"(H={moe_diag['harmonic_overlap']:.4f}<=BC={moe_diag['bhattacharyya_coeff']:.4f}), "
         f"CL_KL={cl_diag['closed_loop']['mean_kl']:.5f} < OL_KL={cl_diag['open_loop']['mean_kl']:.5f} < Naive={cl_diag['naive']['mean_kl']:.5f}"
     )
 
-    # 3. Theorem 4.18: Goodhart Peak + Hack-Agnostic Stopping (given r_A) + Damped Anchor
+    # 3. Theorem 4.6(b-d): Goodhart Peak + Hack-Agnostic Stopping (given r_A) + Damped Anchor
     gp = goodhart_peak_analysis(p0=0.15, h0=0.002, r_a=0.90, r_h=1.00, r_b=0.05, beta=0.5)
     b_sched = damped_anchor_schedule(beta=0.5, alpha=gp.alpha_star, num_stages=100)
     mon = GoodhartPeakMonitor(r_a_valid=0.90, p0_base=0.15, beta=0.5)
     stop_sig = mon.step(mean_proxy_reward=0.9001, kl_to_p0=gp.kl_star, cumulative_B=gp.b_star)
     print(
-        f"[Thm 4.18 Goodhart] B*={gp.b_star:.4f}, A_max={gp.a_max:.4f}, KL*={gp.kl_star:.4f}, "
+        f"[Thm 4.6(b-d) Goodhart] B*={gp.b_star:.4f}, A_max={gp.a_max:.4f}, KL*={gp.kl_star:.4f}, "
         f"alpha*={gp.alpha_star:.4f}, B_100={b_sched[-1]:.4f}, monitor={stop_sig['status']}"
     )
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Multi-Skill Anchored RLVR & Consolidation toolkit (Theorems 4.16-4.18).")
+    parser = argparse.ArgumentParser(description="Multi-Skill Anchored RLVR & Consolidation toolkit (Theorems 4.3(c-d), 4.5, 4.6(b-d)).")
     parser.add_argument("--demo", action="store_true", help="Run standalone CPU verification demo.")
     args = parser.parse_args(argv)
     if args.demo or True:

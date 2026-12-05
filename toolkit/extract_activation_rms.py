@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Diagonal K-FAC Input Activation RMS Collector for Fisher-Whitened TSV-M (Theorem 4.14).
+"""Diagonal K-FAC Input Activation RMS Collector for Fisher-Whitened TSV-M (Theorem 4.3(a-b)).
 
 Captures per-channel input activation RMS sqrt(E[x_j^2]) over ~64 calibration prompts in a
 single forward pass (zero backpropagation) via PyTorch forward pre-hooks on Linear modules,

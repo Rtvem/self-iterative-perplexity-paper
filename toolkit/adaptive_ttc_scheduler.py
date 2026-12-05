@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Optimal Tricritical Gittins Test-Time Compute Scheduler & Smith's Rule Cascade Optimizer.
 
-Implements Theorem 4.13 (Tricritical Beta-Bernoulli TTC Phase Transition at a = 1,
-Exact Bayesian Posterior Hazard Stopping, Globally Optimal Multi-Prompt Gittins Index
-Allocation I_i(k) = h_i(k) / c_i, Smith's Rule r_j / c_j Verifier Stage Ordering, and
-Speculative Draft-then-Escalate Pareto Check c_1 / c_2 < p_1).
+Implements Theorem 4.2(d) (Tricritical Beta-Bernoulli TTC Phase Transition at a = 1) and
+classical extensions (tab:excluded_known #12 / ex-Thm 4.13: Exact Bayesian Posterior
+Hazard Stopping, Multi-Prompt Gittins Index Allocation I_i(k) = h_i(k) / c_i, Smith's
+Rule r_j / c_j Verifier Stage Ordering, and Speculative Draft-then-Escalate Pareto
+Check c_1 / c_2 < p_1).
 
 Drop-in compatible with any local runner (vLLM, SGLang, Ollama, SWE-bench harness) with
 zero GPU or external ML library requirements (pure NumPy + Python stdlib; optional SciPy).
@@ -42,22 +43,128 @@ def _psi(x: float) -> float:
     return res + math.log(z) - 0.5 * inv - inv2 * (1.0 / 12.0 - inv2 * (1.0 / 120.0 - inv2 / 252.0))
 
 
+_STIRLING_COEFFS = (
+    (1, 1.0 / 12.0),
+    (3, -1.0 / 360.0),
+    (5, 1.0 / 1260.0),
+    (7, -1.0 / 1680.0),
+    (9, 1.0 / 1188.0),
+)
+
+
+def _stirling_rem(z: float) -> float:
+    """Asymptotic Stirling remainder R(z) = lgamma(z) - ((z - 0.5)*log(z) - z + 0.5*log(2*pi))."""
+    inv = 1.0 / z
+    inv2 = inv * inv
+    return inv * (
+        1.0 / 12.0
+        - inv2 * (1.0 / 360.0 - inv2 * (1.0 / 1260.0 - inv2 * (1.0 / 1680.0 - inv2 / 1188.0)))
+    )
+
+
+def _d_gamma_ratio_rest(z: float, a: float, subtract_a: bool = True) -> float:
+    """Cancellation-free remainder of lgamma(z + a) - lgamma(z) - a*log(z + a) for z >= 20."""
+    t = a / z
+    if t <= 0.1:
+        s = -0.5
+        pow_t = -1.0
+        for n in range(3, 18):
+            pow_t *= -t
+            s += pow_t / n
+        z_part = a * t * s
+        if not subtract_a:
+            z_part += a
+        l1p = math.log1p(t)
+        rem_diff = 0.0
+        for p, coeff in _STIRLING_COEFFS:
+            rem_diff += coeff * (z ** -p) * math.expm1(-p * l1p)
+        return z_part - 0.5 * l1p + rem_diff
+    l1p = math.log1p(t)
+    base = (z - 0.5) * l1p - (a if subtract_a else 0.0)
+    return base + (_stirling_rem(z + a) - _stirling_rem(z))
+
+
+def _neg_log_u_beta(k: int, a: float, b: float) -> float:
+    """Cancellation-free -log(B(a, b + k) / B(a, b)) for k > 4096."""
+    m = max(0, math.ceil(20.0 - b))
+    shift_sum = 0.0
+    for j in range(m):
+        shift_sum += math.log1p(a / (b + j))
+    b0 = b + m
+    main_log = a * math.log1p((k - m) / (a + b0))
+    both_large_t = (a / (b + k) > 0.1) and (a / b0 > 0.1)
+    r2 = _d_gamma_ratio_rest(b + k, a, subtract_a=not both_large_t)
+    r1 = _d_gamma_ratio_rest(b0, a, subtract_a=not both_large_t)
+    return max(0.0, main_log + (r2 - r1) + shift_sum)
+
+
+def _psi_diff(b: float, k: int) -> float:
+    """Cancellation-free digamma difference psi(b + k) - psi(b) for k >= 1, b > 0."""
+    m = max(0, math.ceil(20.0 - b))
+    if k <= m:
+        return sum(1.0 / (b + j) for j in range(k))
+    shift = sum(1.0 / (b + j) for j in range(m))
+    z1 = b + m
+    dk = k - m
+    l1p = math.log1p(dk / z1)
+    diff = l1p + 0.5 * dk / (z1 * (z1 + dk))
+    for p, coeff in (
+        (2, -1.0 / 12.0),
+        (4, 1.0 / 120.0),
+        (6, -1.0 / 252.0),
+        (8, 1.0 / 240.0),
+    ):
+        diff += coeff * (z1 ** -p) * math.expm1(-p * l1p)
+    return shift + diff
+
+
 def u_k_beta(k: int, a: float, b: float) -> float:
     """Exact failure survival E[(1 - theta)^k | theta ~ Beta(a, b)] = B(a, b+k) / B(a, b)."""
     if k <= 0:
         return 1.0
-    return float(
-        math.exp(
-            math.lgamma(a + b)
-            + math.lgamma(b + k)
-            - math.lgamma(b)
-            - math.lgamma(a + b + k)
-        )
-    )
+    if k <= 4096:
+        u = 1.0
+        for j in range(k):
+            u *= (b + j) / (a + b + j)
+        return float(u)
+    return float(math.exp(-_neg_log_u_beta(k, a, b)))
+
+
+def _delta_over_eps(k: int, eps: float, b: float) -> float:
+    """Cancellation-free sum_{j=0}^{k-1} log(1 + eps / (b + 1 + j)) / eps for k > 4096, 0 < |eps| <= 0.1."""
+    z_start = b + 1.0
+    m = max(0, math.ceil(20.0 - z_start))
+    shift = 0.0
+    for j in range(m):
+        zj = z_start + j
+        x = eps / zj
+        shift += (math.log1p(x) / x) / zj if x != 0.0 else 1.0 / zj
+    z0 = z_start + m
+    z1 = z_start + k
+    main = math.log1p((k - m) / (z0 + eps))
+
+    def _rest_over_eps(z: float) -> float:
+        t = eps / z
+        if t == 0.0:
+            return -0.5 / z
+        s = -0.5
+        pow_t = -1.0
+        for n in range(3, 18):
+            pow_t *= -t
+            s += pow_t / n
+        z_part = t * s
+        l1p = math.log1p(t)
+        half_term = -0.5 * (l1p / t) / z
+        rem_diff = 0.0
+        for p, coeff in _STIRLING_COEFFS:
+            rem_diff += coeff * (z ** (-p - 1)) * (math.expm1(-p * l1p) / t)
+        return z_part + half_term + rem_diff
+
+    return shift + main + (_rest_over_eps(z1) - _rest_over_eps(z0))
 
 
 def expected_compute_closed_form(K: int, a: float, b: float, zeta: float = 0.0) -> float:
-    """Exact closed-form expected rollouts E[tau(K)] under early stopping (Theorem 4.13a)."""
+    """Exact closed-form expected rollouts E[tau(K)] under early stopping (Theorem 4.2(d))."""
     if K <= 0:
         return 0.0
     if not (0.0 <= zeta < 1.0):
@@ -65,16 +172,32 @@ def expected_compute_closed_form(K: int, a: float, b: float, zeta: float = 0.0) 
     if a <= 0.0 or b <= 0.0:
         raise ValueError(f"Beta shape parameters (a, b) must be positive, got ({a}, {b})")
 
-    if abs(a - 1.0) < 1e-10:
-        sum_u = b * (_psi(b + K) - _psi(b))
+    if K <= 4096:
+        u = 1.0
+        sum_u = 1.0
+        for k in range(K - 1):
+            u *= (b + k) / (a + b + k)
+            sum_u += u
     else:
-        uK = u_k_beta(K, a, b)
-        sum_u = ((a + b + K - 1.0) * uK - (a + b - 1.0)) / (1.0 - a)
+        eps = a - 1.0
+        if eps == 0.0:
+            sum_u = b * _psi_diff(b, K)
+        elif abs(eps) <= 0.1:
+            # Factor out u_k(1, b) = b/(b+k) so both terms are positive and cancellation-free near a=1 and large b.
+            d_over_eps = _delta_over_eps(K, eps, b)
+            delta = eps * d_over_eps
+            neg_log_uk = _neg_log_u_beta(K, a, b)
+            one_minus_uk = -math.expm1(-neg_log_uk)
+            ratio = d_over_eps if delta == 0.0 else (-math.expm1(-delta) / delta) * d_over_eps
+            sum_u = one_minus_uk + b * ratio
+        else:
+            neg_log_uk = _neg_log_u_beta(K, a, b)
+            sum_u = ((a + b - 1.0) * math.expm1(-neg_log_uk) + K * math.exp(-neg_log_uk)) / (1.0 - a)
     return float(K * zeta + (1.0 - zeta) * sum_u)
 
 
 def bayesian_hazard(k: int, a: float, b: float, zeta: float = 0.0) -> float:
-    """Exact posterior pass probability of draw k+1 given first k failed (Theorem 4.13b)."""
+    """Exact posterior pass probability of draw k+1 given first k failed (tab:excluded_known #12 / ex-Thm 4.13(b))."""
     if k < 0:
         raise ValueError(f"k must be >= 0, got {k}")
     if a <= 0.0 or b <= 0.0:
@@ -97,7 +220,7 @@ def optimal_stopping_cap(
     cost: float = 1.0,
     max_k: int = 512,
 ) -> int:
-    """Globally optimal per-prompt stopping cap K*(mu) maximizing P_solve - mu * E[cost] (Theorem 4.13b)."""
+    """Globally optimal per-prompt stopping cap K*(mu) maximizing P_solve - mu * E[cost] (tab:excluded_known #12 / ex-Thm 4.13(b))."""
     if shadow_price_mu <= 0.0:
         return max_k
     thresh = shadow_price_mu * cost
@@ -153,7 +276,7 @@ class TaskPrior:
 
 
 class GittinsTTCScheduler:
-    """Stateful globally optimal multi-prompt Gittins Index test-time compute allocator (Theorem 4.13c).
+    """Stateful globally optimal multi-prompt Gittins Index test-time compute allocator (tab:excluded_known #12 / ex-Thm 4.13(c)).
 
     Because Bayesian hazard h_i(k) is strictly decreasing in consecutive failures k, the exact
     Gittins dynamic allocation index equals I_i(k_i) = h_i(k_i) / c_i, tracing out the optimal
@@ -247,7 +370,7 @@ class GittinsTTCScheduler:
 
 
 def optimal_cascade_order(verifiers: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
-    """Order m conditional-rejection verifier stages by Smith's Rule descending r_j / c_j (Theorem 4.13c).
+    """Order m conditional-rejection verifier stages by Smith's Rule descending r_j / c_j (tab:excluded_known #12 / ex-Thm 4.13(c)).
 
     Each stage dict must supply:
       - name: str
@@ -291,7 +414,7 @@ def speculative_escalation_check(
     p_big: float,
     c_big: float,
 ) -> Dict[str, Any]:
-    """Exact Pareto check c_draft / c_big < p_draft for speculative draft-then-escalate (Theorem 4.13c)."""
+    """Exact Pareto check c_draft / c_big < p_draft for speculative draft-then-escalate (tab:excluded_known #12 / ex-Thm 4.13(c))."""
     if c_draft <= 0 or c_big <= 0:
         raise ValueError("Costs must be positive")
     cost_ratio = c_draft / c_big

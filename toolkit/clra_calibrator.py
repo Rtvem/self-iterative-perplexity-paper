@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Plug-and-play Practical Deployment Calibrator for CLRA-32B (Theorems 4.6, 4.8, 4.9, 4.11, 4.12).
+"""Plug-and-play Practical Deployment Calibrator for CLRA-32B (Theorem 4.2(a-b) & tab:excluded_known #5, #10, #11).
 
 Ingests real JSONL rollout evaluation logs (from vLLM, SGLang, Ollama, LiveCodeBench, SWE-bench,
 or BFCL) or runs a self-contained CPU demo to compute:
   1. Unbiased U-statistic / ANOVA intra-class correlation (rho) and power-law exponent (a),
-     eliminating the (1 - rho)/K small-K upward bias of naive prompt variance (Theorem 4.12a).
-  2. Exact Pass@1 vs. Pass@K crossover diagnosis comparing Base vs. RLVR checkpoints (Theorem 4.9b),
+     eliminating the (1 - rho)/K small-K upward bias of naive prompt variance (tab:excluded_known #11 / ex-Thm 4.12a).
+  2. Exact Pass@1 vs. Pass@K crossover diagnosis comparing Base vs. RLVR checkpoints (Theorem 4.2(b)),
      flagging mode sharpening with concrete DAPO / Clip-Cov / Fixed-Anchor recommendations.
   3. Distribution-free finite-sample Clopper-Pearson 95% Soundness Barrier GO/NO-GO gate
-     and required invalid audit sample complexity N0 (Theorems 4.8b & 4.12b).
+     and required invalid audit sample complexity N0 (Theorem 4.2(a) & tab:excluded_known #11).
   4. Autoregressive logit-perturbation / INT4 quantization KL budget & Top-p/Min-p truncation
-     support-loss audit (Theorem 4.11a-b), plus Donsker-Varadhan CoT length tax.
+     support-loss audit (tab:excluded_known #10 / ex-Thm 4.11a-b), plus Donsker-Varadhan CoT length tax.
 
 Zero GPU, zero PyTorch, and zero network calls required (pure NumPy + Python stdlib; optional SciPy).
 """
@@ -102,7 +102,7 @@ def clopper_pearson_ci(
 
 
 def beta_bernoulli_pass_k(k: int, p: float, rho: float) -> float:
-    """Exact Pass@K under Beta-Bernoulli correlation (Theorem 4.9a)."""
+    """Exact Pass@K under Beta-Bernoulli correlation (Theorem 4.2(b))."""
     if k <= 0:
         return 0.0
     if p <= 0.0:
@@ -154,7 +154,7 @@ def estimate_unbiased_rho(
     seed: int = 0,
     ks_preview: Sequence[int] = (1, 4, 8, 16, 32, 64),
 ) -> Dict[str, Any]:
-    """Unbiased U-statistic / ANOVA estimator of p_L, rho, and power-law a (Theorem 4.12a)."""
+    """Unbiased U-statistic / ANOVA estimator of p_L, rho, and power-law a (tab:excluded_known #11 / ex-Thm 4.12a)."""
     arr = np.asarray(outcomes_2d, dtype=np.float64)
     if arr.ndim != 2:
         raise ValueError(f"Expected 2D matrix (M prompts x K rollouts), got shape {arr.shape}")
@@ -237,7 +237,7 @@ def certify_soundness_barrier(
     p_F: float = 0.699,
     alpha: float = 0.05,
 ) -> Dict[str, Any]:
-    """Exact finite-sample 95% Soundness Barrier GO/NO-GO deployment gate (Theorem 4.12b)."""
+    """Exact finite-sample 95% Soundness Barrier GO/NO-GO deployment gate (Theorem 4.2(a) & tab:excluded_known #11)."""
     if not (0.0 < p_F < 1.0):
         raise ValueError(f"p_F must lie in (0, 1), got {p_F}")
     alpha_one = alpha / 3.0
@@ -290,7 +290,7 @@ def certify_soundness_barrier(
     margin = crit_lcb - fp_pt
     n0_hoeff = math.ceil(math.log(3.0 / alpha) / (2.0 * margin * margin)) if margin > 0.0 else None
 
-    # Theorem 4.6 minimum rollout floor n_min for extinction probability <= 5%
+    # tab:excluded_known #5 (ex-Thm 4.6) minimum rollout floor n_min for extinction probability <= 5%
     n_min_floor: Optional[int] = None
     if fp_pt + fn_pt < 1.0 - 1e-9 and pL_pt > 0.0 and fp_pt > 0.0:
         w = (1.0 - fn_pt) / fp_pt
@@ -334,7 +334,7 @@ def audit_quantization_and_truncation(
     top_p_tail_eps: float = 0.05,
     valid_tail_eps: float = 0.002,
 ) -> Dict[str, Any]:
-    """Autoregressive quantization KL & Top-p truncation support-loss audit (Theorem 4.11a-b)."""
+    """Autoregressive quantization KL & Top-p truncation support-loss audit (tab:excluded_known #10 / ex-Thm 4.11a-b)."""
     if eps_q < 0.0:
         raise ValueError("eps_q must be nonnegative")
     if cot_tokens < 1:
@@ -370,7 +370,7 @@ def predict_pass_k_crossover(
     rlvr_stats: Dict[str, Any],
     max_k: int = 256,
 ) -> Dict[str, Any]:
-    """Diagnose unique Pass@1 / Pass@K inversion crossover (Theorem 4.9b)."""
+    """Diagnose unique Pass@1 / Pass@K inversion crossover (Theorem 4.2(b))."""
     p0 = float(base_stats["p_hat"])
     rho0 = float(base_stats["rho_unbiased"])
     a0 = float(base_stats["a_power_law"])

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Norm-Equalized Polar Task Singular Vector Merging (TSV-M) for LoRA Adapters.
 
-Implements Theorem 4.7 (Gargiulo et al., 2024 + Polar Loewdin Orthogonalization,
+Implements tab:excluded_known #6 (ex-Thm 4.7: Gargiulo et al., 2024 + Polar Loewdin Orthogonalization,
 Frobenius Norm Equalization, and Quadratic-KL Scale s*) directly on rank-r LoRA
 pairs (B in R^{d_out x r}, A in R^{r x d_in}) without materializing dense
 d_out x d_in matrices.
@@ -174,7 +174,7 @@ def compute_kl_optimal_scales(
     kl_budget: float,
     task_weights: Optional[Sequence[float]] = None,
 ) -> List[float]:
-    """Exact Cauchy-Schwarz closed-form KL-optimal per-branch scales s_m* (Theorem 4.14c)."""
+    """Exact Cauchy-Schwarz closed-form KL-optimal per-branch scales s_m* (Theorem 4.3(b))."""
     M = len(gains)
     if M == 0:
         raise ValueError("Need at least one branch")
@@ -222,7 +222,7 @@ def merge_lora_fisher_tsvm(
     scale: float = 0.65,
     target_rank: Optional[int] = None,
 ) -> Tuple[np.ndarray, np.ndarray, FisherTSVMReport]:
-    """Riemannian Fisher-Whitened TSV-M with KL-optimal scales & zero-latency rank-r compression (Theorem 4.14).
+    """Riemannian Fisher-Whitened TSV-M with KL-optimal scales & zero-latency rank-r compression (Theorem 4.3(a-b)).
 
     Eliminates functional KL cross-interference even when activation outlier condition numbers kappa_X >> 1
     break Euclidean bi-orthogonal merging, computes closed-form Cauchy-Schwarz per-branch scales s_m* under
@@ -392,9 +392,9 @@ def merge_lora_matrices(
       scalings: Per-branch `lora_alpha / r_m` scalars (defaults to 1.0 each).
       weights: Task weights w_m (defaults to uniform 1/M).
       equalize_norm: If True, rescales every branch to the mean Frobenius norm
-        nu_bar so no branch dominates spectral energy (Theorem 4.7(c)).
+        nu_bar so no branch dominates spectral energy (tab:excluded_known #6 / ex-Thm 4.7(c)).
       scale: Deployment multiplier s in [0.5, 0.8] targeting quadratic-KL s*
-        (Theorem 4.7(d)).
+        (Theorem 4.3(b) / tab:excluded_known #6).
       target_rank: Optional SVD truncation rank for output (B_merged, A_merged);
         defaults to sum(r_m) so the orthogonal merge is exact (scaling=1.0).
 
@@ -586,7 +586,7 @@ def merge_peft_adapters(
     """Merge M HF PEFT LoRA adapter directories cleanly into `output_dir`.
 
     When `activation_rms_map` (mapping module prefix -> input RMS vector) is provided, uses
-    Riemannian Fisher-Whitened TSV-M and Fisher-Eckart-Young rank-r compression (Theorem 4.14).
+    Riemannian Fisher-Whitened TSV-M and Fisher-Eckart-Young rank-r compression (Theorem 4.3(a-b)).
     """
     dirs = [Path(d) for d in adapter_dirs]
     out = Path(output_dir)

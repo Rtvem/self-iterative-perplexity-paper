@@ -44,6 +44,10 @@ from sleep_self_improvement.src import (  # noqa: E402
     submartingale_collapse_certificate,
     youden_j,
 )
+from sleep_self_improvement.src.lambertw_theory import (  # noqa: E402
+    exact_finite_L_interference_wake_horizon,
+    exact_finite_L_wake_horizon,
+)
 
 
 class TestTheorem1RegimeA(unittest.TestCase):
@@ -136,6 +140,48 @@ class TestTheorem1RegimeB(unittest.TestCase):
         mc_mean = float(np.mean((k_err + 0.5) / (n_cell + 1.0)))
         self.assertAlmostEqual(pred, mc_mean, delta=2.5e-3)
 
+    def test_exact_jeffreys_next_error_edge_cases(self) -> None:
+        # N == 0 returns exact 0.5 for scalar and ndarray inputs
+        res0 = exact_jeffreys_next_error(0.0, d_eff=8, L=10, N=0, alpha=0.9, beta_fp=0.05)
+        self.assertIsInstance(res0, float)
+        self.assertEqual(res0, 0.5)
+        arr0 = exact_jeffreys_next_error(np.array([0.0, 0.25, 1.0]), d_eff=8, L=10, N=0, alpha=0.9, beta_fp=0.05)
+        self.assertIsInstance(arr0, np.ndarray)
+        np.testing.assert_array_equal(arr0, np.array([0.5, 0.5, 0.5]))
+
+        # q ~ 1e-15 avoids catastrophic cancellation (old clip/power gave ~0.49960036)
+        d_eff_tiny = 9 * 10**14
+        res_tiny = exact_jeffreys_next_error(0.0, d_eff=d_eff_tiny, L=2, N=1, alpha=0.9, beta_fp=0.1)
+        q_tiny = 0.9 / float(d_eff_tiny)
+        expected_tiny = 0.5 * (1.0 - 0.5 * 1.0 * q_tiny)
+        self.assertIsInstance(res_tiny, float)
+        self.assertLess(abs(res_tiny - expected_tiny), 1e-15)
+        self.assertGreater(res_tiny, 0.499999999999)
+
+        # q == 1.0 branch (d_eff=1, alpha=1.0, delta=0.0 -> p_acc=1.0, q=1.0)
+        res_one = exact_jeffreys_next_error(0.0, d_eff=1, L=4, N=9, alpha=1.0, beta_fp=0.1)
+        self.assertAlmostEqual(res_one, 0.05, places=14)
+
+        # q == 0.0 underflow branch
+        res_zero_q = exact_jeffreys_next_error(0.5, d_eff=10**300, L=1, N=5, alpha=1e-20, beta_fp=1e-30)
+        self.assertEqual(res_zero_q, 0.5)
+
+        # Float N (as passed by brentq) and ndarray preservation across branches
+        res_float_n = exact_jeffreys_next_error(np.array([0.0, 0.5, 1.0]), d_eff=1, L=2, N=4.5, alpha=1.0, beta_fp=0.1)
+        self.assertIsInstance(res_float_n, np.ndarray)
+        self.assertEqual(res_float_n.shape, (3,))
+        self.assertAlmostEqual(float(res_float_n[0]), 0.5 / 5.5, places=14)
+
+        # Invalid N and delta domain
+        with self.assertRaises(ValueError):
+            exact_jeffreys_next_error(0.1, d_eff=4, L=4, N=float("nan"), alpha=0.9, beta_fp=0.1)
+        with self.assertRaises(ValueError):
+            exact_jeffreys_next_error(0.1, d_eff=4, L=4, N=float("inf"), alpha=0.9, beta_fp=0.1)
+        with self.assertRaises(ValueError):
+            exact_jeffreys_next_error(-0.01, d_eff=4, L=4, N=10, alpha=0.9, beta_fp=0.1)
+        with self.assertRaises(ValueError):
+            exact_jeffreys_next_error(np.array([0.1, 1.01]), d_eff=4, L=4, N=10, alpha=0.9, beta_fp=0.1)
+
     def test_am_gm_heterogeneity_degrades_expected_next_error(self) -> None:
         d_eff, L, N, alpha, beta_fp = 6, 8, 90, 0.9, 0.08
         mean_d = 0.08
@@ -199,10 +245,28 @@ class TestTheorems2And3AndProp4(unittest.TestCase):
     def test_interference_wake_horizon(self) -> None:
         w, rho, gamma_0 = 20.0, 0.04, 0.5
         W0 = lambert_w_ceiling(w)
-        L_wake = interference_wake_horizon(w, rho, gamma_0)
-        self.assertLess(L_wake, math.sqrt(2.0 * W0 / (rho * gamma_0)) + 1.0)
-        self.assertAlmostEqual(0.5 * rho * gamma_0 * L_wake * (L_wake - 1.0), W0, places=9)
-        self.assertAlmostEqual(L_wake, max_wake_horizon(w, rho * gamma_0), places=12)
+        L_wake_asymp = interference_wake_horizon(w, rho, gamma_0)
+        self.assertLess(L_wake_asymp, math.sqrt(2.0 * W0 / (rho * gamma_0)) + 1.0)
+        self.assertAlmostEqual(0.5 * rho * gamma_0 * L_wake_asymp * (L_wake_asymp - 1.0), W0, places=9)
+        self.assertAlmostEqual(L_wake_asymp, max_wake_horizon(w, rho * gamma_0), places=12)
+
+        L_wake_exact = exact_finite_L_interference_wake_horizon(w, rho, gamma_0)
+        self.assertLessEqual(L_wake_exact, L_wake_asymp)
+        c_ok, _, _, _ = exact_finite_L_peak(L_wake_exact, w)
+        c_next, _, _, _ = exact_finite_L_peak(L_wake_exact + 1, w)
+        self.assertLessEqual(0.5 * rho * gamma_0 * L_wake_exact * (L_wake_exact - 1), c_ok)
+        self.assertGreater(0.5 * rho * gamma_0 * (L_wake_exact + 1) * L_wake_exact, c_next)
+
+        # Finite-L counterexample: L=2, w=4, gamma_f=0.55 passes W0 bound (>2) but collapses >0.50 in <=5 steps
+        self.assertGreater(max_wake_horizon(4.0, 0.55), 2.0)
+        self.assertEqual(exact_finite_L_wake_horizon(4.0, 0.55), 1)
+        d = 0.0
+        for _ in range(5):
+            d = min(1.0, contraction_par(d, 2, 4.0) + 0.5 * 0.55 * (2 - 1))
+        self.assertGreater(d, 0.50)
+
+        # Fig. 3a parameters: exact finite-L deadline is 20 (< asymptotic 21.33)
+        self.assertEqual(exact_finite_L_interference_wake_horizon(23.5, 0.03, 0.25), 20)
 
     def test_bessel_jensen_and_superlinear_moe(self) -> None:
         L, D, d_v, K, B = 20, 32, 10, 1, 2.0
@@ -391,6 +455,21 @@ class TestEdgeCasesAndEndToEndPhenomena(unittest.TestCase):
         )
         self.assertEqual(dec["action"], "TRIGGER_SLEEP_AND_EXPAND_MOE")
         self.assertLessEqual(dec["wake_limit"], 20)
+
+        # Exact finite-L Wake horizon regression: floor(sqrt(c_L / gamma_f)) gave 2 > exact=1
+        dec_exact = ctrl.step(
+            L=1000, delta_hat=0.01, eps_hat=0.0, w_lcb=1e6, wake_steps=1, gamma_f_hat=2.599270,
+            current_Kr=10000, B=2.0, delta_ref=0.2, L_target=1000,
+        )
+        self.assertEqual(dec_exact["wake_limit"], 1)
+        self.assertEqual(dec_exact["action"], "TRIGGER_SLEEP_AND_EXPAND_MOE")
+
+        # Edge gamma_f_hat <= 0.0 safely yields large wake_limit without calling finite-L search
+        dec_zero = ctrl.step(
+            L=10, delta_hat=0.01, eps_hat=0.0, w_lcb=20.0, wake_steps=0, gamma_f_hat=0.0,
+            current_Kr=64, B=2.0, delta_ref=0.2, L_target=10,
+        )
+        self.assertEqual(dec_zero["wake_limit"], 10 ** 9)
 
     def test_lwasc_handles_uncertified_verifier_w_le_1(self) -> None:
         ctrl = LWASCController()

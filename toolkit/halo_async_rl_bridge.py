@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Plug-and-Play Halo 1.3.0 Asynchronous Multi-Turn RL Calibration & Stability Bridge.
 
-Implements Theorem 4.15 + Theorem 4.11(c) on top of Halo's async-GRPO trainer knobs and
+Implements Theorem 4.4(a-d) + tab:excluded_known #10 (ex-Thm 4.11c) on top of Halo's async-GRPO trainer knobs and
 exact logged metric namespaces (`halo/trainers/grpo/objective/logratio.py`,
 `score_centering.py`, `importance_sampling.py`, `routing_replay.py`, `monitoring.md`):
   1. Azuma-Hoeffding minimum safe geometric IS band `isr_geo_band_min / isr_geo_band_max`
@@ -46,7 +46,7 @@ def optimal_geo_band(
     alpha_mask: float = 0.05,
     eps_lag: float = 0.0,
 ) -> Dict[str, Any]:
-    """Compute minimum non-collapsing geometric IS band [lo, hi] (Theorem 4.15a).
+    """Compute minimum non-collapsing geometric IS band [lo, hi] (Theorem 4.4(a)).
 
     Requires pointwise prefix-conditional logit bounds eps_num (numerics) and
     eps_lag (policy sync lag) so eps_tot = eps_num + eps_lag bounds both the
@@ -89,7 +89,7 @@ def optimal_breaker_threshold(
     n_batch: int = 64,
     snr: float = 0.35,
 ) -> Dict[str, Any]:
-    """Calibrate optimal `skip_update_masked_frac` M* by solving Bias^2 + Var = beta_0^2 (Theorem 4.15b)."""
+    """Calibrate optimal `skip_update_masked_frac` M* by solving Bias^2 + Var = beta_0^2 (Theorem 4.4(b))."""
     if sigma_d <= 0.0 or delta <= 0.0 or n_batch < 1 or snr <= 0.0:
         raise ValueError("Expected positive sigma_d, delta, n_batch, snr")
     if not (0.0 <= abs(gamma) <= 1.0):
@@ -158,7 +158,7 @@ def audit_score_centering(
     tv_tail: float = 0.15,
     tis_clip: float = 3.0,
 ) -> Dict[str, Any]:
-    """Audit Halo `score_centering_top_k` tail saturation & drift bound (Theorem 4.15c)."""
+    """Audit Halo `score_centering_top_k` tail saturation & drift bound (Theorem 4.4(c))."""
     if not (0.0 <= head_mass_p < 1.0 and 0.0 <= head_mass_q < 1.0):
         raise ValueError("Head probability masses must lie in [0, 1)")
     if tis_clip <= 0.0 or not (0.0 <= tv_tail <= 1.0):
@@ -197,7 +197,7 @@ def audit_k3_clamp_and_moe_replay(
     seq_len: int = 512,
     sigma_route: float = 0.04,
 ) -> Dict[str, Any]:
-    """Check `KL_LOGRATIO_CLAMP = 5.0` Markov ceiling & MoE routing-flip ESS (Theorem 4.15d)."""
+    """Check `KL_LOGRATIO_CLAMP = 5.0` Markov ceiling & MoE routing-flip ESS (Theorem 4.4(d))."""
     if not (0.0 <= kl_clamp_frac <= 1.0) or not (0.0 <= replay_flip_rate <= 1.0):
         raise ValueError("Fractions must lie in [0, 1]")
     if clamp_c <= 0.0 or n_moe_layers < 0 or seq_len < 1:
@@ -307,7 +307,7 @@ def render_halo_grpo_yaml(report: Dict[str, Any]) -> str:
     rec_top_k = 32 if sc["recommend_increase_top_k"] else 16
     rec_replay = "rollout" if k3m["recommend_routing_replay"] else "none"
     return "\n".join([
-        "# Auto-calibrated by CLRA toolkit/halo_async_rl_bridge.py (Theorem 4.15)",
+        "# Auto-calibrated by CLRA toolkit/halo_async_rl_bridge.py (Theorem 4.4)",
         "train_on_sampled_tokens: true",
         "loss_type: dapo",
         "vllm_importance_sampling_correction: true",
@@ -332,7 +332,7 @@ def audit_halo_metrics_jsonl(
     n_moe_layers: int = 32,
     tis_clip: float = 3.0,
 ) -> Dict[str, Any]:
-    """Load Halo metrics JSONL log and run full Theorem 4.15 calibration."""
+    """Load Halo metrics JSONL log and run full Theorem 4.4 calibration."""
     p = Path(path)
     if not p.is_file():
         raise FileNotFoundError(f"Halo metrics log not found: {p}")
@@ -341,7 +341,7 @@ def audit_halo_metrics_jsonl(
 
 
 def run_demo() -> Dict[str, Any]:
-    """Demonstrate Theorem 4.15 calibration on synthetic Halo 1.3.0 async-GRPO trajectories."""
+    """Demonstrate Theorem 4.4 calibration on synthetic Halo 1.3.0 async-GRPO trajectories."""
     records = [
         {
             "sampling/logratio_mean": -0.0021,
@@ -372,7 +372,7 @@ def run_demo() -> Dict[str, Any]:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Halo 1.3.0 Async Multi-Turn RL Stability Bridge (Theorem 4.15)")
+    parser = argparse.ArgumentParser(description="Halo 1.3.0 Async Multi-Turn RL Stability Bridge (Theorem 4.4)")
     parser.add_argument("--demo", action="store_true", help="Run CPU calibration demo on Halo async-GRPO metrics")
     parser.add_argument("--logs", type=Path, default=None, help="Path to Halo JSONL metrics file")
     parser.add_argument("--turn-tokens", type=int, default=256)

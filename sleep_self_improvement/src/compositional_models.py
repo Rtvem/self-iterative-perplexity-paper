@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from .lambertw_theory import (
+    exact_finite_L_interference_wake_horizon,
     exact_finite_L_peak,
     exact_finite_sample_N_crit,
     gaussian_verifier_roc,
@@ -582,7 +583,8 @@ def run_interference_wake_sleep_benchmark(
 ) -> Dict[str, Any]:
     """Compare Wake-only interference collapse near L_wake_max against periodic Sleep orthogonalization."""
     w = alpha / beta_fp
-    L_wake_th = interference_wake_horizon(w, rho=rho, gamma_0=gamma_0)
+    L_wake_exact = exact_finite_L_interference_wake_horizon(w, rho=rho, gamma_0=gamma_0)
+    L_wake_asymptotic = interference_wake_horizon(w, rho=rho, gamma_0=gamma_0)
     wake_only_errs = np.zeros((n_seeds, L_max))
     wake_sleep_errs = np.zeros((n_seeds, L_max))
     sleep_period = 8
@@ -614,7 +616,8 @@ def run_interference_wake_sleep_benchmark(
         "w": float(w),
         "rho": rho,
         "gamma_0": gamma_0,
-        "L_wake_theory": float(L_wake_th),
+        "L_wake_exact_finite_L": int(L_wake_exact),
+        "L_wake_asymptotic_W0": float(L_wake_asymptotic),
         "sleep_period": sleep_period,
         "wake_only_mean_err": np.mean(wake_only_errs, axis=0).tolist(),
         "wake_sleep_mean_err": np.mean(wake_sleep_errs, axis=0).tolist(),
