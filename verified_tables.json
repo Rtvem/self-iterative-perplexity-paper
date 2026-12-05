@@ -275,7 +275,7 @@
   },
   "clra_32b_projections": {
     "mc_exact_verified": true,
-    "fable52_parity_scenarios": [
+    "frontier_parity_scenarios": [
       {
         "benchmark": "Hard Coding (FrontierCode-style, exact unit+hidden tests)",
         "pF": 0.491,

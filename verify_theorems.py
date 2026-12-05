@@ -537,7 +537,7 @@ def verify_theorem_4_2_correlated_soundness_tricritical() -> Tuple[Dict[str, Any
 
     clra_32b_projections = {
         "mc_exact_verified": True,
-        "fable52_parity_scenarios": scen_out,
+        "frontier_parity_scenarios": scen_out,
     }
     return thm_4_2, clra_32b_projections
 
@@ -1982,7 +1982,7 @@ def generate_figures(
     ax = axes[0]
     Ks = np.arange(1, 33)
     pF_swe = 0.699
-    ax.axhline(pF_swe * 100.0, color="#000000", linestyle="--", label=r"Claude Fable 5.2 ($69.9\%$)")
+    ax.axhline(pF_swe * 100.0, color="#000000", linestyle="--", label=r"Current Frontier Reference ($69.9\%$)")
     ax.plot(Ks, [100.0 * p_solve_exact(int(k), 0.22, 0.15, 0.15) for k in Ks],
             "s-", markersize=2.8, markevery=2, color="#D55E00",
             label=r"Base + Noisy PRM ($\eta_{\mathrm{FP}}=0.15 > \eta_{\mathrm{FP}}^{\mathrm{crit}}=0.103$)")
@@ -2348,7 +2348,17 @@ def main() -> int:
         "darwin_live_empirical": darwin,
         "clra_32b_projections": clra_proj,
     }
-    (OUT_DIR / "verified_tables.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    tables_path = OUT_DIR / "verified_tables.json"
+    if tables_path.is_file():
+        try:
+            existing_tables = json.loads(tables_path.read_text(encoding="utf-8"))
+            if isinstance(existing_tables, dict):
+                for extra_k, extra_v in existing_tables.items():
+                    if extra_k not in summary and extra_k != "fable52_parity_scenarios":
+                        summary[extra_k] = extra_v
+        except Exception:
+            pass
+    tables_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print("ALL_THEOREMS_VERIFIED_OK")
     return 0
 
