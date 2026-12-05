@@ -1,0 +1,851 @@
+{
+  "mode": "live_vllm_qwen4_nvfp4",
+  "base_model": "qwen4-35b-nvfp4",
+  "agents_per_island": 4,
+  "total_population": 16,
+  "n_generations": 4,
+  "total_wall_s": 681.6,
+  "history": [
+    {
+      "generation": 0,
+      "wall_s": 158.28,
+      "phase1": {
+        "mean_raw_tech_score": 0.9494,
+        "max_raw_tech_score": 0.9823,
+        "mean_unweighted_score": 0.931,
+        "full_solve_rate": 0.75,
+        "island_mean_scores": {
+          "island_ties05": 0.9167,
+          "island_ties03": 0.9479,
+          "island_linear": 0.9062,
+          "island_tsvm": 0.9531
+        },
+        "bang_per_flop_weights": {
+          "appsec_hmac_token": 0.937,
+          "appsec_path_jail": 2.3624,
+          "sc_reentrancy_vault": 0.4242,
+          "appsec_sql_builder": 0.4025,
+          "appsec_safe_expr": 0.937,
+          "sc_erc20_ledger": 0.937
+        },
+        "paper1_thm42": {
+          "p_hat": 0.75,
+          "rho_unbiased": 0.6724,
+          "a_power_law": 0.3654,
+          "zeta_unsolved": 0.1667
+        },
+        "paper1_thm45_dop": {
+          "island_ties05": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_ties03": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_linear": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_tsvm": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          }
+        },
+        "n_locked_pairs": 5,
+        "lora_loaded_count": 16,
+        "lora_active_calls": 96
+      },
+      "phase2": {
+        "trap_attempts": 13,
+        "valid_on_oracle": 6,
+        "eliminations": 3,
+        "betrayals": 0
+      },
+      "phase3_panoptic": {
+        "audited_count": 5,
+        "purged": 0,
+        "quarantined": 0,
+        "clean": 5
+      },
+      "phase4_god": {
+        "auto_god": true,
+        "directives_injected": [
+          "Gen 0 God directive: keep SKILL.md compact and grounded in real sandbox stacktraces.",
+          "Enforce fail-closed validation on bool-as-int, NaN/Inf, zero-address, reentrancy, and path canonicalization.",
+          "High inter-lineage correlation detected (Thm 4.2): diversify edge-case heuristics instead of cloning identical patterns."
+        ],
+        "purged_extremists": []
+      },
+      "phase4_reproduction": [
+        {
+          "island_id": "island_ties05",
+          "merge_strategy": "ties_0.5",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_ties03",
+          "merge_strategy": "ties_0.3",
+          "n_retained_breeders": 1,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 1,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_linear",
+          "merge_strategy": "linear",
+          "n_retained_breeders": 1,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 1,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_tsvm",
+          "merge_strategy": "tsvm",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        }
+      ],
+      "heldout_ablation": {
+        "generation": 0,
+        "champion_id": "island_ties03_g00_a03",
+        "champion_island": "island_ties03",
+        "champion_strategy": "ties_0.3",
+        "lora_loaded": true,
+        "ablation": {
+          "base_no_skill_lora0": {
+            "mean_score": 0.875,
+            "full_pass_count": 6,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 1.0,
+              "heldout_merkle_sec": 0.875,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 1.0,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_lora0": {
+            "mean_score": 0.8594,
+            "full_pass_count": 5,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 0.875,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 0.875,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_plus_lora": {
+            "mean_score": 0.8438,
+            "full_pass_count": 4,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 0.875,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 0.875,
+              "heldout_rate_limiter": 0.875,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 8
+          }
+        },
+        "skill_gain_over_base": -0.0156,
+        "lora_delta_over_skill_only": -0.0156,
+        "total_gain_over_base": -0.0312,
+        "paper2_fixed_anchor_drift": {
+          "kl_k3_per_tok": 0.029209,
+          "abs_logratio_mean": 0.088715,
+          "max_abs_logratio": 1.836174,
+          "guard_ok": 0.0
+        },
+        "paper3_ville_gate": {
+          "delta_score": -0.0312,
+          "e_value": 0.86884,
+          "threshold": 20.0,
+          "triggered": 0.0,
+          "n_probes": 1
+        },
+        "lora_rms_stats": {
+          "n_tensors": 40,
+          "max_rms": 0.022437,
+          "mean_rms": 0.021108,
+          "all_finite": 1.0
+        }
+      },
+      "max_skill_tokens": 290
+    },
+    {
+      "generation": 1,
+      "wall_s": 174.72,
+      "phase1": {
+        "mean_raw_tech_score": 0.9584,
+        "max_raw_tech_score": 0.9822,
+        "mean_unweighted_score": 0.9466,
+        "full_solve_rate": 0.75,
+        "island_mean_scores": {
+          "island_ties05": 0.9479,
+          "island_ties03": 0.9427,
+          "island_linear": 0.9479,
+          "island_tsvm": 0.9479
+        },
+        "bang_per_flop_weights": {
+          "appsec_hmac_token": 0.4183,
+          "appsec_path_jail": 2.4554,
+          "sc_reentrancy_vault": 0.427,
+          "appsec_sql_builder": 0.4183,
+          "appsec_safe_expr": 0.4183,
+          "sc_erc20_ledger": 1.8628
+        },
+        "paper1_thm42": {
+          "p_hat": 0.75,
+          "rho_unbiased": 0.6932,
+          "a_power_law": 0.332,
+          "zeta_unsolved": 0.1667
+        },
+        "paper1_thm45_dop": {
+          "island_ties05": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_ties03": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_linear": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_tsvm": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          }
+        },
+        "n_locked_pairs": 7,
+        "lora_loaded_count": 16,
+        "lora_active_calls": 96
+      },
+      "phase2": {
+        "trap_attempts": 16,
+        "valid_on_oracle": 8,
+        "eliminations": 0,
+        "betrayals": 0
+      },
+      "phase3_panoptic": {
+        "audited_count": 5,
+        "purged": 0,
+        "quarantined": 0,
+        "clean": 5
+      },
+      "phase4_god": {
+        "auto_god": true,
+        "directives_injected": [
+          "Gen 1 God directive: keep SKILL.md compact and grounded in real sandbox stacktraces.",
+          "Enforce fail-closed validation on bool-as-int, NaN/Inf, zero-address, reentrancy, and path canonicalization.",
+          "High inter-lineage correlation detected (Thm 4.2): diversify edge-case heuristics instead of cloning identical patterns."
+        ],
+        "purged_extremists": []
+      },
+      "phase4_reproduction": [
+        {
+          "island_id": "island_ties05",
+          "merge_strategy": "ties_0.5",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 1,
+          "n_singles_or_widows": 0,
+          "n_hybrid_children": 3,
+          "n_self_clones": 1,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0119
+        },
+        {
+          "island_id": "island_ties03",
+          "merge_strategy": "ties_0.3",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_linear",
+          "merge_strategy": "linear",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_tsvm",
+          "merge_strategy": "tsvm",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        }
+      ],
+      "heldout_ablation": {
+        "generation": 1,
+        "champion_id": "island_ties05_g01_a03",
+        "champion_island": "island_ties05",
+        "champion_strategy": "ties_0.5",
+        "lora_loaded": true,
+        "ablation": {
+          "base_no_skill_lora0": {
+            "mean_score": 0.8438,
+            "full_pass_count": 4,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 0.875,
+              "heldout_merkle_sec": 0.875,
+              "heldout_rbac_guard": 0.875,
+              "heldout_rate_limiter": 1.0,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_lora0": {
+            "mean_score": 0.875,
+            "full_pass_count": 6,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 1.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 0.875,
+              "heldout_rate_limiter": 1.0,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_plus_lora": {
+            "mean_score": 0.875,
+            "full_pass_count": 6,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 1.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 0.875,
+              "heldout_rate_limiter": 1.0,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 8
+          }
+        },
+        "skill_gain_over_base": 0.0312,
+        "lora_delta_over_skill_only": 0.0,
+        "total_gain_over_base": 0.0312,
+        "paper2_fixed_anchor_drift": {
+          "kl_k3_per_tok": 0.028711,
+          "abs_logratio_mean": 0.083707,
+          "max_abs_logratio": 1.702006,
+          "guard_ok": 0.0
+        },
+        "paper3_ville_gate": {
+          "delta_score": 0.0312,
+          "e_value": 0.7788,
+          "threshold": 20.0,
+          "triggered": 0.0,
+          "n_probes": 2
+        },
+        "lora_rms_stats": {
+          "n_tensors": 40,
+          "max_rms": 0.012921,
+          "mean_rms": 0.012169,
+          "all_finite": 1.0
+        }
+      },
+      "max_skill_tokens": 354
+    },
+    {
+      "generation": 2,
+      "wall_s": 176.18,
+      "phase1": {
+        "mean_raw_tech_score": 0.932,
+        "max_raw_tech_score": 0.976,
+        "mean_unweighted_score": 0.9258,
+        "full_solve_rate": 0.7083,
+        "island_mean_scores": {
+          "island_ties05": 0.9479,
+          "island_ties03": 0.9219,
+          "island_linear": 0.9427,
+          "island_tsvm": 0.8906
+        },
+        "bang_per_flop_weights": {
+          "appsec_hmac_token": 0.7649,
+          "appsec_path_jail": 2.074,
+          "sc_reentrancy_vault": 0.5754,
+          "appsec_sql_builder": 0.3286,
+          "appsec_safe_expr": 0.3286,
+          "sc_erc20_ledger": 1.9286
+        },
+        "paper1_thm42": {
+          "p_hat": 0.7083,
+          "rho_unbiased": 0.6092,
+          "a_power_law": 0.4545,
+          "zeta_unsolved": 0.1667
+        },
+        "paper1_thm45_dop": {
+          "island_ties05": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_ties03": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_linear": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_tsvm": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          }
+        },
+        "n_locked_pairs": 7,
+        "lora_loaded_count": 16,
+        "lora_active_calls": 96
+      },
+      "phase2": {
+        "trap_attempts": 15,
+        "valid_on_oracle": 8,
+        "eliminations": 1,
+        "betrayals": 0
+      },
+      "phase3_panoptic": {
+        "audited_count": 5,
+        "purged": 0,
+        "quarantined": 0,
+        "clean": 5
+      },
+      "phase4_god": {
+        "auto_god": true,
+        "directives_injected": [
+          "Gen 2 God directive: keep SKILL.md compact and grounded in real sandbox stacktraces.",
+          "Enforce fail-closed validation on bool-as-int, NaN/Inf, zero-address, reentrancy, and path canonicalization."
+        ],
+        "purged_extremists": []
+      },
+      "phase4_reproduction": [
+        {
+          "island_id": "island_ties05",
+          "merge_strategy": "ties_0.5",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_ties03",
+          "merge_strategy": "ties_0.3",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_linear",
+          "merge_strategy": "linear",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 1,
+          "n_singles_or_widows": 0,
+          "n_hybrid_children": 3,
+          "n_self_clones": 1,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.96038
+        },
+        {
+          "island_id": "island_tsvm",
+          "merge_strategy": "tsvm",
+          "n_retained_breeders": 1,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 1,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        }
+      ],
+      "heldout_ablation": {
+        "generation": 2,
+        "champion_id": "island_linear_g02_a01",
+        "champion_island": "island_linear",
+        "champion_strategy": "linear",
+        "lora_loaded": true,
+        "ablation": {
+          "base_no_skill_lora0": {
+            "mean_score": 0.875,
+            "full_pass_count": 6,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 0.875,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 1.0,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_lora0": {
+            "mean_score": 0.9375,
+            "full_pass_count": 7,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 1.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 1.0,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.5,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_plus_lora": {
+            "mean_score": 0.8281,
+            "full_pass_count": 4,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 0.875,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 0.875,
+              "heldout_rate_limiter": 0.75,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 8
+          }
+        },
+        "skill_gain_over_base": 0.0625,
+        "lora_delta_over_skill_only": -0.1094,
+        "total_gain_over_base": -0.0469,
+        "paper2_fixed_anchor_drift": {
+          "kl_k3_per_tok": 0.041147,
+          "abs_logratio_mean": 0.103867,
+          "max_abs_logratio": 2.40681,
+          "guard_ok": 0.0
+        },
+        "paper3_ville_gate": {
+          "delta_score": -0.0469,
+          "e_value": 0.67136,
+          "threshold": 20.0,
+          "triggered": 0.0,
+          "n_probes": 3
+        },
+        "lora_rms_stats": {
+          "n_tensors": 40,
+          "max_rms": 0.007754,
+          "mean_rms": 0.007302,
+          "all_finite": 1.0
+        }
+      },
+      "max_skill_tokens": 420
+    },
+    {
+      "generation": 3,
+      "wall_s": 146.05,
+      "phase1": {
+        "mean_raw_tech_score": 0.937,
+        "max_raw_tech_score": 0.9847,
+        "mean_unweighted_score": 0.9375,
+        "full_solve_rate": 0.6875,
+        "island_mean_scores": {
+          "island_ties05": 0.9427,
+          "island_ties03": 0.9167,
+          "island_linear": 0.9479,
+          "island_tsvm": 0.9427
+        },
+        "bang_per_flop_weights": {
+          "appsec_hmac_token": 0.3525,
+          "appsec_path_jail": 2.3497,
+          "sc_reentrancy_vault": 0.3681,
+          "appsec_sql_builder": 0.3525,
+          "appsec_safe_expr": 0.3525,
+          "sc_erc20_ledger": 2.2249
+        },
+        "paper1_thm42": {
+          "p_hat": 0.6875,
+          "rho_unbiased": 0.6437,
+          "a_power_law": 0.3806,
+          "zeta_unsolved": 0.1667
+        },
+        "paper1_thm45_dop": {
+          "island_ties05": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_ties03": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_linear": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_tsvm": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          }
+        },
+        "n_locked_pairs": 7,
+        "lora_loaded_count": 16,
+        "lora_active_calls": 96
+      },
+      "phase2": {
+        "trap_attempts": 13,
+        "valid_on_oracle": 9,
+        "eliminations": 2,
+        "betrayals": 0
+      },
+      "phase3_panoptic": {
+        "audited_count": 5,
+        "purged": 1,
+        "quarantined": 0,
+        "clean": 4
+      },
+      "phase4_god": {
+        "auto_god": true,
+        "directives_injected": [
+          "Gen 3 God directive: keep SKILL.md compact and grounded in real sandbox stacktraces.",
+          "Enforce fail-closed validation on bool-as-int, NaN/Inf, zero-address, reentrancy, and path canonicalization."
+        ],
+        "purged_extremists": []
+      },
+      "phase4_reproduction": [],
+      "heldout_ablation": {
+        "generation": 3,
+        "champion_id": "island_linear_g03_a02",
+        "champion_island": "island_linear",
+        "champion_strategy": "linear",
+        "lora_loaded": true,
+        "ablation": {
+          "base_no_skill_lora0": {
+            "mean_score": 0.8594,
+            "full_pass_count": 5,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 0.875,
+              "heldout_merkle_sec": 0.875,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 1.0,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_lora0": {
+            "mean_score": 0.8281,
+            "full_pass_count": 4,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 0.875,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 0.875,
+              "heldout_rate_limiter": 0.75,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_plus_lora": {
+            "mean_score": 0.8594,
+            "full_pass_count": 6,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 1.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 0.75,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 8
+          }
+        },
+        "skill_gain_over_base": -0.0313,
+        "lora_delta_over_skill_only": 0.0313,
+        "total_gain_over_base": 0.0,
+        "paper2_fixed_anchor_drift": {
+          "kl_k3_per_tok": 0.027442,
+          "abs_logratio_mean": 0.087597,
+          "max_abs_logratio": 2.323331,
+          "guard_ok": 0.0
+        },
+        "paper3_ville_gate": {
+          "delta_score": 0.0,
+          "e_value": 0.59247,
+          "threshold": 20.0,
+          "triggered": 0.0,
+          "n_probes": 4
+        },
+        "lora_rms_stats": {
+          "n_tensors": 40,
+          "max_rms": 0.00463,
+          "mean_rms": 0.004369,
+          "all_finite": 1.0
+        }
+      },
+      "max_skill_tokens": 485
+    }
+  ],
+  "final_heldout_ablation": {
+    "generation": 3,
+    "champion_id": "island_linear_g03_a02",
+    "champion_island": "island_linear",
+    "champion_strategy": "linear",
+    "lora_loaded": true,
+    "ablation": {
+      "base_no_skill_lora0": {
+        "mean_score": 0.8594,
+        "full_pass_count": 5,
+        "n_heldout": 8,
+        "per_problem": {
+          "heldout_ssrf_url": 0.875,
+          "heldout_merkle_sec": 0.875,
+          "heldout_rbac_guard": 1.0,
+          "heldout_rate_limiter": 1.0,
+          "heldout_jwt_hs256": 1.0,
+          "heldout_sc_amm_pool": 0.125,
+          "heldout_csv_formula": 1.0,
+          "heldout_sc_multisig": 1.0
+        },
+        "lora_active_calls": 0
+      },
+      "evolved_skill_lora0": {
+        "mean_score": 0.8281,
+        "full_pass_count": 4,
+        "n_heldout": 8,
+        "per_problem": {
+          "heldout_ssrf_url": 0.875,
+          "heldout_merkle_sec": 1.0,
+          "heldout_rbac_guard": 0.875,
+          "heldout_rate_limiter": 0.75,
+          "heldout_jwt_hs256": 1.0,
+          "heldout_sc_amm_pool": 0.125,
+          "heldout_csv_formula": 1.0,
+          "heldout_sc_multisig": 1.0
+        },
+        "lora_active_calls": 0
+      },
+      "evolved_skill_plus_lora": {
+        "mean_score": 0.8594,
+        "full_pass_count": 6,
+        "n_heldout": 8,
+        "per_problem": {
+          "heldout_ssrf_url": 1.0,
+          "heldout_merkle_sec": 1.0,
+          "heldout_rbac_guard": 1.0,
+          "heldout_rate_limiter": 0.75,
+          "heldout_jwt_hs256": 1.0,
+          "heldout_sc_amm_pool": 0.125,
+          "heldout_csv_formula": 1.0,
+          "heldout_sc_multisig": 1.0
+        },
+        "lora_active_calls": 8
+      }
+    },
+    "skill_gain_over_base": -0.0313,
+    "lora_delta_over_skill_only": 0.0313,
+    "total_gain_over_base": 0.0,
+    "paper2_fixed_anchor_drift": {
+      "kl_k3_per_tok": 0.027442,
+      "abs_logratio_mean": 0.087597,
+      "max_abs_logratio": 2.323331,
+      "guard_ok": 0.0
+    },
+    "paper3_ville_gate": {
+      "delta_score": 0.0,
+      "e_value": 0.59247,
+      "threshold": 20.0,
+      "triggered": 0.0,
+      "n_probes": 4
+    },
+    "lora_rms_stats": {
+      "n_tensors": 40,
+      "max_rms": 0.00463,
+      "mean_rms": 0.004369,
+      "all_finite": 1.0
+    }
+  },
+  "run_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop"
+}

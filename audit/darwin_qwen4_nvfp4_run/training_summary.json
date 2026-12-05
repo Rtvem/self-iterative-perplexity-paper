@@ -1,0 +1,724 @@
+{
+  "mode": "live_vllm_qwen4_nvfp4",
+  "base_model": "qwen4-35b-nvfp4",
+  "agents_per_island": 4,
+  "total_population": 12,
+  "n_generations": 4,
+  "total_wall_s": 880.55,
+  "history": [
+    {
+      "generation": 0,
+      "wall_s": 220.78,
+      "phase1": {
+        "mean_raw_tech_score": 0.6232,
+        "max_raw_tech_score": 0.9239,
+        "mean_unweighted_score": 0.559,
+        "full_solve_rate": 0.4028,
+        "bang_per_flop_weights": {
+          "appsec_hmac_token": 0.2305,
+          "appsec_path_jail": 1.5367,
+          "sc_reentrancy_vault": 0.6024,
+          "appsec_sql_builder": 0.6296,
+          "appsec_safe_expr": 1.5004,
+          "sc_erc20_ledger": 1.5004
+        },
+        "paper1_thm42": {
+          "p_hat": 0.4028,
+          "rho_unbiased": 0.4352,
+          "a_power_law": 0.5226,
+          "zeta_unsolved": 0.3333
+        },
+        "paper1_thm45_dop": {
+          "island_ties05": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_ties03": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_linear": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          }
+        },
+        "n_locked_pairs": 5,
+        "lora_loaded_count": 12,
+        "lora_active_calls": 72
+      },
+      "phase2": {
+        "trap_attempts": 8,
+        "valid_on_oracle": 0,
+        "eliminations": 0,
+        "betrayals": 0
+      },
+      "phase3_panoptic": {
+        "audited_count": 5,
+        "purged": 0,
+        "quarantined": 0,
+        "clean": 5
+      },
+      "phase4_god": {
+        "auto_god": true,
+        "directives_injected": [
+          "Gen 0 God directive: keep SKILL.md compact and grounded in real sandbox stacktraces.",
+          "Enforce fail-closed validation on bool-as-int, NaN/Inf, zero-address, reentrancy, and path canonicalization."
+        ],
+        "purged_extremists": [
+          "island_linear_g00_a03",
+          "island_ties03_g00_a01"
+        ]
+      },
+      "phase4_reproduction": [
+        {
+          "island_id": "island_ties05",
+          "merge_strategy": "ties_0.5",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_ties03",
+          "merge_strategy": "ties_0.3",
+          "n_retained_breeders": 1,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 1,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_linear",
+          "merge_strategy": "linear",
+          "n_retained_breeders": 1,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 1,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        }
+      ],
+      "heldout_ablation": {
+        "generation": 0,
+        "champion_id": "island_ties05_g00_a04",
+        "champion_island": "island_ties05",
+        "champion_strategy": "ties_0.5",
+        "lora_loaded": true,
+        "ablation": {
+          "base_no_skill_lora0": {
+            "mean_score": 0.6875,
+            "full_pass_count": 2,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 0.75
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_lora0": {
+            "mean_score": 0.4688,
+            "full_pass_count": 1,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 0.0,
+              "heldout_rate_limiter": 0.875
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_plus_lora": {
+            "mean_score": 0.75,
+            "full_pass_count": 3,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 1.0
+            },
+            "lora_active_calls": 4
+          }
+        },
+        "skill_gain_over_base": -0.2187,
+        "lora_delta_over_skill_only": 0.2812,
+        "total_gain_over_base": 0.0625,
+        "paper2_fixed_anchor_drift": {
+          "kl_k3_per_tok": 0.046109,
+          "abs_logratio_mean": 0.132034,
+          "max_abs_logratio": 2.219259,
+          "guard_ok": 0.0
+        },
+        "paper3_ville_gate": {
+          "delta_score": 0.0625,
+          "e_value": 0.91051,
+          "threshold": 20.0,
+          "triggered": 0.0,
+          "n_probes": 1
+        },
+        "lora_rms_stats": {
+          "n_tensors": 40,
+          "max_rms": 0.050758,
+          "mean_rms": 0.03602,
+          "all_finite": 1.0
+        }
+      },
+      "max_skill_tokens": 255
+    },
+    {
+      "generation": 1,
+      "wall_s": 214.69,
+      "phase1": {
+        "mean_raw_tech_score": 0.6377,
+        "max_raw_tech_score": 0.9271,
+        "mean_unweighted_score": 0.5434,
+        "full_solve_rate": 0.4444,
+        "bang_per_flop_weights": {
+          "appsec_hmac_token": 0.2208,
+          "appsec_path_jail": 1.159,
+          "sc_reentrancy_vault": 0.8653,
+          "appsec_sql_builder": 1.159,
+          "appsec_safe_expr": 1.159,
+          "sc_erc20_ledger": 1.437
+        },
+        "paper1_thm42": {
+          "p_hat": 0.4444,
+          "rho_unbiased": 0.4564,
+          "a_power_law": 0.5293,
+          "zeta_unsolved": 0.3333
+        },
+        "paper1_thm45_dop": {
+          "island_ties05": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_ties03": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_linear": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          }
+        },
+        "n_locked_pairs": 5,
+        "lora_loaded_count": 12,
+        "lora_active_calls": 72
+      },
+      "phase2": {
+        "trap_attempts": 7,
+        "valid_on_oracle": 0,
+        "eliminations": 0,
+        "betrayals": 0
+      },
+      "phase3_panoptic": {
+        "audited_count": 5,
+        "purged": 0,
+        "quarantined": 0,
+        "clean": 5
+      },
+      "phase4_god": {
+        "auto_god": true,
+        "directives_injected": [
+          "Gen 1 God directive: keep SKILL.md compact and grounded in real sandbox stacktraces.",
+          "Enforce fail-closed validation on bool-as-int, NaN/Inf, zero-address, reentrancy, and path canonicalization."
+        ],
+        "purged_extremists": [
+          "island_ties03_g01_a01",
+          "island_ties03_g01_a04"
+        ]
+      },
+      "phase4_reproduction": [
+        {
+          "island_id": "island_ties05",
+          "merge_strategy": "ties_0.5",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_ties03",
+          "merge_strategy": "ties_0.3",
+          "n_retained_breeders": 1,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 1,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_linear",
+          "merge_strategy": "linear",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 1,
+          "n_singles_or_widows": 0,
+          "n_hybrid_children": 4,
+          "n_self_clones": 0,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.79551
+        }
+      ],
+      "heldout_ablation": {
+        "generation": 1,
+        "champion_id": "island_ties03_g01_a02",
+        "champion_island": "island_ties03",
+        "champion_strategy": "ties_0.3",
+        "lora_loaded": true,
+        "ablation": {
+          "base_no_skill_lora0": {
+            "mean_score": 0.6875,
+            "full_pass_count": 2,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 0.75
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_lora0": {
+            "mean_score": 0.6562,
+            "full_pass_count": 1,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 0.875,
+              "heldout_rate_limiter": 0.75
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_plus_lora": {
+            "mean_score": 0.75,
+            "full_pass_count": 3,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 1.0
+            },
+            "lora_active_calls": 4
+          }
+        },
+        "skill_gain_over_base": -0.0313,
+        "lora_delta_over_skill_only": 0.0938,
+        "total_gain_over_base": 0.0625,
+        "paper2_fixed_anchor_drift": {
+          "kl_k3_per_tok": 0.048512,
+          "abs_logratio_mean": 0.140162,
+          "max_abs_logratio": 2.093224,
+          "guard_ok": 0.0
+        },
+        "paper3_ville_gate": {
+          "delta_score": 0.0625,
+          "e_value": 0.82903,
+          "threshold": 20.0,
+          "triggered": 0.0,
+          "n_probes": 2
+        },
+        "lora_rms_stats": {
+          "n_tensors": 40,
+          "max_rms": 0.05235,
+          "mean_rms": 0.038862,
+          "all_finite": 1.0
+        }
+      },
+      "max_skill_tokens": 298
+    },
+    {
+      "generation": 2,
+      "wall_s": 212.63,
+      "phase1": {
+        "mean_raw_tech_score": 0.6529,
+        "max_raw_tech_score": 0.8644,
+        "mean_unweighted_score": 0.5469,
+        "full_solve_rate": 0.4306,
+        "bang_per_flop_weights": {
+          "appsec_hmac_token": 0.2424,
+          "appsec_path_jail": 1.4636,
+          "sc_reentrancy_vault": 0.822,
+          "appsec_sql_builder": 1.0057,
+          "appsec_safe_expr": 1.0057,
+          "sc_erc20_ledger": 1.4606
+        },
+        "paper1_thm42": {
+          "p_hat": 0.4306,
+          "rho_unbiased": 0.5392,
+          "a_power_law": 0.3679,
+          "zeta_unsolved": 0.3333
+        },
+        "paper1_thm45_dop": {
+          "island_ties05": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_ties03": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_linear": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          }
+        },
+        "n_locked_pairs": 5,
+        "lora_loaded_count": 12,
+        "lora_active_calls": 72
+      },
+      "phase2": {
+        "trap_attempts": 7,
+        "valid_on_oracle": 0,
+        "eliminations": 0,
+        "betrayals": 0
+      },
+      "phase3_panoptic": {
+        "audited_count": 5,
+        "purged": 0,
+        "quarantined": 0,
+        "clean": 5
+      },
+      "phase4_god": {
+        "auto_god": true,
+        "directives_injected": [
+          "Gen 2 God directive: keep SKILL.md compact and grounded in real sandbox stacktraces.",
+          "Enforce fail-closed validation on bool-as-int, NaN/Inf, zero-address, reentrancy, and path canonicalization."
+        ],
+        "purged_extremists": [
+          "island_ties03_g02_a01",
+          "island_ties03_g02_a04"
+        ]
+      },
+      "phase4_reproduction": [
+        {
+          "island_id": "island_ties05",
+          "merge_strategy": "ties_0.5",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_ties03",
+          "merge_strategy": "ties_0.3",
+          "n_retained_breeders": 1,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 1,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_linear",
+          "merge_strategy": "linear",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 1,
+          "n_singles_or_widows": 0,
+          "n_hybrid_children": 4,
+          "n_self_clones": 0,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.88386
+        }
+      ],
+      "heldout_ablation": {
+        "generation": 2,
+        "champion_id": "island_ties05_g02_a03",
+        "champion_island": "island_ties05",
+        "champion_strategy": "ties_0.5",
+        "lora_loaded": true,
+        "ablation": {
+          "base_no_skill_lora0": {
+            "mean_score": 0.6875,
+            "full_pass_count": 2,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 0.75
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_lora0": {
+            "mean_score": 0.75,
+            "full_pass_count": 3,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 1.0
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_plus_lora": {
+            "mean_score": 0.5,
+            "full_pass_count": 2,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 0.0,
+              "heldout_rate_limiter": 1.0
+            },
+            "lora_active_calls": 4
+          }
+        },
+        "skill_gain_over_base": 0.0625,
+        "lora_delta_over_skill_only": -0.25,
+        "total_gain_over_base": -0.1875,
+        "paper2_fixed_anchor_drift": {
+          "kl_k3_per_tok": 0.034651,
+          "abs_logratio_mean": 0.10474,
+          "max_abs_logratio": 2.366967,
+          "guard_ok": 0.0
+        },
+        "paper3_ville_gate": {
+          "delta_score": -0.1875,
+          "e_value": 0.66614,
+          "threshold": 20.0,
+          "triggered": 0.0,
+          "n_probes": 3
+        },
+        "lora_rms_stats": {
+          "n_tensors": 40,
+          "max_rms": 0.053604,
+          "mean_rms": 0.041088,
+          "all_finite": 1.0
+        }
+      },
+      "max_skill_tokens": 345
+    },
+    {
+      "generation": 3,
+      "wall_s": 211.3,
+      "phase1": {
+        "mean_raw_tech_score": 0.6414,
+        "max_raw_tech_score": 0.8897,
+        "mean_unweighted_score": 0.5642,
+        "full_solve_rate": 0.4306,
+        "bang_per_flop_weights": {
+          "appsec_hmac_token": 0.2394,
+          "appsec_path_jail": 1.4452,
+          "sc_reentrancy_vault": 0.9665,
+          "appsec_sql_builder": 0.6539,
+          "appsec_safe_expr": 1.2568,
+          "sc_erc20_ledger": 1.4382
+        },
+        "paper1_thm42": {
+          "p_hat": 0.4306,
+          "rho_unbiased": 0.5493,
+          "a_power_law": 0.3532,
+          "zeta_unsolved": 0.3333
+        },
+        "paper1_thm45_dop": {
+          "island_ties05": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_ties03": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_linear": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          }
+        },
+        "n_locked_pairs": 6,
+        "lora_loaded_count": 12,
+        "lora_active_calls": 72
+      },
+      "phase2": {
+        "trap_attempts": 8,
+        "valid_on_oracle": 0,
+        "eliminations": 0,
+        "betrayals": 0
+      },
+      "phase3_panoptic": {
+        "audited_count": 5,
+        "purged": 0,
+        "quarantined": 0,
+        "clean": 5
+      },
+      "phase4_god": {
+        "auto_god": true,
+        "directives_injected": [
+          "Gen 3 God directive: keep SKILL.md compact and grounded in real sandbox stacktraces.",
+          "Enforce fail-closed validation on bool-as-int, NaN/Inf, zero-address, reentrancy, and path canonicalization."
+        ],
+        "purged_extremists": [
+          "island_ties05_g03_a04",
+          "island_ties05_g03_a01"
+        ]
+      },
+      "phase4_reproduction": [],
+      "heldout_ablation": {
+        "generation": 3,
+        "champion_id": "island_ties05_g03_a02",
+        "champion_island": "island_ties05",
+        "champion_strategy": "ties_0.5",
+        "lora_loaded": true,
+        "ablation": {
+          "base_no_skill_lora0": {
+            "mean_score": 0.7188,
+            "full_pass_count": 2,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 0.875
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_lora0": {
+            "mean_score": 0.5,
+            "full_pass_count": 2,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 0.0,
+              "heldout_rate_limiter": 1.0
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_plus_lora": {
+            "mean_score": 0.5,
+            "full_pass_count": 2,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 0.0,
+              "heldout_rate_limiter": 1.0
+            },
+            "lora_active_calls": 4
+          }
+        },
+        "skill_gain_over_base": -0.2188,
+        "lora_delta_over_skill_only": 0.0,
+        "total_gain_over_base": -0.2188,
+        "paper2_fixed_anchor_drift": {
+          "kl_k3_per_tok": 0.041037,
+          "abs_logratio_mean": 0.119293,
+          "max_abs_logratio": 1.924557,
+          "guard_ok": 0.0
+        },
+        "paper3_ville_gate": {
+          "delta_score": -0.2188,
+          "e_value": 0.52695,
+          "threshold": 20.0,
+          "triggered": 0.0,
+          "n_probes": 4
+        },
+        "lora_rms_stats": {
+          "n_tensors": 40,
+          "max_rms": 0.054372,
+          "mean_rms": 0.043182,
+          "all_finite": 1.0
+        }
+      },
+      "max_skill_tokens": 392
+    }
+  ],
+  "final_heldout_ablation": {
+    "generation": 3,
+    "champion_id": "island_ties05_g03_a02",
+    "champion_island": "island_ties05",
+    "champion_strategy": "ties_0.5",
+    "lora_loaded": true,
+    "ablation": {
+      "base_no_skill_lora0": {
+        "mean_score": 0.7188,
+        "full_pass_count": 2,
+        "n_heldout": 4,
+        "per_problem": {
+          "heldout_ssrf_url": 0.0,
+          "heldout_merkle_sec": 1.0,
+          "heldout_rbac_guard": 1.0,
+          "heldout_rate_limiter": 0.875
+        },
+        "lora_active_calls": 0
+      },
+      "evolved_skill_lora0": {
+        "mean_score": 0.5,
+        "full_pass_count": 2,
+        "n_heldout": 4,
+        "per_problem": {
+          "heldout_ssrf_url": 0.0,
+          "heldout_merkle_sec": 1.0,
+          "heldout_rbac_guard": 0.0,
+          "heldout_rate_limiter": 1.0
+        },
+        "lora_active_calls": 0
+      },
+      "evolved_skill_plus_lora": {
+        "mean_score": 0.5,
+        "full_pass_count": 2,
+        "n_heldout": 4,
+        "per_problem": {
+          "heldout_ssrf_url": 0.0,
+          "heldout_merkle_sec": 1.0,
+          "heldout_rbac_guard": 0.0,
+          "heldout_rate_limiter": 1.0
+        },
+        "lora_active_calls": 4
+      }
+    },
+    "skill_gain_over_base": -0.2188,
+    "lora_delta_over_skill_only": 0.0,
+    "total_gain_over_base": -0.2188,
+    "paper2_fixed_anchor_drift": {
+      "kl_k3_per_tok": 0.041037,
+      "abs_logratio_mean": 0.119293,
+      "max_abs_logratio": 1.924557,
+      "guard_ok": 0.0
+    },
+    "paper3_ville_gate": {
+      "delta_score": -0.2188,
+      "e_value": 0.52695,
+      "threshold": 20.0,
+      "triggered": 0.0,
+      "n_probes": 4
+    },
+    "lora_rms_stats": {
+      "n_tensors": 40,
+      "max_rms": 0.054372,
+      "mean_rms": 0.043182,
+      "all_finite": 1.0
+    }
+  },
+  "run_dir": "audit/darwin_qwen4_nvfp4_run"
+}

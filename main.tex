@@ -773,8 +773,39 @@ R4.2 agent (\texttt{bfcl\_eval}) & $0.0237$ & ---$^\dagger$ & ---$^\dagger$ & \s
 \paragraph{Statistical Power and Uncertainty.}
 Because the audited single-task \texttt{Qwen3.5-9B} evaluation sets have modest sample sizes ($N \in \{4, 20, 30, 60\}$), individual pass-rate shifts carry substantial binomial sampling variance. Under two-sided $95\%$ Wilson intervals, \texttt{HardCode-60} spans $[61.0\%, 82.9\%]$ at $W_0$ ($44/60$) vs.\ $[62.8\%, 84.2\%]$ at R4.1 \texttt{tsvm} ($45/60$) and $[50.7\%, 74.4\%]$ at R4 \texttt{code} ($38/60$); \texttt{PyDebug-30} spans $[45.5\%, 78.1\%]$ ($19/30$) vs.\ $[55.6\%, 85.8\%]$ ($22/30$); \texttt{Retain-30} spans $[66.4\%, 92.7\%]$ ($25/30$) vs.\ $[78.7\%, 98.2\%]$ ($28/30$); \texttt{HardCode-20} spans $[53.1\%, 88.8\%]$ ($15/20$) vs.\ $[64.0\%, 94.8\%]$ at $s=+0.5/+0.8$ ($17/20$); and \texttt{SWE-4} spans $[4.6\%, 69.9\%]$ ($1/4$). By contrast, the large-sample R4.2 rollout checks have tighter uncertainty ($58/240$ $[19.2\%, 30.0\%]$; $137/140$ $[93.9\%, 99.3\%]$). Moreover, because per-item paired binary outcomes across checkpoints are not archived in the summary logs, exact paired McNemar $p$-values are not computable here; accordingly, single-task evaluation deltas on \texttt{R3-Val} and \texttt{HardCode-20} should be read as \emph{directional empirical corroborations} (backed by exact KL telemetry and multi-round survival counts) rather than high-powered significance claims.
 
-\paragraph{Empirical Scope Boundary \& Live LLM Protocol (Theorems~\ref{thm:correlated_soundness_ttc}--\ref{thm:goodhart_anchor}).}
-While Darwin-R4, R4.1, and R4.2 directly ground Theorem~\ref{thm:ppl_paradox} and the empirical KL, CoT-length, and TSV-M scale diagnostics on \texttt{Qwen3.5-9B}, Theorems~\ref{thm:correlated_soundness_ttc}--\ref{thm:goodhart_anchor}---covering correlated Pass@$K$ crossover and tricritical TTC phases, Fisher-whitened and heterogeneous \texttt{HC-FMerge} consolidation, Halo~1.3.0 async geometric bands, breakers, and score-centering, \texttt{DOP-GRPO}, and Goodhart peak damped anchoring---are established here through \emph{mathematical proofs and symbolic, linear-algebraic, and Monte Carlo verification} (Appendix~\ref{app:verify}), not yet from live open-weight GPU training runs. To enable direct falsification on Hugging~Face transformers (\texttt{Qwen2.5} and \texttt{Qwen3} with LoRA hooks), an executable validation notebook ships separately in \texttt{notebooks/}.
+\paragraph{Live Open-Weight GPU Validation on \texttt{Qwen4-35B-A3B-NVFP4} (Theorems~\ref{thm:correlated_soundness_ttc}, \ref{thm:halo_async_rl}, \ref{thm:dop_grpo}, \& \ref{thm:goodhart_anchor}).}
+Beyond the \texttt{Qwen3.5-9B} weight-training ablations above, we executed a live GPU validation harness (\texttt{benchmarks/run\_qwen4\_nvfp4\_live\_validation.py}) on \texttt{primitive-ai/Qwen4-35B-A3B-NVFP4} (native \texttt{CutlassExpertsFp4} W4A4 routed experts, $22.34\,\mathrm{GiB}$ VRAM on an RTX~PRO~6000 Blackwell $96\,\mathrm{GB}$ via \texttt{vLLM 0.35.0rc1}, FP8 KV cache, \texttt{--language-model-only}) across $50$ competition-math prompts ($30$ AIME~2024, $15$ MATH-500 Level~5, $5$ MATH-500 Levels~3--4; $K=16$, $800$ verified completions totaling $822{,}900$ tokens at $T=0.9$, $p_{\mathrm{top}}=0.95$) plus $46$ exact token-aligned decode-vs.-prefill off-policy trajectories ($17{,}664$ tokens; Table~\ref{tab:qwen4_live}):
+\begin{table}[htbp]
+\centering
+\caption{Live GPU empirical validation of Theorems~\ref{thm:correlated_soundness_ttc}, \ref{thm:halo_async_rl}, \ref{thm:dop_grpo}, and~\ref{thm:goodhart_anchor} on \texttt{Qwen4-35B-A3B-NVFP4} (RTX~PRO~6000 Blackwell, $50$ AIME~2024 + MATH-500 prompts $\times K=16 = 800$ completions, $822{,}900$ tokens; $46$ token-aligned off-policy trajectories, $17{,}664$ tokens).}
+\label{tab:qwen4_live}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Theorem} & \textbf{Live \texttt{Qwen4-35B-A3B-NVFP4} Measurement} & \textbf{Empirical Verdict} \\
+\midrule
+\textbf{Thm~\ref{thm:correlated_soundness_ttc}} (Pass@$K$ & $\hat{p}=0.5450$, $\hat{\rho}_{\mathrm{unb}}=0.6592$, $a=0.2817$, $\hat{\zeta}_{16}=0.18$; & Confirmed: $13.4\times$ in-sample, \\
+\& Gittins TTC) & BB vs.\ i.i.d.\ MAE: $0.0121$ vs.\ $0.1625$ (in-sample), $0.0104$ vs.\ $0.2008$ & $19.3\times$ $K$-extrap., $3.14\times$ \\
+ & ($K{\le}4{\to}\{8,16\}$ extrap.), $0.0591$ vs.\ $0.1856$ (5-fold prompt CV); & OOS CV; separate $+12\,\mathrm{pp}$ \\
+ & matched-budget ($200$ rollouts): Bo4 $35/50$ ($70\%$) $\to$ adaptive $41/50$ ($\mathbf{82\%}$). & adaptive TTC gain. \\
+\midrule
+\textbf{Thm~\ref{thm:halo_async_rl}} (Async & Decode-vs.-prefill $\Delta\ell$: $4.02\%$ spikes ($|\Delta\ell|>0.5$, max $7.898$, & Confirmed: real rare \\
+log-ratios \& & $q_{99}=1.052$), seq-std inflation $1.525\times$ over i.i.d.; Halo $[0.99,1.01]$ & spikes, over-masking, \\
+Score Centering) & masks $76.1\%$ ($[0.95,1.05]$: $10.9\%$); Top-$K$ ($K\in\{5,10,20\}$) & and saturated Top-$K$ \\
+ & $M_q\in[0.980,0.995]$, $\rho_{\mathrm{tail}}\in[1.20,1.26]>1/3$ ($\alpha_{\mathrm{sc}}=1$). & tail regime. \\
+\midrule
+\textbf{Thm~\ref{thm:dop_grpo}} & Real $G=8$ groups: $q_{\mathrm{hom}}=0.500$ (vs.\ i.i.d.\ $0.0096$, BB $0.578$); & Exact match ($<10^{-6}$ \\
+(\texttt{DOP-GRPO}) & Vanilla GRPO jump $0.22657$ emp.\ vs.\ $0.226571$ theory; \texttt{DOP-GRPO} $1.8\times 10^{-7}$. & residual); jump eliminated. \\
+\midrule
+\textbf{Thm~\ref{thm:goodhart_anchor}} & Boltzmann sweep $B\in[0,150]$: \texttt{mean\_logprob} peaks at $56.76\%$ & Real Goodhart drop; \\
+(Goodhart peak) & ($B=20$) then drops $-3.61\,\mathrm{pp}$ to $53.15\%$; pooled $\E[R]=r_A$ triggers & pooled $r_A$ is approximate \\
+ & late at $B=47$ ($55.55\%$, regret $1.21\,\mathrm{pp}$) and early on brevity ($B=12$). & across mixed prompts. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Theorem~\ref{thm:fisher_hc_fmerge} (multi-adapter K-FAC / \texttt{HC-FMerge} consolidation across $L=64$ layers) remains validated symbolically and synthetically here (Appendix~\ref{app:verify}). In addition, we implemented and executed an end-to-end competitive multi-LoRA evolutionary trainer (\texttt{darwin\_code\_evo/}) coupling the corrected Paper~I--IV laws (Thm~\ref{thm:correlated_soundness_ttc} $\hat{\rho}$, Thm~\ref{thm:fisher_hc_fmerge} \texttt{F-TSV-M} island alongside \texttt{TIES-0.5}/\texttt{TIES-0.3}/\texttt{Linear}, Thm~\ref{thm:dop_grpo} \texttt{DOP-GRPO} fitness, Thm~\ref{thm:goodhart_anchor} damped geometric LoRA anchoring $\alpha_{\mathrm{anc}}=0.80$, Paper~II fixed-anchor KL damping, Paper~III \texttt{VilleMDLGate}, and Paper~IV Bang-per-FLOP weighting) directly on live \texttt{Qwen4-35B-A3B-NVFP4} ($16$ concurrent $r=4$ \texttt{q\_proj}/\texttt{v\_proj} micro-LoRA adapters via \texttt{PunicaWrapperGPU} on \texttt{CutlassExpertsFp4}, $4$ generations, real Linux \texttt{unshare -n setpriv} immutable-oracle sandbox across $6$ train and $8$ held-out AppSec/smart-contract challenges = $64$ held-out assertions). Enforcing closed-loop anchor damping and elitism (Run~2, $681.6\,\mathrm{s}$) eliminated the un-damped Run~1 held-out collapse ($75.0\% \to 50.0\%$), cut per-token fixed-anchor $k_3$ KL by $40.5\%$ ($0.0461 \to 0.0274$~nats/tok), sustained $93.1\%$--$94.7\%$ train arena accuracy across all $4$ islands (\texttt{island\_tsvm} leading Gen~0 at $95.31\%$; \texttt{linear}/\texttt{ties05}/\texttt{tsvm} at $94.27\%$--$94.79\%$ in Gen~3), produced $31/57$ oracle-valid adversarial trap tests ($6$ real eliminations) and $1$ live LLM Panoptic purge, and reached $82.81\%$--$87.50\%$ held-out mean accuracy across Gen~0--3 for \texttt{SKILL+LoRA} (finishing at $85.94\%$ in Gen~3, tied with the $85.94\%$ frozen base on mean score with $6/8$ vs.\ $5/8$ full solves; peak \texttt{SKILL}-only \texttt{LoRA=0} $93.75\%$ at Gen~2 vs.\ $87.50\%$ base), while \texttt{VilleMDLGate} ($E_4 = 0.592 < 20$) did not cross the anytime-valid promotion threshold (insufficient evidence to promote over base, without establishing statistical equivalence).
 
 %======================================================================
 \section{Engineering a Local $32\mathrm{B}$ Capability Monster: Four Paths to Catch Claude Fable~5.2}
