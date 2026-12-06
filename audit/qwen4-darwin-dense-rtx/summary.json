@@ -1,0 +1,216 @@
+{
+  "selected": "dense-g2-candidate-3",
+  "comparisons_vs_frozen": {
+    "heldout-binary": {
+      "wins": 7,
+      "losses": 2,
+      "exact_p": 0.1796875
+    },
+    "heldout-dense": {
+      "wins": 5,
+      "losses": 3,
+      "exact_p": 0.7265625
+    }
+  },
+  "elapsed_seconds": 167.22535806299993,
+  "records": [
+    {
+      "name": "frozen-reference",
+      "split": "selection",
+      "metric": "reference_nll",
+      "value": 0.8697909951726448,
+      "anchor_k3": 0.0,
+      "generation": -1,
+      "selected": false,
+      "n": 24,
+      "tokens": 3943
+    },
+    {
+      "name": "zero-reference-control",
+      "split": "selection",
+      "metric": "reference_nll",
+      "value": 0.8697909951726448,
+      "anchor_k3": 0.0,
+      "generation": -1,
+      "selected": false,
+      "n": 24,
+      "tokens": 3943
+    },
+    {
+      "name": "binary-reference-diagnostic",
+      "split": "selection",
+      "metric": "reference_nll",
+      "value": 0.8490285875669882,
+      "anchor_k3": 0.04473016405670835,
+      "generation": -1,
+      "selected": false,
+      "n": 24,
+      "tokens": 3943
+    },
+    {
+      "name": "dense-g0-candidate-0",
+      "split": "selection",
+      "metric": "reference_nll",
+      "value": 0.8562556634213411,
+      "anchor_k3": 0.08825590302419915,
+      "generation": 0,
+      "selected": false,
+      "n": 24,
+      "tokens": 3943
+    },
+    {
+      "name": "dense-g0-candidate-1",
+      "split": "selection",
+      "metric": "reference_nll",
+      "value": 0.8495256008883658,
+      "anchor_k3": 0.0859817558364095,
+      "generation": 0,
+      "selected": false,
+      "n": 24,
+      "tokens": 3943
+    },
+    {
+      "name": "dense-g0-candidate-2",
+      "split": "selection",
+      "metric": "reference_nll",
+      "value": 0.8637869752460751,
+      "anchor_k3": 0.03979377239657843,
+      "generation": 0,
+      "selected": true,
+      "n": 24,
+      "tokens": 3943
+    },
+    {
+      "name": "dense-g0-candidate-3",
+      "split": "selection",
+      "metric": "reference_nll",
+      "value": 0.8719482208978206,
+      "anchor_k3": 0.054821250728910816,
+      "generation": 0,
+      "selected": false,
+      "n": 24,
+      "tokens": 3943
+    },
+    {
+      "name": "dense-g1-candidate-0",
+      "split": "selection",
+      "metric": "reference_nll",
+      "value": 0.8604132410299778,
+      "anchor_k3": 0.08500963681405556,
+      "generation": 1,
+      "selected": false,
+      "n": 24,
+      "tokens": 3943
+    },
+    {
+      "name": "dense-g1-candidate-1",
+      "split": "selection",
+      "metric": "reference_nll",
+      "value": 0.8600849985051394,
+      "anchor_k3": 0.09089302486454036,
+      "generation": 1,
+      "selected": false,
+      "n": 24,
+      "tokens": 3943
+    },
+    {
+      "name": "dense-g1-candidate-2",
+      "split": "selection",
+      "metric": "reference_nll",
+      "value": 0.8611563264673844,
+      "anchor_k3": 0.16454708104457716,
+      "generation": 1,
+      "selected": false,
+      "n": 24,
+      "tokens": 3943
+    },
+    {
+      "name": "dense-g1-candidate-3",
+      "split": "selection",
+      "metric": "reference_nll",
+      "value": 0.8670280960756602,
+      "anchor_k3": 0.06322632105074352,
+      "generation": 1,
+      "selected": false,
+      "n": 24,
+      "tokens": 3943
+    },
+    {
+      "name": "dense-g2-candidate-0",
+      "split": "selection",
+      "metric": "reference_nll",
+      "value": 0.8675171179984595,
+      "anchor_k3": 0.03246769677016117,
+      "generation": 2,
+      "selected": false,
+      "n": 24,
+      "tokens": 3943
+    },
+    {
+      "name": "dense-g2-candidate-1",
+      "split": "selection",
+      "metric": "reference_nll",
+      "value": 0.8513969081507865,
+      "anchor_k3": 0.06512669277853296,
+      "generation": 2,
+      "selected": false,
+      "n": 24,
+      "tokens": 3943
+    },
+    {
+      "name": "dense-g2-candidate-2",
+      "split": "selection",
+      "metric": "reference_nll",
+      "value": 0.8422825398880144,
+      "anchor_k3": 0.1003226513409074,
+      "generation": 2,
+      "selected": false,
+      "n": 24,
+      "tokens": 3943
+    },
+    {
+      "name": "dense-g2-candidate-3",
+      "split": "selection",
+      "metric": "reference_nll",
+      "value": 0.8588182600464942,
+      "anchor_k3": 0.042638722373487786,
+      "generation": 2,
+      "selected": true,
+      "n": 24,
+      "tokens": 3943
+    },
+    {
+      "name": "heldout-frozen",
+      "split": "holdout",
+      "metric": "exact_match",
+      "value": 0.1875,
+      "anchor_k3": 0.0,
+      "generation": -1,
+      "selected": false,
+      "n": 64,
+      "tokens": 19782
+    },
+    {
+      "name": "heldout-binary",
+      "split": "holdout",
+      "metric": "exact_match",
+      "value": 0.265625,
+      "anchor_k3": 0.04473016405670835,
+      "generation": -1,
+      "selected": false,
+      "n": 64,
+      "tokens": 20253
+    },
+    {
+      "name": "heldout-dense",
+      "split": "holdout",
+      "metric": "exact_match",
+      "value": 0.21875,
+      "anchor_k3": 0.042638722373487786,
+      "generation": -1,
+      "selected": false,
+      "n": 64,
+      "tokens": 19553
+    }
+  ]
+}
