@@ -1,0 +1,123 @@
+{
+  "selected": "g0-candidate-1",
+  "zero_anchor_k3": 0.0,
+  "anchor_tokens": 384,
+  "heldout_wins": 2,
+  "heldout_losses": 3,
+  "paired_exact_p": 1.0,
+  "heldout_promote": false,
+  "max_completion_tokens": 1024,
+  "elapsed_seconds": 512.6399848639999,
+  "records": [
+    {
+      "name": "cold-base-selection",
+      "split": "selection",
+      "generation": -1,
+      "n": 16,
+      "solved": 8,
+      "completion_tokens": 9834,
+      "anchor_k3": 0.0,
+      "promoted": false
+    },
+    {
+      "name": "g0-candidate-0",
+      "split": "selection",
+      "generation": 0,
+      "n": 16,
+      "solved": 7,
+      "completion_tokens": 9574,
+      "anchor_k3": 0.5167591179046467,
+      "promoted": false
+    },
+    {
+      "name": "g0-candidate-1",
+      "split": "selection",
+      "generation": 0,
+      "n": 16,
+      "solved": 10,
+      "completion_tokens": 10041,
+      "anchor_k3": 0.034665909776653514,
+      "promoted": true
+    },
+    {
+      "name": "g0-candidate-2",
+      "split": "selection",
+      "generation": 0,
+      "n": 16,
+      "solved": 9,
+      "completion_tokens": 9849,
+      "anchor_k3": 0.2976086690353537,
+      "promoted": false
+    },
+    {
+      "name": "g0-candidate-3",
+      "split": "selection",
+      "generation": 0,
+      "n": 16,
+      "solved": 10,
+      "completion_tokens": 10421,
+      "anchor_k3": 0.08143533624225754,
+      "promoted": false
+    },
+    {
+      "name": "g1-candidate-0",
+      "split": "selection",
+      "generation": 1,
+      "n": 16,
+      "solved": 6,
+      "completion_tokens": 9202,
+      "anchor_k3": 0.14288761280924797,
+      "promoted": false
+    },
+    {
+      "name": "g1-candidate-1",
+      "split": "selection",
+      "generation": 1,
+      "n": 16,
+      "solved": 10,
+      "completion_tokens": 9652,
+      "anchor_k3": 0.20264186002843979,
+      "promoted": false
+    },
+    {
+      "name": "g1-candidate-2",
+      "split": "selection",
+      "generation": 1,
+      "n": 16,
+      "solved": 8,
+      "completion_tokens": 9917,
+      "anchor_k3": 0.5615359047582716,
+      "promoted": false
+    },
+    {
+      "name": "g1-candidate-3",
+      "split": "selection",
+      "generation": 1,
+      "n": 16,
+      "solved": 10,
+      "completion_tokens": 9952,
+      "anchor_k3": 1.0310270276944062,
+      "promoted": false
+    },
+    {
+      "name": "heldout-frozen",
+      "split": "holdout",
+      "generation": -1,
+      "n": 32,
+      "solved": 12,
+      "completion_tokens": 18171,
+      "anchor_k3": 0.0,
+      "promoted": false
+    },
+    {
+      "name": "heldout-selected",
+      "split": "holdout",
+      "generation": 0,
+      "n": 32,
+      "solved": 11,
+      "completion_tokens": 15277,
+      "anchor_k3": 0.034665909776653514,
+      "promoted": false
+    }
+  ]
+}

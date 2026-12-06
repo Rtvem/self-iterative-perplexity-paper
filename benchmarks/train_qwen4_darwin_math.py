@@ -45,6 +45,25 @@ def split_math(path, seed, sizes):
     return [pool[a:b] for a, b in zip(ends, ends[1:])]
 
 
+def fresh_partitions(path, seed, sizes, manifests):
+    if not manifests:
+        return split_math(path, seed, sizes)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    excluded = set()
+    for file in manifests:
+        prior = json.loads(file.read_text())
+        if prior['dataset_sha256'] != digest:
+            raise ValueError(f'Different source dataset: {file}')
+        groups = prior.get('splits', prior.get('partitions'))
+        excluded.update(prior['problem_ids'] if groups is None else set().union(*map(set, groups.values())))
+    pool, = split_math(path, seed, (len(excluded) + sum(sizes),))
+    fresh = [item for item in pool if item[0] not in excluded]
+    if len(fresh) < sum(sizes):
+        raise ValueError('Not enough fresh prompts')
+    edges = [sum(sizes[:i]) for i in range(len(sizes) + 1)]
+    return [fresh[a:b] for a, b in zip(edges, edges[1:])]
+
+
 def grade(text, target):
     """Grade only a final boxed integer, never snippets of reasoning."""
     text = text.rstrip()
@@ -207,9 +226,9 @@ def exact_p(wins, losses):
     return min(1.0, 2 * sum(math.comb(n, k) for k in range(min(wins, losses) + 1)) / 2**n)
 
 
-async def capture(records, run_id):
+async def capture(records, run_id, table_name):
     import qualia
-    table = qualia.table(TABLE, title='Darwin LoRA math selection and held-out evaluation')
+    table = qualia.table(table_name, title='Darwin LoRA math selection and held-out evaluation')
     print(await table.write(records, row_ids=[f'{run_id}:{r["name"]}' for r in records]), flush=True)
 
 
@@ -221,8 +240,8 @@ def main(args):
     started = monotonic()
     root = args.output
     root.mkdir(parents=True, exist_ok=False)
-    sizes = (24, 48, 6)
-    training, holdout, cal = split_math(args.data, args.seed, sizes)
+    sizes = (args.selection_size, args.holdout_size, 6)
+    training, holdout, cal = fresh_partitions(args.data, args.seed, sizes, args.exclude_manifest)
     dataset_sha = hashlib.sha256(args.data.read_bytes()).hexdigest()
     manifest = dict(seed=args.seed, dataset_sha256=dataset_sha,
                     splits={label: [r[0] for r in data] for label, data in
@@ -232,6 +251,10 @@ def main(args):
     print('LoRA shape preflight:', next(iter(pop.shapes.items())), 'targets:', len(pop.shapes), flush=True)
     tokenizer_dir = str(args.model / 'tokenizer-compat')
     tokenizer = AutoTokenizer.from_pretrained(tokenizer_dir, local_files_only=True)
+    longest = max(len(tokenizer.encode(prompt, add_special_tokens=False))
+                  for prompt in format_prompts(tokenizer, training + holdout + cal))
+    if longest + args.max_tokens >= 2048:
+        raise ValueError('Output cap would not fit every prompt in the model context')
     llm = LLM(model=str(args.model), tokenizer=tokenizer_dir, tokenizer_mode='hf',
               language_model_only=True, kv_cache_dtype='fp8', max_model_len=2048,
               gpu_memory_utilization=0.82, max_num_seqs=32, enforce_eager=True,
@@ -269,7 +292,7 @@ def main(args):
     def publish_new():
         nonlocal sent
         if args.capture and len(rows) > sent:
-            asyncio.run(capture(rows[sent:], root.name))
+            asyncio.run(capture(rows[sent:], root.name, args.table_name))
             sent = len(rows)
 
     publish_new()
@@ -326,4 +349,11 @@ if __name__ == '__main__':
     parser.add_argument('--max-tokens', type=int, default=384)
     parser.add_argument('--seconds', type=int, default=1500)
     parser.add_argument('--capture', action='store_true')
-    main(parser.parse_args())
+    parser.add_argument('--exclude-manifest', type=Path, action='append', default=[])
+    parser.add_argument('--selection-size', type=int, default=24)
+    parser.add_argument('--holdout-size', type=int, default=48)
+    parser.add_argument('--table-name', default=TABLE)
+    args = parser.parse_args()
+    if min(args.selection_size, args.holdout_size, args.max_tokens, args.generations) < 1:
+        parser.error('Size, completion budget and generation count must be positive')
+    main(args)
