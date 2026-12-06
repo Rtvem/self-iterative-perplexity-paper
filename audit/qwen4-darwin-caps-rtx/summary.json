@@ -1,0 +1,65 @@
+{
+  "totals": [
+    {
+      "arm": "frozen",
+      "cap": 384,
+      "block": -1,
+      "n": 32,
+      "solved": 3,
+      "completion_tokens": 11202,
+      "length_stops": 23
+    },
+    {
+      "arm": "frozen",
+      "cap": 1024,
+      "block": -1,
+      "n": 32,
+      "solved": 17,
+      "completion_tokens": 18949,
+      "length_stops": 4
+    },
+    {
+      "arm": "binary",
+      "cap": 384,
+      "block": -1,
+      "n": 32,
+      "solved": 6,
+      "completion_tokens": 11292,
+      "length_stops": 25
+    },
+    {
+      "arm": "binary",
+      "cap": 1024,
+      "block": -1,
+      "n": 32,
+      "solved": 17,
+      "completion_tokens": 19065,
+      "length_stops": 5
+    }
+  ],
+  "long_vs_short": {
+    "frozen": {
+      "wins": 14,
+      "losses": 0,
+      "exact_p": 0.0001220703125
+    },
+    "binary": {
+      "wins": 11,
+      "losses": 0,
+      "exact_p": 0.0009765625
+    }
+  },
+  "binary_vs_frozen": {
+    "384": {
+      "wins": 3,
+      "losses": 0,
+      "exact_p": 0.25
+    },
+    "1024": {
+      "wins": 5,
+      "losses": 5,
+      "exact_p": 1.0
+    }
+  },
+  "elapsed_seconds": 490.4692211859999
+}

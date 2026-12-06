@@ -1,0 +1,43 @@
+{
+  "dataset_sha256": "35dc41080a3680858b27fa7e0533d2d547825316fc5dafe5d316f4ccc5a06132",
+  "split_seed": 60922,
+  "problem_ids": [
+    "57d488b1dac9c921",
+    "199e104d517ec67e",
+    "e8d37102b0a6adbe",
+    "5d688c1d01def1bc",
+    "25496c580bb54411",
+    "3bc30c4cda03ad05",
+    "d4e914d360a34942",
+    "f847551cef56a63f",
+    "9dadcec4ce9dd05f",
+    "318c0805da3c6d05",
+    "7c50e325b6a4d24a",
+    "d03a1b8fc03cf76a",
+    "1c7eec743d9b3008",
+    "eb20fcfbc7fe587d",
+    "232c130542b07b7c",
+    "cb95bc64c75cf167",
+    "cbe5b6b45a9ab948",
+    "70cf8bf9114223fc",
+    "1bddb019d1673cb8",
+    "b4bdce0b7c998bd0",
+    "bbdb5370300becb7",
+    "98bb9a0e26af7393",
+    "dbd323191fa41977",
+    "b787f6e038899054",
+    "58aab2274e9e34ca",
+    "bdd65b73583a5484",
+    "7ab99f8cb54794c5",
+    "5e2eb2d91eefc067",
+    "9fb726184d4d2dee",
+    "8e94732caeed5f9b",
+    "d134ecb6ff4b394f",
+    "ed48028c723f0855"
+  ],
+  "caps": [
+    384,
+    1024
+  ],
+  "block_size": 8
+}
