@@ -127,14 +127,89 @@ def merge_lora_tsvm_paper1(
     return sanitize_and_normalize_lora(merged, max_rms=1.0), stats
 
 
+def merge_lora_random_choice(
+    t_a: Dict[str, torch.Tensor],
+    t_b: Dict[str, torch.Tensor],
+    weight_a: float,
+    weight_b: float,
+    seed: int | None = None,
+) -> Dict[str, torch.Tensor]:
+    """Per-parameter discrete random choice (Bernoulli crossover) preserving parent magnitudes."""
+    wa = max(1e-6, float(weight_a))
+    wb = max(1e-6, float(weight_b))
+    p_a = wa / (wa + wb)
+    gen = torch.Generator().manual_seed(int(seed)) if seed is not None else None
+    merged: Dict[str, torch.Tensor] = {}
+    for k in sorted(t_a.keys()):
+        a = t_a[k].float()
+        b = t_b[k].float()
+        mask = torch.rand(a.shape, generator=gen, device=a.device) < p_a
+        merged[k] = torch.where(mask, a, b)
+    return sanitize_and_normalize_lora(merged, max_rms=1.0)
+
+
+def merge_lora_random_mean(
+    t_a: Dict[str, torch.Tensor],
+    t_b: Dict[str, torch.Tensor],
+    weight_a: float,
+    weight_b: float,
+    seed: int | None = None,
+) -> Dict[str, torch.Tensor]:
+    """Per-parameter random convex average (reduces to u*a + (1-u)*b, u~U(0,1) at equal weights)."""
+    wa = max(1e-6, float(weight_a))
+    wb = max(1e-6, float(weight_b))
+    gen = torch.Generator().manual_seed(int(seed)) if seed is not None else None
+    merged: Dict[str, torch.Tensor] = {}
+    for k in sorted(t_a.keys()):
+        a = t_a[k].float()
+        b = t_b[k].float()
+        u = torch.rand(a.shape, generator=gen, device=a.device)
+        alpha = (wa * u) / (wa * u + wb * (1.0 - u)).clamp_min(1e-12)
+        merged[k] = alpha * a + (1.0 - alpha) * b
+    return sanitize_and_normalize_lora(merged, max_rms=1.0)
+
+
+def merge_lora_block_choice(
+    t_a: Dict[str, torch.Tensor],
+    t_b: Dict[str, torch.Tensor],
+    weight_a: float,
+    weight_b: float,
+    seed: int | None = None,
+) -> Dict[str, torch.Tensor]:
+    """Coupled rank-1 factor random choice: picks each (lora_A[r,:], lora_B[:,r]) pair from one parent."""
+    wa = max(1e-6, float(weight_a))
+    wb = max(1e-6, float(weight_b))
+    p_a = wa / (wa + wb)
+    gen = torch.Generator().manual_seed(int(seed)) if seed is not None else None
+    merged: Dict[str, torch.Tensor] = {}
+    rank_masks: Dict[str, torch.Tensor] = {}
+    for k in sorted(t_a.keys()):
+        a = t_a[k].float()
+        b = t_b[k].float()
+        if ".lora_A." in k or ".lora_B." in k:
+            prefix = k.split(".lora_A.")[0] if ".lora_A." in k else k.split(".lora_B.")[0]
+            is_a = ".lora_A." in k
+            rank = a.shape[0] if is_a else a.shape[1]
+            if prefix not in rank_masks:
+                rank_masks[prefix] = torch.rand((rank,), generator=gen, device=a.device) < p_a
+            mask = rank_masks[prefix].to(device=a.device)
+            mask = mask[:, None] if is_a else mask[None, :]
+            merged[k] = torch.where(mask, a, b)
+        else:
+            choose_a = bool((torch.rand((1,), generator=gen) < p_a).item())
+            merged[k] = a.clone() if choose_a else b.clone()
+    return sanitize_and_normalize_lora(merged, max_rms=1.0)
+
+
 def merge_lora(
     strategy: str,
     t_a: Dict[str, torch.Tensor],
     t_b: Dict[str, torch.Tensor],
     weight_a: float,
     weight_b: float,
+    seed: int | None = None,
 ) -> Dict[str, torch.Tensor]:
-    """Dispatch LoRA merge by island strategy: `ties_0.5`, `ties_0.3`, `linear`, or `tsvm`."""
+    """Dispatch LoRA merge by island strategy: `ties_0.5`, `ties_0.3`, `linear`, `tsvm`, `random_choice`, `random_mean`, or `block_choice`."""
     if strategy == "ties_0.5":
         return merge_lora_ties(t_a, t_b, weight_a, weight_b, density=0.5)
     if strategy == "ties_0.3":
@@ -144,6 +219,12 @@ def merge_lora(
     if strategy == "tsvm":
         m, _ = merge_lora_tsvm_paper1(t_a, t_b, weight_a, weight_b)
         return m
+    if strategy == "random_choice":
+        return merge_lora_random_choice(t_a, t_b, weight_a, weight_b, seed=seed)
+    if strategy == "random_mean":
+        return merge_lora_random_mean(t_a, t_b, weight_a, weight_b, seed=seed)
+    if strategy == "block_choice":
+        return merge_lora_block_choice(t_a, t_b, weight_a, weight_b, seed=seed)
     raise ValueError(f"Unknown merge strategy: {strategy}")
 
 
