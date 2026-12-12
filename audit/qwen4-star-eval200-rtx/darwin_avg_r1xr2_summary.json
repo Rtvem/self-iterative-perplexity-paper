@@ -1,0 +1,17 @@
+{
+  "name": "darwin_avg_r1xr2",
+  "n": 200,
+  "solved": 153,
+  "accuracy": 0.765,
+  "wilson_lo": 0.7016,
+  "wilson_hi": 0.8184,
+  "wins_vs_frozen": 57,
+  "losses_vs_frozen": 4,
+  "diff_vs_frozen": 0.265,
+  "diff_ci_lo": 0.1978,
+  "diff_ci_hi": 0.3322,
+  "exact_p": 0.0,
+  "completion_tokens": 74952,
+  "token_delta_pct": -11.24,
+  "wall_seconds": 116.0
+}

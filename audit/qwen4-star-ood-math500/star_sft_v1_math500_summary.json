@@ -1,0 +1,11 @@
+{
+  "name": "star_sft_v1_math500",
+  "n": 300,
+  "solved": 217,
+  "accuracy": 0.7233,
+  "wilson_lo": 0.6701,
+  "wilson_hi": 0.7709,
+  "completion_tokens": 143085,
+  "wall_seconds": 203.45,
+  "max_tokens": 1024
+}

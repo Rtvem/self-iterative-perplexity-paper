@@ -1,0 +1,17 @@
+{
+  "name": "star_sft_r3_rank32",
+  "n": 200,
+  "solved": 163,
+  "accuracy": 0.815,
+  "wilson_lo": 0.7554,
+  "wilson_hi": 0.8627,
+  "wins_vs_frozen": 65,
+  "losses_vs_frozen": 2,
+  "diff_vs_frozen": 0.315,
+  "diff_ci_lo": 0.2477,
+  "diff_ci_hi": 0.3823,
+  "exact_p": 0.0,
+  "completion_tokens": 66604,
+  "token_delta_pct": -21.13,
+  "wall_seconds": 105.44
+}

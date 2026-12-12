@@ -1,0 +1,17 @@
+{
+  "name": "darwin_block_r1xr2",
+  "n": 200,
+  "solved": 150,
+  "accuracy": 0.75,
+  "wilson_lo": 0.6857,
+  "wilson_hi": 0.8049,
+  "wins_vs_frozen": 54,
+  "losses_vs_frozen": 4,
+  "diff_vs_frozen": 0.25,
+  "diff_ci_lo": 0.1839,
+  "diff_ci_hi": 0.3161,
+  "exact_p": 0.0,
+  "completion_tokens": 72722,
+  "token_delta_pct": -13.88,
+  "wall_seconds": 110.96
+}

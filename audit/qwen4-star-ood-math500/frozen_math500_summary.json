@@ -1,0 +1,11 @@
+{
+  "name": "frozen_math500",
+  "n": 300,
+  "solved": 159,
+  "accuracy": 0.53,
+  "wilson_lo": 0.4735,
+  "wilson_hi": 0.5857,
+  "completion_tokens": 150253,
+  "wall_seconds": 211.05,
+  "max_tokens": 1024
+}

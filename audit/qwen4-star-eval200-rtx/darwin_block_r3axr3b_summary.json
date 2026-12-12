@@ -1,0 +1,17 @@
+{
+  "name": "darwin_block_r3axr3b",
+  "n": 200,
+  "solved": 162,
+  "accuracy": 0.81,
+  "wilson_lo": 0.75,
+  "wilson_hi": 0.8583,
+  "wins_vs_frozen": 65,
+  "losses_vs_frozen": 3,
+  "diff_vs_frozen": 0.31,
+  "diff_ci_lo": 0.2416,
+  "diff_ci_hi": 0.3784,
+  "exact_p": 0.0,
+  "completion_tokens": 62208,
+  "token_delta_pct": -26.33,
+  "wall_seconds": 95.01
+}

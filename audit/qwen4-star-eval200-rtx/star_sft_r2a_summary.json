@@ -1,0 +1,17 @@
+{
+  "name": "star_sft_r2a",
+  "n": 200,
+  "solved": 160,
+  "accuracy": 0.8,
+  "wilson_lo": 0.7391,
+  "wilson_hi": 0.8495,
+  "wins_vs_frozen": 64,
+  "losses_vs_frozen": 4,
+  "diff_vs_frozen": 0.3,
+  "diff_ci_lo": 0.2307,
+  "diff_ci_hi": 0.3693,
+  "exact_p": 0.0,
+  "completion_tokens": 70130,
+  "token_delta_pct": -16.95,
+  "wall_seconds": 111.15
+}

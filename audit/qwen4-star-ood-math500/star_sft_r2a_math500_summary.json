@@ -1,0 +1,11 @@
+{
+  "name": "star_sft_r2a_math500",
+  "n": 300,
+  "solved": 228,
+  "accuracy": 0.76,
+  "wilson_lo": 0.7086,
+  "wilson_hi": 0.8048,
+  "completion_tokens": 121104,
+  "wall_seconds": 178.44,
+  "max_tokens": 1024
+}

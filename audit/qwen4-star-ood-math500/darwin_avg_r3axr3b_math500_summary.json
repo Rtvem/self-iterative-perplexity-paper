@@ -1,0 +1,11 @@
+{
+  "name": "darwin_avg_r3axr3b_math500",
+  "n": 300,
+  "solved": 237,
+  "accuracy": 0.79,
+  "wilson_lo": 0.7404,
+  "wilson_hi": 0.8323,
+  "completion_tokens": 114579,
+  "wall_seconds": 170.57,
+  "max_tokens": 1024
+}

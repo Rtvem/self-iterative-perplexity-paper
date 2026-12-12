@@ -1,0 +1,17 @@
+{
+  "name": "star_sft_v1",
+  "n": 200,
+  "solved": 148,
+  "accuracy": 0.74,
+  "wilson_lo": 0.6751,
+  "wilson_hi": 0.7959,
+  "wins_vs_frozen": 52,
+  "losses_vs_frozen": 4,
+  "diff_vs_frozen": 0.24,
+  "diff_ci_lo": 0.1746,
+  "diff_ci_hi": 0.3054,
+  "exact_p": 0.0,
+  "completion_tokens": 79761,
+  "token_delta_pct": -5.55,
+  "wall_seconds": 119.83
+}
