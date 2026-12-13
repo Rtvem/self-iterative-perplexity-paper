@@ -1,0 +1,146 @@
+[
+  {
+    "method": "block_choice",
+    "scope": "all_250_modules",
+    "top4_retention_mean_pct": 28.07,
+    "top4_retention_std_pct": 3.1,
+    "top4_retention_min_parent_pct": 21.02,
+    "cos_to_parent_sum": 0.743,
+    "mean_erank_of_32": 13.18
+  },
+  {
+    "method": "block_choice",
+    "scope": "full_attention",
+    "top4_retention_mean_pct": 27.77,
+    "top4_retention_std_pct": 3.43,
+    "top4_retention_min_parent_pct": 20.69,
+    "cos_to_parent_sum": 0.7434,
+    "mean_erank_of_32": 12.56
+  },
+  {
+    "method": "block_choice",
+    "scope": "gdn_linear_attn",
+    "top4_retention_mean_pct": 28.77,
+    "top4_retention_std_pct": 3.31,
+    "top4_retention_min_parent_pct": 21.72,
+    "cos_to_parent_sum": 0.7483,
+    "mean_erank_of_32": 12.83
+  },
+  {
+    "method": "block_choice",
+    "scope": "shared_expert_mlp",
+    "top4_retention_mean_pct": 27.64,
+    "top4_retention_std_pct": 2.7,
+    "top4_retention_min_parent_pct": 20.6,
+    "cos_to_parent_sum": 0.739,
+    "mean_erank_of_32": 13.65
+  },
+  {
+    "method": "linear_factors",
+    "scope": "all_250_modules",
+    "top4_retention_mean_pct": 27.87,
+    "top4_retention_std_pct": 3.85,
+    "top4_retention_min_parent_pct": 26.97,
+    "cos_to_parent_sum": 0.7323,
+    "mean_erank_of_32": 13.61
+  },
+  {
+    "method": "linear_factors",
+    "scope": "full_attention",
+    "top4_retention_mean_pct": 27.41,
+    "top4_retention_std_pct": 3.61,
+    "top4_retention_min_parent_pct": 26.66,
+    "cos_to_parent_sum": 0.731,
+    "mean_erank_of_32": 12.97
+  },
+  {
+    "method": "linear_factors",
+    "scope": "gdn_linear_attn",
+    "top4_retention_mean_pct": 28.8,
+    "top4_retention_std_pct": 4.43,
+    "top4_retention_min_parent_pct": 27.8,
+    "cos_to_parent_sum": 0.7394,
+    "mean_erank_of_32": 13.17
+  },
+  {
+    "method": "linear_factors",
+    "scope": "shared_expert_mlp",
+    "top4_retention_mean_pct": 27.33,
+    "top4_retention_std_pct": 3.28,
+    "top4_retention_min_parent_pct": 26.45,
+    "cos_to_parent_sum": 0.7274,
+    "mean_erank_of_32": 14.15
+  },
+  {
+    "method": "svd_block_choice",
+    "scope": "all_250_modules",
+    "top4_retention_mean_pct": 59.48,
+    "top4_retention_std_pct": 3.84,
+    "top4_retention_min_parent_pct": 58.55,
+    "cos_to_parent_sum": 0.9322,
+    "mean_erank_of_32": 11.19
+  },
+  {
+    "method": "svd_block_choice",
+    "scope": "full_attention",
+    "top4_retention_mean_pct": 58.04,
+    "top4_retention_std_pct": 4.14,
+    "top4_retention_min_parent_pct": 57.35,
+    "cos_to_parent_sum": 0.9401,
+    "mean_erank_of_32": 10.95
+  },
+  {
+    "method": "svd_block_choice",
+    "scope": "gdn_linear_attn",
+    "top4_retention_mean_pct": 60.17,
+    "top4_retention_std_pct": 4.24,
+    "top4_retention_min_parent_pct": 59.03,
+    "cos_to_parent_sum": 0.9319,
+    "mean_erank_of_32": 10.5
+  },
+  {
+    "method": "svd_block_choice",
+    "scope": "shared_expert_mlp",
+    "top4_retention_mean_pct": 59.44,
+    "top4_retention_std_pct": 3.25,
+    "top4_retention_min_parent_pct": 58.6,
+    "cos_to_parent_sum": 0.9298,
+    "mean_erank_of_32": 11.79
+  },
+  {
+    "method": "svd_truncated_avg",
+    "scope": "all_250_modules",
+    "top4_retention_mean_pct": 56.97,
+    "top4_retention_std_pct": 2.76,
+    "top4_retention_min_parent_pct": 56.09,
+    "cos_to_parent_sum": 0.9507,
+    "mean_erank_of_32": 12.23
+  },
+  {
+    "method": "svd_truncated_avg",
+    "scope": "full_attention",
+    "top4_retention_mean_pct": 55.55,
+    "top4_retention_std_pct": 2.61,
+    "top4_retention_min_parent_pct": 54.88,
+    "cos_to_parent_sum": 0.9581,
+    "mean_erank_of_32": 11.97
+  },
+  {
+    "method": "svd_truncated_avg",
+    "scope": "gdn_linear_attn",
+    "top4_retention_mean_pct": 58.12,
+    "top4_retention_std_pct": 3.22,
+    "top4_retention_min_parent_pct": 57.03,
+    "cos_to_parent_sum": 0.9469,
+    "mean_erank_of_32": 11.33
+  },
+  {
+    "method": "svd_truncated_avg",
+    "scope": "shared_expert_mlp",
+    "top4_retention_mean_pct": 56.58,
+    "top4_retention_std_pct": 2.0,
+    "top4_retention_min_parent_pct": 55.8,
+    "cos_to_parent_sum": 0.9511,
+    "mean_erank_of_32": 12.99
+  }
+]
