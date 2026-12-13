@@ -15,9 +15,6 @@ import torch.nn.functional as F
 from safetensors import safe_open
 from safetensors.torch import save_file
 from tqdm import tqdm
-from transformers import AutoTokenizer
-from transformers.models.qwen4_exp.configuration_qwen4_exp import Qwen4ExpTextConfig
-from transformers.models.qwen4_exp.modeling_qwen4_exp import Qwen4ExpForCausalLM
 
 FP4_LUT = torch.tensor(
     [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, -0.0, -0.5, -1.0, -1.5, -2.0, -3.0, -4.0, -6.0],
@@ -109,6 +106,9 @@ class LoRALinear(nn.Module):
 
 
 def load_qwen4_nvfp4_for_training(model_dir: Path, device: str = 'cuda', lora_r: int = 16, lora_alpha: float = 32.0):
+    from transformers.models.qwen4_exp.configuration_qwen4_exp import Qwen4ExpTextConfig
+    from transformers.models.qwen4_exp.modeling_qwen4_exp import Qwen4ExpForCausalLM
+
     t0 = monotonic()
     raw_cfg = json.loads((model_dir / 'config.json').read_text())
     text_cfg = Qwen4ExpTextConfig(**raw_cfg['text_config'])
@@ -248,45 +248,140 @@ async def log_metrics(rows, table_name, run_id):
     await table.write(rows, row_ids=[f'{run_id}:step-{r["step"]}' for r in rows])
 
 
+def file_sha256(path: Path) -> str:
+    import hashlib
+
+    h = hashlib.sha256()
+    with path.open('rb') as f:
+        for chunk in iter(lambda: f.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def filter_and_plan_sft(sft_rows, encode_fn, eos_id: int, max_seq_len: int, max_comp_tokens: int | None):
+    """Apply exact length/cap filtering identically in --dry-run and live GPU training."""
+    kept, dropped_cap, dropped_seq = [], 0, 0
+    for r in sft_rows:
+        rec_tok = r.get('completion_tokens')
+        if max_comp_tokens is not None and rec_tok is not None and int(rec_tok) > int(max_comp_tokens):
+            dropped_cap += 1
+            continue
+        p_ids = encode_fn(r['prompt'])
+        c_ids = encode_fn(r['completion']) + [eos_id]
+        eff_comp = int(rec_tok) if rec_tok is not None else len(c_ids)
+        if max_comp_tokens is not None and eff_comp > int(max_comp_tokens):
+            dropped_cap += 1
+            continue
+        if len(p_ids) + len(c_ids) <= max_seq_len:
+            kept.append((r.get('problem_id', ''), p_ids, c_ids, float(r.get('difficulty_weight', 1.0)), eff_comp))
+        else:
+            dropped_seq += 1
+    return kept, dropped_cap, dropped_seq
+
+
+def plan_batches(sft_tok, seed: int, max_steps: int, grad_accum: int, token_budget: int | None):
+    """Build deterministic training batches up to max_steps or exact completion token_budget."""
+    rng = random.Random(seed)
+    batches, cum_tokens = [], 0
+    for step in range(1, max_steps + 1):
+        if token_budget is not None and cum_tokens >= token_budget:
+            break
+        batch = []
+        for _ in range(grad_accum):
+            if token_budget is not None and cum_tokens >= token_budget:
+                break
+            item = rng.choice(sft_tok)
+            batch.append(item)
+            cum_tokens += int(item[4])
+        if batch:
+            batches.append((step, batch))
+    return batches, cum_tokens
+
+
 def main(args):
     torch.manual_seed(args.seed)
     random.seed(args.seed)
     out = args.output
     out.mkdir(parents=True, exist_ok=True)
 
-    tokenizer = AutoTokenizer.from_pretrained(str(args.model / 'tokenizer-compat'), local_files_only=True)
     sft_rows = [json.loads(l) for l in args.sft.read_text().splitlines() if l.strip()]
     dpo_rows = [json.loads(l) for l in args.dpo.read_text().splitlines() if l.strip()] if args.dpo and args.dpo.exists() else []
     print(f'Loaded sft={len(sft_rows)}, dpo_pairs={len(dpo_rows)}, mode={args.mode}', flush=True)
 
+    init_sha = file_sha256(args.init_lora) if args.init_lora else None
+    if args.dry_run:
+        # Exact CPU dry-run: verifies init-lora structure, filtering, batch construction, and token-budget accounting
+        if args.init_lora:
+            init_state = torch.load(args.init_lora, map_location='cpu', weights_only=True)
+            init_layers = len(init_state)
+        else:
+            init_layers = 0
+        # Use whitespace token count if tokenizer directory is absent in miniature/CPU-only tests
+        tok_dir = args.model / 'tokenizer-compat'
+        if tok_dir.exists():
+            from transformers import AutoTokenizer
+            tokenizer = AutoTokenizer.from_pretrained(str(tok_dir), local_files_only=True)
+            encode_fn = lambda s: tokenizer.encode(s, add_special_tokens=False)
+            eos_id = int(tokenizer.eos_token_id)
+        else:
+            encode_fn = lambda s: list(range(max(1, len(s.split()))))
+            eos_id = 0
+        sft_tok, dropped_cap, dropped_seq = filter_and_plan_sft(
+            sft_rows, encode_fn, eos_id, args.max_seq_len, args.max_comp_tokens
+        )
+        batches, cum_tokens = plan_batches(sft_tok, args.seed, args.steps, args.grad_accum, args.token_budget)
+        plan = dict(
+            mode=args.mode, dry_run=True, seed=args.seed, rank=args.rank, alpha=args.alpha,
+            init_lora=str(args.init_lora) if args.init_lora else None,
+            init_lora_sha256=init_sha, init_lora_layers=init_layers,
+            max_comp_tokens=args.max_comp_tokens, token_budget=args.token_budget,
+            eval_caps=args.eval_caps,
+            input_sft_count=len(sft_rows), retained_sft_count=len(sft_tok),
+            dropped_by_comp_cap=dropped_cap, dropped_by_seq_len=dropped_seq,
+            planned_steps=len(batches),
+            planned_examples=sum(len(b) for _, b in batches),
+            planned_completion_tokens=cum_tokens,
+            max_retained_comp_tokens=max((x[4] for x in sft_tok), default=0),
+            first_batch_problem_ids=[x[0] for x in batches[0][1]] if batches else [],
+        )
+        (out / 'dry_run_plan.json').write_text(json.dumps(plan, indent=2) + '\n')
+        print(json.dumps(plan, indent=2), flush=True)
+        return
+
+    from transformers import AutoTokenizer
+    tokenizer = AutoTokenizer.from_pretrained(str(args.model / 'tokenizer-compat'), local_files_only=True)
     model, lora_modules = load_qwen4_nvfp4_for_training(args.model, device='cuda', lora_r=args.rank, lora_alpha=args.alpha)
+    if args.init_lora:
+        init_state = torch.load(args.init_lora, map_location='cpu', weights_only=True)
+        with torch.no_grad():
+            for name, m in lora_modules.items():
+                m.lora_A.copy_(init_state[name]['A'].to(device=m.lora_A.device, dtype=m.lora_A.dtype))
+                m.lora_B.copy_(init_state[name]['B'].to(device=m.lora_B.device, dtype=m.lora_B.dtype))
+        print(f'Loaded --init-lora {args.init_lora} (sha256={init_sha[:16]}, layers={len(lora_modules)})', flush=True)
     trainable = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(trainable, lr=args.lr, weight_decay=args.weight_decay)
 
-    # Pre-tokenize and filter to max_seq_len
-    sft_tok = []
-    for r in sft_rows:
-        p_ids = tokenizer.encode(r['prompt'], add_special_tokens=False)
-        c_ids = tokenizer.encode(r['completion'], add_special_tokens=False) + [tokenizer.eos_token_id]
-        if len(p_ids) + len(c_ids) <= args.max_seq_len:
-            sft_tok.append((p_ids, c_ids, float(r.get('difficulty_weight', 1.0))))
+    encode_fn = lambda s: tokenizer.encode(s, add_special_tokens=False)
+    sft_tok, dropped_cap, dropped_seq = filter_and_plan_sft(
+        sft_rows, encode_fn, int(tokenizer.eos_token_id), args.max_seq_len, args.max_comp_tokens
+    )
     dpo_tok = []
     for r in dpo_rows:
-        p_ids = tokenizer.encode(r['prompt'], add_special_tokens=False)
-        ch_ids = tokenizer.encode(r['chosen'], add_special_tokens=False) + [tokenizer.eos_token_id]
-        rj_ids = tokenizer.encode(r['rejected'], add_special_tokens=False) + [tokenizer.eos_token_id]
+        p_ids = encode_fn(r['prompt'])
+        ch_ids = encode_fn(r['chosen']) + [int(tokenizer.eos_token_id)]
+        rj_ids = encode_fn(r['rejected']) + [int(tokenizer.eos_token_id)]
         if len(p_ids) + max(len(ch_ids), len(rj_ids)) <= args.max_seq_len:
             dpo_tok.append((p_ids, ch_ids, rj_ids))
-    print(f'Tokenized within {args.max_seq_len}: sft={len(sft_tok)}, dpo={len(dpo_tok)}', flush=True)
+    batches, planned_tokens = plan_batches(sft_tok, args.seed, args.steps, args.grad_accum, args.token_budget)
+    print(f'Tokenized within {args.max_seq_len}: sft={len(sft_tok)} (dropped_cap={dropped_cap}), planned_steps={len(batches)}, planned_tokens={planned_tokens}', flush=True)
 
     rng = random.Random(args.seed)
-    total_steps = args.steps
-    grad_accum = args.grad_accum
+    total_steps = len(batches)
     metrics_buf = []
     t0 = monotonic()
+    trained_tokens = 0
 
-    for step in tqdm(range(1, total_steps + 1), desc=f'train-{args.mode}'):
-        # Cosine LR with 10% linear warmup
+    for step, batch in tqdm(batches, desc=f'train-{args.mode}'):
         warmup = max(2, int(0.1 * total_steps))
         if step <= warmup:
             lr_now = args.lr * (step / warmup)
@@ -298,12 +393,13 @@ def main(args):
 
         opt.zero_grad(set_to_none=True)
         step_sft, step_dpo, step_margin = 0.0, 0.0, 0.0
+        denom = len(batch)
 
-        for _ in range(grad_accum):
-            p_ids, c_ids, w_diff = rng.choice(sft_tok)
+        for _, p_ids, c_ids, w_diff, eff_comp in batch:
             _, sft_loss = completion_logp(model, p_ids, c_ids, 'cuda')
-            loss = (w_diff * sft_loss) / grad_accum
-            step_sft += float(sft_loss.detach().item()) / grad_accum
+            loss = (w_diff * sft_loss) / denom
+            step_sft += float(sft_loss.detach().item()) / denom
+            trained_tokens += eff_comp
 
             if args.dpo_weight > 0.0 and dpo_tok:
                 dp_ids, ch_ids, rj_ids = rng.choice(dpo_tok)
@@ -311,9 +407,9 @@ def main(args):
                 lp_rj, _ = completion_logp(model, dp_ids, rj_ids, 'cuda')
                 margin = lp_ch - lp_rj
                 simpo_loss = -F.logsigmoid(args.simpo_beta * margin - args.simpo_gamma)
-                loss = loss + (args.dpo_weight * simpo_loss) / grad_accum
-                step_dpo += float(simpo_loss.detach().item()) / grad_accum
-                step_margin += float(margin.detach().item()) / grad_accum
+                loss = loss + (args.dpo_weight * simpo_loss) / denom
+                step_dpo += float(simpo_loss.detach().item()) / denom
+                step_margin += float(margin.detach().item()) / denom
 
             if not torch.isfinite(loss):
                 raise RuntimeError(f'Non-finite loss at step {step}')
@@ -326,7 +422,7 @@ def main(args):
             step=step, mode=args.mode, lr=round(lr_now, 7),
             sft_loss=round(step_sft, 4), simpo_loss=round(step_dpo, 4),
             margin=round(step_margin, 4), grad_norm=round(grad_norm, 4),
-            elapsed_s=round(monotonic() - t0, 1),
+            trained_tokens=trained_tokens, elapsed_s=round(monotonic() - t0, 1),
         )
         metrics_buf.append(row)
         if step % 5 == 0 or step == total_steps:
@@ -341,7 +437,6 @@ def main(args):
             }
             torch.save(ckpt, out / f'lora_step{step}.pt')
 
-    # Save LoRA state (for Darwin block_choice crossover!) + fused vLLM checkpoint
     lora_state = {
         name: {'A': m.lora_A.detach().cpu(), 'B': m.lora_B.detach().cpu(), 'scaling': m.scaling}
         for name, m in lora_modules.items()
@@ -351,7 +446,9 @@ def main(args):
         export_fused_checkpoint(args.model, lora_state, args.fused_out)
     (out / 'train_summary.json').write_text(json.dumps(dict(
         mode=args.mode, seed=args.seed, rank=args.rank, alpha=args.alpha, steps=total_steps,
-        grad_accum=grad_accum, lr=args.lr, dpo_weight=args.dpo_weight,
+        grad_accum=args.grad_accum, lr=args.lr, dpo_weight=args.dpo_weight,
+        init_lora_sha256=init_sha, max_comp_tokens=args.max_comp_tokens,
+        token_budget=args.token_budget, trained_tokens=trained_tokens, eval_caps=args.eval_caps,
         elapsed_s=round(monotonic() - t0, 2),
     ), indent=2) + '\n')
 
@@ -361,6 +458,7 @@ if __name__ == '__main__':
     p.add_argument('--model', type=Path, required=True)
     p.add_argument('--sft', type=Path, required=True)
     p.add_argument('--dpo', type=Path, default=None)
+    p.add_argument('--init-lora', type=Path, default=None)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--fused-out', type=Path, default=None)
     p.add_argument('--mode', default='star_simpo')
@@ -375,6 +473,10 @@ if __name__ == '__main__':
     p.add_argument('--simpo-beta', type=float, default=2.0)
     p.add_argument('--simpo-gamma', type=float, default=0.5)
     p.add_argument('--max-seq-len', type=int, default=1536)
+    p.add_argument('--max-comp-tokens', type=int, default=None)
+    p.add_argument('--token-budget', type=int, default=None)
+    p.add_argument('--eval-caps', type=int, nargs='+', default=[768, 1024])
+    p.add_argument('--dry-run', action='store_true')
     p.add_argument('--table-name', default='qwen4-star-simpo-train-v1')
     p.add_argument('--capture', action='store_true')
     main(p.parse_args())

@@ -1,0 +1,28 @@
+{
+  "mode": "R4_filtered768_cont",
+  "dry_run": true,
+  "seed": 707,
+  "rank": 32,
+  "alpha": 64.0,
+  "init_lora": "audit/qwen4-star-sft-r3b-rtx/lora_state.pt",
+  "init_lora_sha256": "d623f4c9eff76a3f64a65b520f16783279a7e118953b2a54bbcbba768f2061ed",
+  "init_lora_layers": 250,
+  "max_comp_tokens": 768,
+  "token_budget": 40000,
+  "eval_caps": [
+    768,
+    1024
+  ],
+  "input_sft_count": 794,
+  "retained_sft_count": 751,
+  "dropped_by_comp_cap": 43,
+  "dropped_by_seq_len": 0,
+  "planned_steps": 72,
+  "planned_examples": 144,
+  "planned_completion_tokens": 40214,
+  "max_retained_comp_tokens": 768,
+  "first_batch_problem_ids": [
+    "b3c19a2a98771548",
+    "f57d97655d778b39"
+  ]
+}
