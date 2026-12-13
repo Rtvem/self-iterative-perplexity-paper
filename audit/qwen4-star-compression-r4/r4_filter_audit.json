@@ -1,0 +1,46 @@
+{
+  "n_common": 751,
+  "exact_sha256_matches": 751,
+  "within_common_mean_token_diff": 0.0,
+  "within_common_savings_pct": 0.0,
+  "selection_mean_token_diff": -32.72,
+  "selection_savings_pct": 10.73,
+  "groups": [
+    {
+      "group": "all_794_R3B",
+      "n_problems": 794,
+      "mean_shortest_tokens": 305.01,
+      "median_shortest_tokens": 239.5,
+      "mean_k8_pass_rate": 0.7683,
+      "frac_hard_le_2of8_pct": 12.09,
+      "frac_all_8of8_pct": 47.48,
+      "n_from_R1": 234,
+      "n_from_R2": 276,
+      "n_from_R3": 284
+    },
+    {
+      "group": "retained_751_common",
+      "n_problems": 751,
+      "mean_shortest_tokens": 272.29,
+      "median_shortest_tokens": 225.0,
+      "mean_k8_pass_rate": 0.7951,
+      "frac_hard_le_2of8_pct": 8.92,
+      "frac_all_8of8_pct": 49.93,
+      "n_from_R1": 220,
+      "n_from_R2": 261,
+      "n_from_R3": 270
+    },
+    {
+      "group": "excluded_43_gt768",
+      "n_problems": 43,
+      "mean_shortest_tokens": 876.4,
+      "median_shortest_tokens": 861.0,
+      "mean_k8_pass_rate": 0.2994,
+      "frac_hard_le_2of8_pct": 67.44,
+      "frac_all_8of8_pct": 4.65,
+      "n_from_R1": 14,
+      "n_from_R2": 15,
+      "n_from_R3": 14
+    }
+  ]
+}

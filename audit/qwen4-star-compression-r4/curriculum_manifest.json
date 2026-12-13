@@ -783,5 +783,52 @@
     "ffb2be31275b86a8",
     "ffb574507b7cc4d7",
     "fffa03b80882594e"
-  ]
+  ],
+  "paired_audit_on_751_common": {
+    "n_common": 751,
+    "exact_sha256_matches": 751,
+    "within_common_mean_token_diff": 0.0,
+    "selection_mean_token_diff": -32.72,
+    "selection_pct_of_r3b_mean": -10.73
+  },
+  "excluded_43_profile": {
+    "group": "excluded_43_gt768",
+    "n_problems": 43,
+    "mean_shortest_tokens": 876.4,
+    "median_shortest_tokens": 861.0,
+    "mean_k8_pass_rate": 0.2994,
+    "frac_hard_le_2of8_pct": 67.44,
+    "frac_all_8of8_pct": 4.65,
+    "n_from_R1": 14,
+    "n_from_R2": 15,
+    "n_from_R3": 14
+  },
+  "controlled_two_arm_protocol": {
+    "shared_init_checkpoint": "audit/qwen4-star-sft-r3b-rtx/lora_state.pt",
+    "matched_training_token_budget": 40000,
+    "matched_inference_caps": [
+      768,
+      1024
+    ],
+    "arm_control": {
+      "name": "R4_unfiltered_cont",
+      "dataset": "all_794_R3B",
+      "filter": "none",
+      "purpose": "Isolate effect of extra STaR steps from R3B"
+    },
+    "arm_treatment": {
+      "name": "R4_filtered768_cont",
+      "dataset": "retained_751_common",
+      "filter": "shortest_tokens <= 768",
+      "purpose": "Isolate effect of dropping the 43 >768 items at identical training-token budget"
+    },
+    "paired_metrics": [
+      "mcnemar_exact_p",
+      "paired_diff_ci_95",
+      "truncation_count",
+      "completion_tokens",
+      "wall_seconds"
+    ],
+    "status": "verified_offline_pending_gpu_credits"
+  }
 }
