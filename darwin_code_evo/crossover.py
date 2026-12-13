@@ -201,6 +201,79 @@ def merge_lora_block_choice(
     return sanitize_and_normalize_lora(merged, max_rms=1.0)
 
 
+def _compact_lora_svd(a: torch.Tensor, b: torch.Tensor):
+    """Exact O(d*r^2) compact SVD of B @ A: returns (L [out, r], S [r], R [r, in])."""
+    qa, ra = torch.linalg.qr(a.float().T)
+    pb, rb = torch.linalg.qr(b.float())
+    u, s, vh = torch.linalg.svd(rb @ ra.T, full_matrices=False)
+    return pb @ u, s, vh @ qa.T
+
+
+def merge_lora_svd_block_choice(
+    t_a: Dict[str, torch.Tensor],
+    t_b: Dict[str, torch.Tensor],
+    weight_a: float,
+    weight_b: float,
+    seed: int | None = None,
+    elite_k: int | None = None,
+) -> Dict[str, torch.Tensor]:
+    """Spectral SVD-aligned discrete block choice (Paper I Thm 4.3 + discrete random choice).
+
+    Extracts exact rank-1 singular blocks of each parent's ΔW = B @ A in O(d*r^2),
+    preserves the top-k dominant singular blocks from both near-orthogonal parents
+    without averaging dilution, and applies discrete random choice on the remaining
+    spectral tail modes to fill rank r.
+    """
+    wa = max(1e-6, float(weight_a))
+    wb = max(1e-6, float(weight_b))
+    p_a = wa / (wa + wb)
+    gen = torch.Generator().manual_seed(int(seed)) if seed is not None else None
+    merged: Dict[str, torch.Tensor] = {}
+
+    prefixes = sorted({
+        k.split(".lora_A.")[0] for k in t_a if ".lora_A." in k
+    })
+    handled = set()
+    for prefix in prefixes:
+        ka = next((k for k in t_a if k.startswith(prefix + ".lora_A.")), None)
+        kb = next((k for k in t_a if k.startswith(prefix + ".lora_B.")), None)
+        if ka is None or kb is None:
+            continue
+        handled.update((ka, kb))
+        la, sa, ra = _compact_lora_svd(t_a[ka], t_a[kb])
+        lb, sb, rb = _compact_lora_svd(t_b[ka], t_b[kb])
+        rank = int(sa.shape[0])
+        k_el = max(1, min(rank // 2, 4)) if elite_k is None else max(0, min(rank // 2, int(elite_k)))
+
+        # Keep top k_el dominant singular blocks from each parent intact (zero variance collapse)
+        l_parts = [la[:, :k_el], lb[:, :k_el]]
+        s_parts = [sa[:k_el], sb[:k_el]]
+        r_parts = [ra[:k_el, :], rb[:k_el, :]]
+
+        # Discrete random choice on the remaining rank - 2*k_el spectral tail slots
+        rem = rank - 2 * k_el
+        if rem > 0:
+            mask = torch.rand((rem,), generator=gen, device=sa.device) < p_a
+            l_tail = torch.where(mask[None, :], la[:, k_el:k_el + rem], lb[:, k_el:k_el + rem])
+            s_tail = torch.where(mask, sa[k_el:k_el + rem], sb[k_el:k_el + rem])
+            r_tail = torch.where(mask[:, None], ra[k_el:k_el + rem, :], rb[k_el:k_el + rem, :])
+            l_parts.append(l_tail)
+            s_parts.append(s_tail)
+            r_parts.append(r_tail)
+
+        l_all = torch.cat(l_parts, dim=1)
+        s_all = torch.cat(s_parts, dim=0).clamp_min(0.0).sqrt()
+        r_all = torch.cat(r_parts, dim=0)
+        merged[kb] = (l_all * s_all[None, :]).to(t_a[kb].dtype)
+        merged[ka] = (s_all[:, None] * r_all).to(t_a[ka].dtype)
+
+    for k in sorted(t_a.keys()):
+        if k not in handled:
+            choose_a = bool((torch.rand((1,), generator=gen) < p_a).item())
+            merged[k] = t_a[k].float().clone() if choose_a else t_b[k].float().clone()
+    return sanitize_and_normalize_lora(merged, max_rms=1.0)
+
+
 def merge_lora(
     strategy: str,
     t_a: Dict[str, torch.Tensor],
@@ -209,7 +282,7 @@ def merge_lora(
     weight_b: float,
     seed: int | None = None,
 ) -> Dict[str, torch.Tensor]:
-    """Dispatch LoRA merge by island strategy: `ties_0.5`, `ties_0.3`, `linear`, `tsvm`, `random_choice`, `random_mean`, or `block_choice`."""
+    """Dispatch LoRA merge by island strategy: `ties_0.5`, `ties_0.3`, `linear`, `tsvm`, `random_choice`, `random_mean`, `block_choice`, or `svd_block_choice`."""
     if strategy == "ties_0.5":
         return merge_lora_ties(t_a, t_b, weight_a, weight_b, density=0.5)
     if strategy == "ties_0.3":
@@ -225,6 +298,8 @@ def merge_lora(
         return merge_lora_random_mean(t_a, t_b, weight_a, weight_b, seed=seed)
     if strategy == "block_choice":
         return merge_lora_block_choice(t_a, t_b, weight_a, weight_b, seed=seed)
+    if strategy == "svd_block_choice":
+        return merge_lora_svd_block_choice(t_a, t_b, weight_a, weight_b, seed=seed)
     raise ValueError(f"Unknown merge strategy: {strategy}")
 
 

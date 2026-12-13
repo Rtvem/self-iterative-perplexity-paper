@@ -1,0 +1,189 @@
+{
+  "weights": {
+    "family_rows": [
+      {
+        "family": "gdn_linear_attn",
+        "n_modules": 90,
+        "energy_share_pct": 64.99,
+        "rms_frob_per_mod": 0.5649,
+        "r3b_vs_r3a_norm_ratio": 1.2569,
+        "mean_erank_of_32": 10.17,
+        "top4_sv_energy_pct": 67.61,
+        "mean_cos_r3a_r3b": 0.0336
+      },
+      {
+        "family": "shared_expert_mlp",
+        "n_modules": 120,
+        "energy_share_pct": 17.8,
+        "rms_frob_per_mod": 0.256,
+        "r3b_vs_r3a_norm_ratio": 1.2483,
+        "mean_erank_of_32": 11.19,
+        "top4_sv_energy_pct": 64.39,
+        "mean_cos_r3a_r3b": 0.0242
+      },
+      {
+        "family": "full_attention",
+        "n_modules": 40,
+        "energy_share_pct": 17.21,
+        "rms_frob_per_mod": 0.436,
+        "r3b_vs_r3a_norm_ratio": 1.2509,
+        "mean_erank_of_32": 10.28,
+        "top4_sv_energy_pct": 69.37,
+        "mean_cos_r3a_r3b": 0.025
+      }
+    ],
+    "depth_rows": {
+      "early_0_13": {
+        "n_modules": 87,
+        "energy_share_pct": 40.7,
+        "rms_frob_per_mod": 0.4547
+      },
+      "late_27_39": {
+        "n_modules": 82,
+        "energy_share_pct": 29.66,
+        "rms_frob_per_mod": 0.3998
+      },
+      "mid_14_26": {
+        "n_modules": 81,
+        "energy_share_pct": 29.64,
+        "rms_frob_per_mod": 0.4021
+      }
+    },
+    "pair_cos": {
+      "R1_v1_vs_R2_a": 0.0411,
+      "R1_v1_vs_R3_a": 0.0292,
+      "R1_v1_vs_R3_b": 0.0303,
+      "R2_a_vs_R3_a": 0.0372,
+      "R2_a_vs_R3_b": 0.0395,
+      "R3_a_vs_R3_b": 0.0327
+    }
+  },
+  "failures": {
+    "holdout200_failures": {
+      "frozen": {
+        "n": 200,
+        "solved": 100,
+        "failed": 100,
+        "failed_truncated": 37,
+        "failed_wrong_before_cap": 63,
+        "trunc_share_of_fails_pct": 37.0
+      },
+      "star_sft_r3a": {
+        "n": 200,
+        "solved": 163,
+        "failed": 37,
+        "failed_truncated": 23,
+        "failed_wrong_before_cap": 14,
+        "trunc_share_of_fails_pct": 62.2
+      },
+      "star_sft_r3b": {
+        "n": 200,
+        "solved": 172,
+        "failed": 28,
+        "failed_truncated": 22,
+        "failed_wrong_before_cap": 6,
+        "trunc_share_of_fails_pct": 78.6
+      },
+      "darwin_block_r3axr3b": {
+        "n": 200,
+        "solved": 162,
+        "failed": 38,
+        "failed_truncated": 18,
+        "failed_wrong_before_cap": 20,
+        "trunc_share_of_fails_pct": 47.4
+      },
+      "darwin_avg_r3axr3b": {
+        "n": 200,
+        "solved": 167,
+        "failed": 33,
+        "failed_truncated": 19,
+        "failed_wrong_before_cap": 14,
+        "trunc_share_of_fails_pct": 57.6
+      }
+    },
+    "ood300_failures": {
+      "frozen": {
+        "n": 300,
+        "solved": 159,
+        "failed": 141,
+        "failed_truncated": 30,
+        "failed_wrong_before_cap": 111,
+        "trunc_share_of_fails_pct": 21.3
+      },
+      "star_sft_r3a": {
+        "n": 300,
+        "solved": 246,
+        "failed": 54,
+        "failed_truncated": 20,
+        "failed_wrong_before_cap": 34,
+        "trunc_share_of_fails_pct": 37.0
+      },
+      "star_sft_r3b": {
+        "n": 300,
+        "solved": 252,
+        "failed": 48,
+        "failed_truncated": 26,
+        "failed_wrong_before_cap": 22,
+        "trunc_share_of_fails_pct": 54.2
+      },
+      "darwin_block_r3axr3b": {
+        "n": 300,
+        "solved": 246,
+        "failed": 54,
+        "failed_truncated": 22,
+        "failed_wrong_before_cap": 32,
+        "trunc_share_of_fails_pct": 40.7
+      },
+      "darwin_avg_r3axr3b": {
+        "n": 300,
+        "solved": 237,
+        "failed": 63,
+        "failed_truncated": 26,
+        "failed_wrong_before_cap": 37,
+        "trunc_share_of_fails_pct": 41.3
+      }
+    },
+    "paired_tests": {
+      "ho200_r3b_vs_r3a": {
+        "n": 200,
+        "wins": 16,
+        "losses": 7,
+        "net": 9,
+        "diff_pp": 4.5,
+        "exact_p": 0.09314
+      },
+      "ho200_block_vs_avg": {
+        "n": 200,
+        "wins": 8,
+        "losses": 13,
+        "net": -5,
+        "diff_pp": -2.5,
+        "exact_p": 0.38331
+      },
+      "ood300_r3b_vs_frozen": {
+        "n": 300,
+        "wins": 100,
+        "losses": 7,
+        "net": 93,
+        "diff_pp": 31.0,
+        "exact_p": 0.0
+      },
+      "ood300_r3b_vs_r3a": {
+        "n": 300,
+        "wins": 24,
+        "losses": 18,
+        "net": 6,
+        "diff_pp": 2.0,
+        "exact_p": 0.4408
+      },
+      "ood300_block_vs_avg": {
+        "n": 300,
+        "wins": 22,
+        "losses": 13,
+        "net": 9,
+        "diff_pp": 3.0,
+        "exact_p": 0.17547
+      }
+    }
+  }
+}

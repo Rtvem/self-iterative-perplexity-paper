@@ -58,11 +58,24 @@ class DarwinCrossoverTests(unittest.TestCase):
 
     def test_dispatch_is_deterministic_with_seed(self):
         t_a, t_b = _pair(seed=5)
-        for strategy in ("random_choice", "random_mean", "block_choice"):
+        for strategy in ("random_choice", "random_mean", "block_choice", "svd_block_choice"):
             c1 = merge_lora(strategy, t_a, t_b, 0.7, 0.3, seed=2026)
             c2 = merge_lora(strategy, t_a, t_b, 0.7, 0.3, seed=2026)
             for k in t_a:
                 self.assertTrue(torch.equal(c1[k], c2[k]))
+
+    def test_svd_block_choice_preserves_dominant_orthogonal_modes_of_both_parents(self):
+        gen = torch.Generator().manual_seed(17)
+        u, _ = torch.linalg.qr(torch.randn((64, 8), generator=gen))
+        v, _ = torch.linalg.qr(torch.randn((64, 8), generator=gen))
+        s = torch.tensor([1.0, 0.8, 0.6, 0.5])
+        t_a = {"m.lora_A.weight": s.sqrt()[:, None] * v[:, :4].T, "m.lora_B.weight": u[:, :4] * s.sqrt()[None, :]}
+        t_b = {"m.lora_A.weight": s.sqrt()[:, None] * v[:, 4:].T, "m.lora_B.weight": u[:, 4:] * s.sqrt()[None, :]}
+        child = merge_lora("svd_block_choice", t_a, t_b, 1.0, 1.0, seed=1)
+        dw = child["m.lora_B.weight"].float() @ child["m.lora_A.weight"].float()
+        # Top-2 singular values from BOTH orthogonal parents are preserved with zero dilution!
+        self.assertGreater(float((u[:, 0] @ dw @ v[:, 0]).item()), 0.95)
+        self.assertGreater(float((u[:, 4] @ dw @ v[:, 4]).item()), 0.95)
 
 
 if __name__ == "__main__":
