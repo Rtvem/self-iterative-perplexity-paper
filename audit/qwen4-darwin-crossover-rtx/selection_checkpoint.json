@@ -1,0 +1,8 @@
+{
+  "arm": "random_mean",
+  "step": 2,
+  "top": [
+    "random_mean-g1-c0",
+    "frozen-selection"
+  ]
+}

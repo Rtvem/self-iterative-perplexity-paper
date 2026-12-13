@@ -1,0 +1,11 @@
+{
+  "n_problems": 300,
+  "k": 8,
+  "pass_at_1": 0.7579,
+  "pass_at_k": 0.92,
+  "headroom_pp": 16.21,
+  "n_sft_verified": 276,
+  "n_dpo_mixed_pairs": 123,
+  "total_completion_tokens": 1057537,
+  "wall_seconds": 866.52
+}

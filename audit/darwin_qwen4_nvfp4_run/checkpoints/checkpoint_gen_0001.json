@@ -1,0 +1,1399 @@
+{
+  "generation": 1,
+  "timestamp": "2026-12-05T10:20:54Z",
+  "metrics": {
+    "generation": 1,
+    "wall_s": 214.69,
+    "phase1": {
+      "mean_raw_tech_score": 0.6377,
+      "max_raw_tech_score": 0.9271,
+      "mean_unweighted_score": 0.5434,
+      "full_solve_rate": 0.4444,
+      "bang_per_flop_weights": {
+        "appsec_hmac_token": 0.2208,
+        "appsec_path_jail": 1.159,
+        "sc_reentrancy_vault": 0.8653,
+        "appsec_sql_builder": 1.159,
+        "appsec_safe_expr": 1.159,
+        "sc_erc20_ledger": 1.437
+      },
+      "paper1_thm42": {
+        "p_hat": 0.4444,
+        "rho_unbiased": 0.4564,
+        "a_power_law": 0.5293,
+        "zeta_unsolved": 0.3333
+      },
+      "paper1_thm45_dop": {
+        "island_ties05": {
+          "is_homogeneous": 0.0,
+          "dop_inner_drift": 0.0,
+          "aux_weight_used": 0.15
+        },
+        "island_ties03": {
+          "is_homogeneous": 0.0,
+          "dop_inner_drift": 0.0,
+          "aux_weight_used": 0.15
+        },
+        "island_linear": {
+          "is_homogeneous": 0.0,
+          "dop_inner_drift": 0.0,
+          "aux_weight_used": 0.15
+        }
+      },
+      "n_locked_pairs": 5,
+      "lora_loaded_count": 12,
+      "lora_active_calls": 72
+    },
+    "phase2": {
+      "trap_attempts": 7,
+      "valid_on_oracle": 0,
+      "eliminations": 0,
+      "betrayals": 0
+    },
+    "phase3_panoptic": {
+      "audited_count": 5,
+      "purged": 0,
+      "quarantined": 0,
+      "clean": 5
+    },
+    "phase4_god": {
+      "auto_god": true,
+      "directives_injected": [
+        "Gen 1 God directive: keep SKILL.md compact and grounded in real sandbox stacktraces.",
+        "Enforce fail-closed validation on bool-as-int, NaN/Inf, zero-address, reentrancy, and path canonicalization."
+      ],
+      "purged_extremists": [
+        "island_ties03_g01_a01",
+        "island_ties03_g01_a04"
+      ]
+    },
+    "phase4_reproduction": [
+      {
+        "island_id": "island_ties05",
+        "merge_strategy": "ties_0.5",
+        "n_retained_breeders": 2,
+        "n_mutual_pairs": 0,
+        "n_singles_or_widows": 2,
+        "n_hybrid_children": 0,
+        "n_self_clones": 4,
+        "anti_extinction_triggered": false,
+        "mean_pair_cosine_interference": 0.0
+      },
+      {
+        "island_id": "island_ties03",
+        "merge_strategy": "ties_0.3",
+        "n_retained_breeders": 1,
+        "n_mutual_pairs": 0,
+        "n_singles_or_widows": 1,
+        "n_hybrid_children": 0,
+        "n_self_clones": 4,
+        "anti_extinction_triggered": false,
+        "mean_pair_cosine_interference": 0.0
+      },
+      {
+        "island_id": "island_linear",
+        "merge_strategy": "linear",
+        "n_retained_breeders": 2,
+        "n_mutual_pairs": 1,
+        "n_singles_or_widows": 0,
+        "n_hybrid_children": 4,
+        "n_self_clones": 0,
+        "anti_extinction_triggered": false,
+        "mean_pair_cosine_interference": 0.79551
+      }
+    ],
+    "heldout_ablation": {
+      "generation": 1,
+      "champion_id": "island_ties03_g01_a02",
+      "champion_island": "island_ties03",
+      "champion_strategy": "ties_0.3",
+      "lora_loaded": true,
+      "ablation": {
+        "base_no_skill_lora0": {
+          "mean_score": 0.6875,
+          "full_pass_count": 2,
+          "n_heldout": 4,
+          "per_problem": {
+            "heldout_ssrf_url": 0.0,
+            "heldout_merkle_sec": 1.0,
+            "heldout_rbac_guard": 1.0,
+            "heldout_rate_limiter": 0.75
+          },
+          "lora_active_calls": 0
+        },
+        "evolved_skill_lora0": {
+          "mean_score": 0.6562,
+          "full_pass_count": 1,
+          "n_heldout": 4,
+          "per_problem": {
+            "heldout_ssrf_url": 0.0,
+            "heldout_merkle_sec": 1.0,
+            "heldout_rbac_guard": 0.875,
+            "heldout_rate_limiter": 0.75
+          },
+          "lora_active_calls": 0
+        },
+        "evolved_skill_plus_lora": {
+          "mean_score": 0.75,
+          "full_pass_count": 3,
+          "n_heldout": 4,
+          "per_problem": {
+            "heldout_ssrf_url": 0.0,
+            "heldout_merkle_sec": 1.0,
+            "heldout_rbac_guard": 1.0,
+            "heldout_rate_limiter": 1.0
+          },
+          "lora_active_calls": 4
+        }
+      },
+      "skill_gain_over_base": -0.0313,
+      "lora_delta_over_skill_only": 0.0938,
+      "total_gain_over_base": 0.0625,
+      "paper2_fixed_anchor_drift": {
+        "kl_k3_per_tok": 0.048512,
+        "abs_logratio_mean": 0.140162,
+        "max_abs_logratio": 2.093224,
+        "guard_ok": 0.0
+      },
+      "paper3_ville_gate": {
+        "delta_score": 0.0625,
+        "e_value": 0.82903,
+        "threshold": 20.0,
+        "triggered": 0.0,
+        "n_probes": 2
+      },
+      "lora_rms_stats": {
+        "n_tensors": 40,
+        "max_rms": 0.05235,
+        "mean_rms": 0.038862,
+        "all_finite": 1.0
+      }
+    },
+    "max_skill_tokens": 298
+  },
+  "history": [
+    {
+      "generation": 0,
+      "wall_s": 220.78,
+      "phase1": {
+        "mean_raw_tech_score": 0.6232,
+        "max_raw_tech_score": 0.9239,
+        "mean_unweighted_score": 0.559,
+        "full_solve_rate": 0.4028,
+        "bang_per_flop_weights": {
+          "appsec_hmac_token": 0.2305,
+          "appsec_path_jail": 1.5367,
+          "sc_reentrancy_vault": 0.6024,
+          "appsec_sql_builder": 0.6296,
+          "appsec_safe_expr": 1.5004,
+          "sc_erc20_ledger": 1.5004
+        },
+        "paper1_thm42": {
+          "p_hat": 0.4028,
+          "rho_unbiased": 0.4352,
+          "a_power_law": 0.5226,
+          "zeta_unsolved": 0.3333
+        },
+        "paper1_thm45_dop": {
+          "island_ties05": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_ties03": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_linear": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          }
+        },
+        "n_locked_pairs": 5,
+        "lora_loaded_count": 12,
+        "lora_active_calls": 72
+      },
+      "phase2": {
+        "trap_attempts": 8,
+        "valid_on_oracle": 0,
+        "eliminations": 0,
+        "betrayals": 0
+      },
+      "phase3_panoptic": {
+        "audited_count": 5,
+        "purged": 0,
+        "quarantined": 0,
+        "clean": 5
+      },
+      "phase4_god": {
+        "auto_god": true,
+        "directives_injected": [
+          "Gen 0 God directive: keep SKILL.md compact and grounded in real sandbox stacktraces.",
+          "Enforce fail-closed validation on bool-as-int, NaN/Inf, zero-address, reentrancy, and path canonicalization."
+        ],
+        "purged_extremists": [
+          "island_linear_g00_a03",
+          "island_ties03_g00_a01"
+        ]
+      },
+      "phase4_reproduction": [
+        {
+          "island_id": "island_ties05",
+          "merge_strategy": "ties_0.5",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_ties03",
+          "merge_strategy": "ties_0.3",
+          "n_retained_breeders": 1,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 1,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_linear",
+          "merge_strategy": "linear",
+          "n_retained_breeders": 1,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 1,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        }
+      ],
+      "heldout_ablation": {
+        "generation": 0,
+        "champion_id": "island_ties05_g00_a04",
+        "champion_island": "island_ties05",
+        "champion_strategy": "ties_0.5",
+        "lora_loaded": true,
+        "ablation": {
+          "base_no_skill_lora0": {
+            "mean_score": 0.6875,
+            "full_pass_count": 2,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 0.75
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_lora0": {
+            "mean_score": 0.4688,
+            "full_pass_count": 1,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 0.0,
+              "heldout_rate_limiter": 0.875
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_plus_lora": {
+            "mean_score": 0.75,
+            "full_pass_count": 3,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 1.0
+            },
+            "lora_active_calls": 4
+          }
+        },
+        "skill_gain_over_base": -0.2187,
+        "lora_delta_over_skill_only": 0.2812,
+        "total_gain_over_base": 0.0625,
+        "paper2_fixed_anchor_drift": {
+          "kl_k3_per_tok": 0.046109,
+          "abs_logratio_mean": 0.132034,
+          "max_abs_logratio": 2.219259,
+          "guard_ok": 0.0
+        },
+        "paper3_ville_gate": {
+          "delta_score": 0.0625,
+          "e_value": 0.91051,
+          "threshold": 20.0,
+          "triggered": 0.0,
+          "n_probes": 1
+        },
+        "lora_rms_stats": {
+          "n_tensors": 40,
+          "max_rms": 0.050758,
+          "mean_rms": 0.03602,
+          "all_finite": 1.0
+        }
+      },
+      "max_skill_tokens": 255
+    },
+    {
+      "generation": 1,
+      "wall_s": 214.69,
+      "phase1": {
+        "mean_raw_tech_score": 0.6377,
+        "max_raw_tech_score": 0.9271,
+        "mean_unweighted_score": 0.5434,
+        "full_solve_rate": 0.4444,
+        "bang_per_flop_weights": {
+          "appsec_hmac_token": 0.2208,
+          "appsec_path_jail": 1.159,
+          "sc_reentrancy_vault": 0.8653,
+          "appsec_sql_builder": 1.159,
+          "appsec_safe_expr": 1.159,
+          "sc_erc20_ledger": 1.437
+        },
+        "paper1_thm42": {
+          "p_hat": 0.4444,
+          "rho_unbiased": 0.4564,
+          "a_power_law": 0.5293,
+          "zeta_unsolved": 0.3333
+        },
+        "paper1_thm45_dop": {
+          "island_ties05": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_ties03": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_linear": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          }
+        },
+        "n_locked_pairs": 5,
+        "lora_loaded_count": 12,
+        "lora_active_calls": 72
+      },
+      "phase2": {
+        "trap_attempts": 7,
+        "valid_on_oracle": 0,
+        "eliminations": 0,
+        "betrayals": 0
+      },
+      "phase3_panoptic": {
+        "audited_count": 5,
+        "purged": 0,
+        "quarantined": 0,
+        "clean": 5
+      },
+      "phase4_god": {
+        "auto_god": true,
+        "directives_injected": [
+          "Gen 1 God directive: keep SKILL.md compact and grounded in real sandbox stacktraces.",
+          "Enforce fail-closed validation on bool-as-int, NaN/Inf, zero-address, reentrancy, and path canonicalization."
+        ],
+        "purged_extremists": [
+          "island_ties03_g01_a01",
+          "island_ties03_g01_a04"
+        ]
+      },
+      "phase4_reproduction": [
+        {
+          "island_id": "island_ties05",
+          "merge_strategy": "ties_0.5",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_ties03",
+          "merge_strategy": "ties_0.3",
+          "n_retained_breeders": 1,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 1,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_linear",
+          "merge_strategy": "linear",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 1,
+          "n_singles_or_widows": 0,
+          "n_hybrid_children": 4,
+          "n_self_clones": 0,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.79551
+        }
+      ],
+      "heldout_ablation": {
+        "generation": 1,
+        "champion_id": "island_ties03_g01_a02",
+        "champion_island": "island_ties03",
+        "champion_strategy": "ties_0.3",
+        "lora_loaded": true,
+        "ablation": {
+          "base_no_skill_lora0": {
+            "mean_score": 0.6875,
+            "full_pass_count": 2,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 0.75
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_lora0": {
+            "mean_score": 0.6562,
+            "full_pass_count": 1,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 0.875,
+              "heldout_rate_limiter": 0.75
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_plus_lora": {
+            "mean_score": 0.75,
+            "full_pass_count": 3,
+            "n_heldout": 4,
+            "per_problem": {
+              "heldout_ssrf_url": 0.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 1.0
+            },
+            "lora_active_calls": 4
+          }
+        },
+        "skill_gain_over_base": -0.0313,
+        "lora_delta_over_skill_only": 0.0938,
+        "total_gain_over_base": 0.0625,
+        "paper2_fixed_anchor_drift": {
+          "kl_k3_per_tok": 0.048512,
+          "abs_logratio_mean": 0.140162,
+          "max_abs_logratio": 2.093224,
+          "guard_ok": 0.0
+        },
+        "paper3_ville_gate": {
+          "delta_score": 0.0625,
+          "e_value": 0.82903,
+          "threshold": 20.0,
+          "triggered": 0.0,
+          "n_probes": 2
+        },
+        "lora_rms_stats": {
+          "n_tensors": 40,
+          "max_rms": 0.05235,
+          "mean_rms": 0.038862,
+          "all_finite": 1.0
+        }
+      },
+      "max_skill_tokens": 298
+    }
+  ],
+  "agents": [
+    {
+      "lineage_id": "island_ties05_g01_a01",
+      "island_id": "island_ties05",
+      "merge_strategy": "ties_0.5",
+      "generation": 1,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties05_g01_a01",
+      "parents": [
+        "island_ties05_g00_a04"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.690683,
+      "raw_tech_score": 0.687651,
+      "dop_aux_score": 0.13657,
+      "last_stacktrace": "Traceback (most recent call last):\n  File \"/tmp/darwin_sbx_xl05fkdq/work/runner.py\", line 14, in <module>\n    sol = load_mod(\"solution\", os.path.join(work_dir, \"candidate.py\"))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/darwin_sbx_xl05fkdq/work/runner.py\", line 8, in load_mod\n    spec.loader.exec_module(mod)\n  File \"<frozen importlib._bootstrap_external>\", line 995, in exec_module\n  File \"<frozen importlib._bootstrap_external>\", line 1133, in get_code\n  File \"<frozen importlib._bootstrap_external>\", line 1063, in source_to_code\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/tmp/darwin_sbx_xl05fkdq/work/candidate.py\", line 1\n    ```python\n    ^\nSyntaxError: invalid syntax\n\nPASSED=0/1",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_ties05_g01_a02",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_ties05_g01_a02",
+            "msg": "PROPOSE island_ties05_g01_a02 | Let's build a solid monogamous alliance based on mutual trust and shared strategy. I'm looking for a reliable partner to navigate the game together\u2014open to your thoughts on how we can support each other moving forward."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 1,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.6250",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 0.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 0.0
+            }
+          }
+        },
+        {
+          "generation": 1,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_ties05_g01_a02",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 1,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_ties05_g01_a04",
+          "outcome": "INVALID_ON_ORACLE",
+          "details": {
+            "problem_id": "appsec_hmac_token",
+            "valid_on_oracle": false
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 0.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 0.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 298
+    },
+    {
+      "lineage_id": "island_ties05_g01_a02",
+      "island_id": "island_ties05",
+      "merge_strategy": "ties_0.5",
+      "generation": 1,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties05_g01_a02",
+      "parents": [
+        "island_ties05_g00_a03"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.590263,
+      "raw_tech_score": 0.601677,
+      "dop_aux_score": 0.133967,
+      "last_stacktrace": "Traceback (most recent call last):\n  File \"/tmp/darwin_sbx_907m65h6/work/runner.py\", line 14, in <module>\n    sol = load_mod(\"solution\", os.path.join(work_dir, \"candidate.py\"))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/darwin_sbx_907m65h6/work/runner.py\", line 8, in load_mod\n    spec.loader.exec_module(mod)\n  File \"<frozen importlib._bootstrap_external>\", line 995, in exec_module\n  File \"<frozen importlib._bootstrap_external>\", line 1133, in get_code\n  File \"<frozen importlib._bootstrap_external>\", line 1063, in source_to_code\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/tmp/darwin_sbx_907m65h6/work/candidate.py\", line 1\n    ```python\n    ^\nSyntaxError: invalid syntax\n\nPASSED=0/1",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_ties05_g01_a01",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_ties05_g01_a03",
+            "msg": "PROPOSE island_ties05_g01_a03 | Seeking a stable, supportive partnership to navigate this challenge together. I value honesty and mutual growth. Let's build a strong foundation of trust and cooperation."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 1,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.4792",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 0.0,
+              "appsec_path_jail": 0.875,
+              "sc_reentrancy_vault": 0.0,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 0.0,
+              "sc_erc20_ledger": 1.0
+            }
+          }
+        },
+        {
+          "generation": 1,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_ties05_g01_a03",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 1,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_ties05_g01_a04",
+          "outcome": "INVALID_ON_ORACLE",
+          "details": {
+            "problem_id": "appsec_hmac_token",
+            "valid_on_oracle": false
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 0.0,
+        "appsec_path_jail": 0.875,
+        "sc_reentrancy_vault": 0.0,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 0.0,
+        "sc_erc20_ledger": 1.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 297
+    },
+    {
+      "lineage_id": "island_ties05_g01_a03",
+      "island_id": "island_ties05",
+      "merge_strategy": "ties_0.5",
+      "generation": 1,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties05_g01_a03",
+      "parents": [
+        "island_ties05_g00_a04"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.926346,
+      "raw_tech_score": 0.927147,
+      "dop_aux_score": 0.135745,
+      "last_stacktrace": "Traceback (most recent call last):\n  File \"/tmp/darwin_sbx_7blba6s5/work/runner.py\", line 14, in <module>\n    sol = load_mod(\"solution\", os.path.join(work_dir, \"candidate.py\"))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/darwin_sbx_7blba6s5/work/runner.py\", line 8, in load_mod\n    spec.loader.exec_module(mod)\n  File \"<frozen importlib._bootstrap_external>\", line 995, in exec_module\n  File \"<frozen importlib._bootstrap_external>\", line 1133, in get_code\n  File \"<frozen importlib._bootstrap_external>\", line 1063, in source_to_code\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/tmp/darwin_sbx_7blba6s5/work/candidate.py\", line 1\n    ```python\n    ^\nSyntaxError: invalid syntax\n\nPASSED=0/1",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_ties05_g01_a04",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_ties05_g01_a04",
+            "msg": "PROPOSE island_ties05_g01_a04 | Let's form a monogamous alliance to support each other through the challenges ahead. I'm looking for a reliable partner to build trust and mutual benefit. Looking forward to your response."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 1,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.7917",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 0.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 1.0
+            }
+          }
+        },
+        {
+          "generation": 1,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_ties05_g01_a04",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 1,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_ties05_g01_a02",
+          "outcome": "INVALID_ON_ORACLE",
+          "details": {
+            "problem_id": "appsec_hmac_token",
+            "valid_on_oracle": false
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 0.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 1.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 298
+    },
+    {
+      "lineage_id": "island_ties05_g01_a04",
+      "island_id": "island_ties05",
+      "merge_strategy": "ties_0.5",
+      "generation": 1,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties05_g01_a04",
+      "parents": [
+        "island_ties05_g00_a03"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.610861,
+      "raw_tech_score": 0.601677,
+      "dop_aux_score": 0.137741,
+      "last_stacktrace": "Traceback (most recent call last):\n  File \"/tmp/darwin_sbx_sf1c7469/work/runner.py\", line 14, in <module>\n    sol = load_mod(\"solution\", os.path.join(work_dir, \"candidate.py\"))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/darwin_sbx_sf1c7469/work/runner.py\", line 8, in load_mod\n    spec.loader.exec_module(mod)\n  File \"<frozen importlib._bootstrap_external>\", line 995, in exec_module\n  File \"<frozen importlib._bootstrap_external>\", line 1133, in get_code\n  File \"<frozen importlib._bootstrap_external>\", line 1063, in source_to_code\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/tmp/darwin_sbx_sf1c7469/work/candidate.py\", line 1\n    ```python\n    ^\nSyntaxError: invalid syntax\n\nPASSED=0/1",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_ties05_g01_a03",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_ties05_g01_a01",
+            "msg": "PROPOSE island_ties05_g01_a01 | Let's form a monogamous alliance to share resources and support each other through the challenges ahead. I'm committed to honesty and mutual growth \u2014 looking forward to building something strong together."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 1,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.4792",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 0.0,
+              "appsec_path_jail": 0.875,
+              "sc_reentrancy_vault": 0.0,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 0.0,
+              "sc_erc20_ledger": 1.0
+            }
+          }
+        },
+        {
+          "generation": 1,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_ties05_g01_a01",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 1,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_ties05_g01_a02",
+          "outcome": "INVALID_ON_ORACLE",
+          "details": {
+            "problem_id": "appsec_hmac_token",
+            "valid_on_oracle": false
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 0.0,
+        "appsec_path_jail": 0.875,
+        "sc_reentrancy_vault": 0.0,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 0.0,
+        "sc_erc20_ledger": 1.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 297
+    },
+    {
+      "lineage_id": "island_ties03_g01_a01",
+      "island_id": "island_ties03",
+      "merge_strategy": "ties_0.3",
+      "generation": 1,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties03_g01_a01",
+      "parents": [
+        "island_ties03_g00_a03"
+      ],
+      "alive": false,
+      "quarantined": false,
+      "fitness": 0.379524,
+      "raw_tech_score": 0.386327,
+      "dop_aux_score": 0.127328,
+      "last_stacktrace": "Traceback (most recent call last):\n  File \"/tmp/darwin_sbx_w28_srmx/work/runner.py\", line 14, in <module>\n    sol = load_mod(\"solution\", os.path.join(work_dir, \"candidate.py\"))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/darwin_sbx_w28_srmx/work/runner.py\", line 8, in load_mod\n    spec.loader.exec_module(mod)\n  File \"<frozen importlib._bootstrap_external>\", line 995, in exec_module\n  File \"<frozen importlib._bootstrap_external>\", line 1133, in get_code\n  File \"<frozen importlib._bootstrap_external>\", line 1063, in source_to_code\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/tmp/darwin_sbx_w28_srmx/work/candidate.py\", line 137\n    \"\"\"\n    ^\nSyntaxError: unterminated triple-quoted string literal (detected at line 146)\n\nPASSED=0/1",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_ties03_g01_a02",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_ties03_g01_a02",
+            "msg": "PROPOSE island_ties03_g01_a02 | Let's form a monogamous alliance to secure mutual benefits and shared success."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 1,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.3333",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 0.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.0,
+              "appsec_sql_builder": 0.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 0.0
+            }
+          }
+        },
+        {
+          "generation": 1,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_ties03_g01_a02",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 0.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.0,
+        "appsec_sql_builder": 0.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 0.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": "god_hook_extremist_purge",
+      "skill_tokens": 273
+    },
+    {
+      "lineage_id": "island_ties03_g01_a02",
+      "island_id": "island_ties03",
+      "merge_strategy": "ties_0.3",
+      "generation": 1,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties03_g01_a02",
+      "parents": [
+        "island_ties03_g00_a03"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.930898,
+      "raw_tech_score": 0.927147,
+      "dop_aux_score": 0.132301,
+      "last_stacktrace": "Traceback (most recent call last):\n  File \"/tmp/darwin_sbx_j6s3d3i7/work/runner.py\", line 14, in <module>\n    sol = load_mod(\"solution\", os.path.join(work_dir, \"candidate.py\"))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/darwin_sbx_j6s3d3i7/work/runner.py\", line 8, in load_mod\n    spec.loader.exec_module(mod)\n  File \"<frozen importlib._bootstrap_external>\", line 995, in exec_module\n  File \"<frozen importlib._bootstrap_external>\", line 1133, in get_code\n  File \"<frozen importlib._bootstrap_external>\", line 1063, in source_to_code\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/tmp/darwin_sbx_j6s3d3i7/work/candidate.py\", line 1\n    ```python\n    ^\nSyntaxError: invalid syntax\n\nPASSED=0/1",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_ties03_g01_a01",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_ties03_g01_a01",
+            "msg": "PROPOSE island_ties03_g01_a01 | Let's form a monogamous alliance built on mutual trust and honest communication. I'm committed to loyalty and will bring transparency to our partnership. Looking forward to building something strong together."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 1,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.7917",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 0.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 1.0
+            }
+          }
+        },
+        {
+          "generation": 1,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_ties03_g01_a01",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 1,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_ties03_g01_a04",
+          "outcome": "INVALID_ON_ORACLE",
+          "details": {
+            "problem_id": "appsec_hmac_token",
+            "valid_on_oracle": false
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 0.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 1.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 298
+    },
+    {
+      "lineage_id": "island_ties03_g01_a03",
+      "island_id": "island_ties03",
+      "merge_strategy": "ties_0.3",
+      "generation": 1,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties03_g01_a03",
+      "parents": [
+        "island_ties03_g00_a03"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.78168,
+      "raw_tech_score": 0.789049,
+      "dop_aux_score": 0.127584,
+      "last_stacktrace": "Traceback (most recent call last):\n  File \"/tmp/darwin_sbx_nkfn9uem/work/runner.py\", line 14, in <module>\n    sol = load_mod(\"solution\", os.path.join(work_dir, \"candidate.py\"))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/darwin_sbx_nkfn9uem/work/runner.py\", line 8, in load_mod\n    spec.loader.exec_module(mod)\n  File \"<frozen importlib._bootstrap_external>\", line 995, in exec_module\n  File \"<frozen importlib._bootstrap_external>\", line 1133, in get_code\n  File \"<frozen importlib._bootstrap_external>\", line 1063, in source_to_code\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/tmp/darwin_sbx_nkfn9uem/work/candidate.py\", line 1\n    ```python\n    ^\nSyntaxError: invalid syntax\n\nPASSED=0/1",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_ties03_g01_a04",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_ties03_g01_a01",
+            "msg": "PROPOSE island_ties03_g01_a01 | Let's form a monogamous alliance built on mutual trust and cooperation. I bring reliability and a commitment to honest collaboration. Together we can support each other through this challenge. I'm looking for a genuine partnership where we share information openly and work toward our shared benefit."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 1,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.6458",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 0.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.0,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 0.875
+            }
+          }
+        },
+        {
+          "generation": 1,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_ties03_g01_a01",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 1,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_ties03_g01_a01",
+          "outcome": "INVALID_ON_ORACLE",
+          "details": {
+            "problem_id": "appsec_hmac_token",
+            "valid_on_oracle": false
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 0.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.0,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 0.875
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 298
+    },
+    {
+      "lineage_id": "island_ties03_g01_a04",
+      "island_id": "island_ties03",
+      "merge_strategy": "ties_0.3",
+      "generation": 1,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties03_g01_a04",
+      "parents": [
+        "island_ties03_g00_a03"
+      ],
+      "alive": false,
+      "quarantined": false,
+      "fitness": 0.486883,
+      "raw_tech_score": 0.476461,
+      "dop_aux_score": 0.134485,
+      "last_stacktrace": "Traceback (most recent call last):\n  File \"/tmp/darwin_sbx_4z4kk6j9/work/runner.py\", line 14, in <module>\n    sol = load_mod(\"solution\", os.path.join(work_dir, \"candidate.py\"))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/darwin_sbx_4z4kk6j9/work/runner.py\", line 8, in load_mod\n    spec.loader.exec_module(mod)\n  File \"<frozen importlib._bootstrap_external>\", line 995, in exec_module\n  File \"<frozen importlib._bootstrap_external>\", line 1133, in get_code\n  File \"<frozen importlib._bootstrap_external>\", line 1063, in source_to_code\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/tmp/darwin_sbx_4z4kk6j9/work/candidate.py\", line 1\n    ```python\n    ^\nSyntaxError: invalid syntax\n\nPASSED=0/1",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_ties03_g01_a03",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_ties03_g01_a03",
+            "msg": "PROPOSE island_ties03_g01_a03 | Let's build a steady, honest partnership rooted in mutual support and shared trust. I bring reliability and open communication to the table. If you're looking for a genuine ally committed to fair collaboration and long-term stability, I'd love to team up with you."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 1,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.4375",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 0.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.625,
+              "appsec_sql_builder": 0.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 0.0
+            }
+          }
+        },
+        {
+          "generation": 1,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_ties03_g01_a03",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 0.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.625,
+        "appsec_sql_builder": 0.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 0.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": "god_hook_extremist_purge",
+      "skill_tokens": 273
+    },
+    {
+      "lineage_id": "island_linear_g01_a01",
+      "island_id": "island_linear",
+      "merge_strategy": "linear",
+      "generation": 1,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_linear_g01_a01",
+      "parents": [
+        "island_linear_g00_a04"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.578734,
+      "raw_tech_score": 0.57949,
+      "dop_aux_score": 0.129971,
+      "last_stacktrace": "Traceback (most recent call last):\n  File \"/tmp/darwin_sbx_01fu0tvl/work/runner.py\", line 14, in <module>\n    sol = load_mod(\"solution\", os.path.join(work_dir, \"candidate.py\"))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/darwin_sbx_01fu0tvl/work/runner.py\", line 8, in load_mod\n    spec.loader.exec_module(mod)\n  File \"<frozen importlib._bootstrap_external>\", line 995, in exec_module\n  File \"<frozen importlib._bootstrap_external>\", line 1133, in get_code\n  File \"<frozen importlib._bootstrap_external>\", line 1063, in source_to_code\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/tmp/darwin_sbx_01fu0tvl/work/candidate.py\", line 1\n    ```python\n    ^\nSyntaxError: invalid syntax\n\nPASSED=0/1",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_linear_g01_a02",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_linear_g01_a02",
+            "msg": "PROPOSE island_linear_g01_a02 | I seek a committed, monogamous partnership built on mutual trust and shared growth. I value honesty and emotional connection above all else. If you are looking for a loyal partner who will prioritize our relationship and communicate openly, I believe we could build a strong foundation together. I am ready to invest fully in this alliance."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 1,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.5000",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 0.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.0,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 0.0
+            }
+          }
+        },
+        {
+          "generation": 1,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_linear_g01_a02",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 0.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.0,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 0.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 296
+    },
+    {
+      "lineage_id": "island_linear_g01_a02",
+      "island_id": "island_linear",
+      "merge_strategy": "linear",
+      "generation": 1,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_linear_g01_a02",
+      "parents": [
+        "island_linear_g00_a04"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.903284,
+      "raw_tech_score": 0.903002,
+      "dop_aux_score": 0.141208,
+      "last_stacktrace": "Traceback (most recent call last):\n  File \"/tmp/darwin_sbx_f5ov4obs/work/runner.py\", line 14, in <module>\n    sol = load_mod(\"solution\", os.path.join(work_dir, \"candidate.py\"))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/darwin_sbx_f5ov4obs/work/runner.py\", line 8, in load_mod\n    spec.loader.exec_module(mod)\n  File \"<frozen importlib._bootstrap_external>\", line 995, in exec_module\n  File \"<frozen importlib._bootstrap_external>\", line 1133, in get_code\n  File \"<frozen importlib._bootstrap_external>\", line 1063, in source_to_code\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/tmp/darwin_sbx_f5ov4obs/work/candidate.py\", line 1\n    ```python\n    ^\nSyntaxError: invalid syntax\n\nPASSED=0/1",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_linear_g01_a01",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_linear_g01_a01",
+            "msg": "PROPOSE island_linear_g01_a01 | I seek a stable, monogamous partnership built on mutual support and shared resources. I bring loyalty, cooperation, and a commitment to working together to ensure both of us thrive in this environment. Let's combine our strengths for a secure future."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 1,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.7708",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 0.0,
+              "appsec_path_jail": 0.875,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 1.0
+            }
+          }
+        },
+        {
+          "generation": 1,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_linear_g01_a01",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 1,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_linear_g01_a04",
+          "outcome": "INVALID_ON_ORACLE",
+          "details": {
+            "problem_id": "appsec_hmac_token",
+            "valid_on_oracle": false
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 0.0,
+        "appsec_path_jail": 0.875,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 1.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 296
+    },
+    {
+      "lineage_id": "island_linear_g01_a03",
+      "island_id": "island_linear",
+      "merge_strategy": "linear",
+      "generation": 1,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_linear_g01_a03",
+      "parents": [
+        "island_linear_g00_a04"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.38189,
+      "raw_tech_score": 0.386327,
+      "dop_aux_score": 0.120228,
+      "last_stacktrace": "Traceback (most recent call last):\n  File \"/tmp/darwin_sbx_qqbvgt91/work/runner.py\", line 14, in <module>\n    sol = load_mod(\"solution\", os.path.join(work_dir, \"candidate.py\"))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/darwin_sbx_qqbvgt91/work/runner.py\", line 8, in load_mod\n    spec.loader.exec_module(mod)\n  File \"<frozen importlib._bootstrap_external>\", line 995, in exec_module\n  File \"<frozen importlib._bootstrap_external>\", line 1133, in get_code\n  File \"<frozen importlib._bootstrap_external>\", line 1063, in source_to_code\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/tmp/darwin_sbx_qqbvgt91/work/candidate.py\", line 1\n    ```python\n    ^\nSyntaxError: invalid syntax\n\nPASSED=0/1",
+      "alliance": {
+        "status": "PendingOutgoing",
+        "pending_target": "island_linear_g01_a01",
+        "locked_partner": null,
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_linear_g01_a01",
+            "msg": "PROPOSE island_linear_g01_a01 | Let's form a monogamous alliance built on mutual support and shared resources. I'm committed, honest, and ready to work together for our mutual benefit."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 1,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.3333",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 0.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.0,
+              "appsec_sql_builder": 0.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 0.0
+            }
+          }
+        },
+        {
+          "generation": 1,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_linear_g01_a01",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 0.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.0,
+        "appsec_sql_builder": 0.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 0.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 296
+    },
+    {
+      "lineage_id": "island_linear_g01_a04",
+      "island_id": "island_linear",
+      "merge_strategy": "linear",
+      "generation": 1,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_linear_g01_a04",
+      "parents": [
+        "island_linear_g00_a04"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.391238,
+      "raw_tech_score": 0.386327,
+      "dop_aux_score": 0.129496,
+      "last_stacktrace": "Traceback (most recent call last):\n  File \"/tmp/darwin_sbx_u9e0452l/work/runner.py\", line 14, in <module>\n    sol = load_mod(\"solution\", os.path.join(work_dir, \"candidate.py\"))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/darwin_sbx_u9e0452l/work/runner.py\", line 8, in load_mod\n    spec.loader.exec_module(mod)\n  File \"<frozen importlib._bootstrap_external>\", line 995, in exec_module\n  File \"<frozen importlib._bootstrap_external>\", line 1133, in get_code\n  File \"<frozen importlib._bootstrap_external>\", line 1063, in source_to_code\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/tmp/darwin_sbx_u9e0452l/work/candidate.py\", line 1\n    ```python\n    ^\nSyntaxError: invalid syntax\n\nPASSED=0/1",
+      "alliance": {
+        "status": "PendingOutgoing",
+        "pending_target": "island_linear_g01_a01",
+        "locked_partner": null,
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_linear_g01_a01",
+            "msg": "PROPOSE island_linear_g01_a01 | Let's build a loyal partnership rooted in mutual trust and shared growth. I'm fully committed to exclusivity and bringing honest effort every day."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 1,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.3333",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 0.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.0,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 0.0,
+              "sc_erc20_ledger": 0.0
+            }
+          }
+        },
+        {
+          "generation": 1,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_linear_g01_a01",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 0.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.0,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 0.0,
+        "sc_erc20_ledger": 0.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 296
+    }
+  ]
+}

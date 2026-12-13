@@ -1,0 +1,9 @@
+{
+  "n_problems": 300,
+  "k": 8,
+  "pass_at_1": 0.4854,
+  "pass_at_k": 0.78,
+  "headroom_pp": 29.46,
+  "n_sft_verified": 234,
+  "n_dpo_mixed_pairs": 176
+}

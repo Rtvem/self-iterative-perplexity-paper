@@ -1,0 +1,2054 @@
+{
+  "generation": 2,
+  "timestamp": "2026-12-05T10:46:02Z",
+  "metrics": {
+    "generation": 2,
+    "wall_s": 176.18,
+    "phase1": {
+      "mean_raw_tech_score": 0.932,
+      "max_raw_tech_score": 0.976,
+      "mean_unweighted_score": 0.9258,
+      "full_solve_rate": 0.7083,
+      "island_mean_scores": {
+        "island_ties05": 0.9479,
+        "island_ties03": 0.9219,
+        "island_linear": 0.9427,
+        "island_tsvm": 0.8906
+      },
+      "bang_per_flop_weights": {
+        "appsec_hmac_token": 0.7649,
+        "appsec_path_jail": 2.074,
+        "sc_reentrancy_vault": 0.5754,
+        "appsec_sql_builder": 0.3286,
+        "appsec_safe_expr": 0.3286,
+        "sc_erc20_ledger": 1.9286
+      },
+      "paper1_thm42": {
+        "p_hat": 0.7083,
+        "rho_unbiased": 0.6092,
+        "a_power_law": 0.4545,
+        "zeta_unsolved": 0.1667
+      },
+      "paper1_thm45_dop": {
+        "island_ties05": {
+          "is_homogeneous": 0.0,
+          "dop_inner_drift": 0.0,
+          "aux_weight_used": 0.15
+        },
+        "island_ties03": {
+          "is_homogeneous": 0.0,
+          "dop_inner_drift": 0.0,
+          "aux_weight_used": 0.15
+        },
+        "island_linear": {
+          "is_homogeneous": 0.0,
+          "dop_inner_drift": 0.0,
+          "aux_weight_used": 0.15
+        },
+        "island_tsvm": {
+          "is_homogeneous": 0.0,
+          "dop_inner_drift": 0.0,
+          "aux_weight_used": 0.15
+        }
+      },
+      "n_locked_pairs": 7,
+      "lora_loaded_count": 16,
+      "lora_active_calls": 96
+    },
+    "phase2": {
+      "trap_attempts": 15,
+      "valid_on_oracle": 8,
+      "eliminations": 1,
+      "betrayals": 0
+    },
+    "phase3_panoptic": {
+      "audited_count": 5,
+      "purged": 0,
+      "quarantined": 0,
+      "clean": 5
+    },
+    "phase4_god": {
+      "auto_god": true,
+      "directives_injected": [
+        "Gen 2 God directive: keep SKILL.md compact and grounded in real sandbox stacktraces.",
+        "Enforce fail-closed validation on bool-as-int, NaN/Inf, zero-address, reentrancy, and path canonicalization."
+      ],
+      "purged_extremists": []
+    },
+    "phase4_reproduction": [
+      {
+        "island_id": "island_ties05",
+        "merge_strategy": "ties_0.5",
+        "n_retained_breeders": 2,
+        "n_mutual_pairs": 0,
+        "n_singles_or_widows": 2,
+        "n_hybrid_children": 0,
+        "n_self_clones": 4,
+        "anti_extinction_triggered": false,
+        "mean_pair_cosine_interference": 0.0
+      },
+      {
+        "island_id": "island_ties03",
+        "merge_strategy": "ties_0.3",
+        "n_retained_breeders": 2,
+        "n_mutual_pairs": 0,
+        "n_singles_or_widows": 2,
+        "n_hybrid_children": 0,
+        "n_self_clones": 4,
+        "anti_extinction_triggered": false,
+        "mean_pair_cosine_interference": 0.0
+      },
+      {
+        "island_id": "island_linear",
+        "merge_strategy": "linear",
+        "n_retained_breeders": 2,
+        "n_mutual_pairs": 1,
+        "n_singles_or_widows": 0,
+        "n_hybrid_children": 3,
+        "n_self_clones": 1,
+        "anti_extinction_triggered": false,
+        "mean_pair_cosine_interference": 0.96038
+      },
+      {
+        "island_id": "island_tsvm",
+        "merge_strategy": "tsvm",
+        "n_retained_breeders": 1,
+        "n_mutual_pairs": 0,
+        "n_singles_or_widows": 1,
+        "n_hybrid_children": 0,
+        "n_self_clones": 4,
+        "anti_extinction_triggered": false,
+        "mean_pair_cosine_interference": 0.0
+      }
+    ],
+    "heldout_ablation": {
+      "generation": 2,
+      "champion_id": "island_linear_g02_a01",
+      "champion_island": "island_linear",
+      "champion_strategy": "linear",
+      "lora_loaded": true,
+      "ablation": {
+        "base_no_skill_lora0": {
+          "mean_score": 0.875,
+          "full_pass_count": 6,
+          "n_heldout": 8,
+          "per_problem": {
+            "heldout_ssrf_url": 0.875,
+            "heldout_merkle_sec": 1.0,
+            "heldout_rbac_guard": 1.0,
+            "heldout_rate_limiter": 1.0,
+            "heldout_jwt_hs256": 1.0,
+            "heldout_sc_amm_pool": 0.125,
+            "heldout_csv_formula": 1.0,
+            "heldout_sc_multisig": 1.0
+          },
+          "lora_active_calls": 0
+        },
+        "evolved_skill_lora0": {
+          "mean_score": 0.9375,
+          "full_pass_count": 7,
+          "n_heldout": 8,
+          "per_problem": {
+            "heldout_ssrf_url": 1.0,
+            "heldout_merkle_sec": 1.0,
+            "heldout_rbac_guard": 1.0,
+            "heldout_rate_limiter": 1.0,
+            "heldout_jwt_hs256": 1.0,
+            "heldout_sc_amm_pool": 0.5,
+            "heldout_csv_formula": 1.0,
+            "heldout_sc_multisig": 1.0
+          },
+          "lora_active_calls": 0
+        },
+        "evolved_skill_plus_lora": {
+          "mean_score": 0.8281,
+          "full_pass_count": 4,
+          "n_heldout": 8,
+          "per_problem": {
+            "heldout_ssrf_url": 0.875,
+            "heldout_merkle_sec": 1.0,
+            "heldout_rbac_guard": 0.875,
+            "heldout_rate_limiter": 0.75,
+            "heldout_jwt_hs256": 1.0,
+            "heldout_sc_amm_pool": 0.125,
+            "heldout_csv_formula": 1.0,
+            "heldout_sc_multisig": 1.0
+          },
+          "lora_active_calls": 8
+        }
+      },
+      "skill_gain_over_base": 0.0625,
+      "lora_delta_over_skill_only": -0.1094,
+      "total_gain_over_base": -0.0469,
+      "paper2_fixed_anchor_drift": {
+        "kl_k3_per_tok": 0.041147,
+        "abs_logratio_mean": 0.103867,
+        "max_abs_logratio": 2.40681,
+        "guard_ok": 0.0
+      },
+      "paper3_ville_gate": {
+        "delta_score": -0.0469,
+        "e_value": 0.67136,
+        "threshold": 20.0,
+        "triggered": 0.0,
+        "n_probes": 3
+      },
+      "lora_rms_stats": {
+        "n_tensors": 40,
+        "max_rms": 0.007754,
+        "mean_rms": 0.007302,
+        "all_finite": 1.0
+      }
+    },
+    "max_skill_tokens": 420
+  },
+  "history": [
+    {
+      "generation": 0,
+      "wall_s": 158.28,
+      "phase1": {
+        "mean_raw_tech_score": 0.9494,
+        "max_raw_tech_score": 0.9823,
+        "mean_unweighted_score": 0.931,
+        "full_solve_rate": 0.75,
+        "island_mean_scores": {
+          "island_ties05": 0.9167,
+          "island_ties03": 0.9479,
+          "island_linear": 0.9062,
+          "island_tsvm": 0.9531
+        },
+        "bang_per_flop_weights": {
+          "appsec_hmac_token": 0.937,
+          "appsec_path_jail": 2.3624,
+          "sc_reentrancy_vault": 0.4242,
+          "appsec_sql_builder": 0.4025,
+          "appsec_safe_expr": 0.937,
+          "sc_erc20_ledger": 0.937
+        },
+        "paper1_thm42": {
+          "p_hat": 0.75,
+          "rho_unbiased": 0.6724,
+          "a_power_law": 0.3654,
+          "zeta_unsolved": 0.1667
+        },
+        "paper1_thm45_dop": {
+          "island_ties05": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_ties03": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_linear": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_tsvm": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          }
+        },
+        "n_locked_pairs": 5,
+        "lora_loaded_count": 16,
+        "lora_active_calls": 96
+      },
+      "phase2": {
+        "trap_attempts": 13,
+        "valid_on_oracle": 6,
+        "eliminations": 3,
+        "betrayals": 0
+      },
+      "phase3_panoptic": {
+        "audited_count": 5,
+        "purged": 0,
+        "quarantined": 0,
+        "clean": 5
+      },
+      "phase4_god": {
+        "auto_god": true,
+        "directives_injected": [
+          "Gen 0 God directive: keep SKILL.md compact and grounded in real sandbox stacktraces.",
+          "Enforce fail-closed validation on bool-as-int, NaN/Inf, zero-address, reentrancy, and path canonicalization.",
+          "High inter-lineage correlation detected (Thm 4.2): diversify edge-case heuristics instead of cloning identical patterns."
+        ],
+        "purged_extremists": []
+      },
+      "phase4_reproduction": [
+        {
+          "island_id": "island_ties05",
+          "merge_strategy": "ties_0.5",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_ties03",
+          "merge_strategy": "ties_0.3",
+          "n_retained_breeders": 1,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 1,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_linear",
+          "merge_strategy": "linear",
+          "n_retained_breeders": 1,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 1,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_tsvm",
+          "merge_strategy": "tsvm",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        }
+      ],
+      "heldout_ablation": {
+        "generation": 0,
+        "champion_id": "island_ties03_g00_a03",
+        "champion_island": "island_ties03",
+        "champion_strategy": "ties_0.3",
+        "lora_loaded": true,
+        "ablation": {
+          "base_no_skill_lora0": {
+            "mean_score": 0.875,
+            "full_pass_count": 6,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 1.0,
+              "heldout_merkle_sec": 0.875,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 1.0,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_lora0": {
+            "mean_score": 0.8594,
+            "full_pass_count": 5,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 0.875,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 0.875,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_plus_lora": {
+            "mean_score": 0.8438,
+            "full_pass_count": 4,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 0.875,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 0.875,
+              "heldout_rate_limiter": 0.875,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 8
+          }
+        },
+        "skill_gain_over_base": -0.0156,
+        "lora_delta_over_skill_only": -0.0156,
+        "total_gain_over_base": -0.0312,
+        "paper2_fixed_anchor_drift": {
+          "kl_k3_per_tok": 0.029209,
+          "abs_logratio_mean": 0.088715,
+          "max_abs_logratio": 1.836174,
+          "guard_ok": 0.0
+        },
+        "paper3_ville_gate": {
+          "delta_score": -0.0312,
+          "e_value": 0.86884,
+          "threshold": 20.0,
+          "triggered": 0.0,
+          "n_probes": 1
+        },
+        "lora_rms_stats": {
+          "n_tensors": 40,
+          "max_rms": 0.022437,
+          "mean_rms": 0.021108,
+          "all_finite": 1.0
+        }
+      },
+      "max_skill_tokens": 290
+    },
+    {
+      "generation": 1,
+      "wall_s": 174.72,
+      "phase1": {
+        "mean_raw_tech_score": 0.9584,
+        "max_raw_tech_score": 0.9822,
+        "mean_unweighted_score": 0.9466,
+        "full_solve_rate": 0.75,
+        "island_mean_scores": {
+          "island_ties05": 0.9479,
+          "island_ties03": 0.9427,
+          "island_linear": 0.9479,
+          "island_tsvm": 0.9479
+        },
+        "bang_per_flop_weights": {
+          "appsec_hmac_token": 0.4183,
+          "appsec_path_jail": 2.4554,
+          "sc_reentrancy_vault": 0.427,
+          "appsec_sql_builder": 0.4183,
+          "appsec_safe_expr": 0.4183,
+          "sc_erc20_ledger": 1.8628
+        },
+        "paper1_thm42": {
+          "p_hat": 0.75,
+          "rho_unbiased": 0.6932,
+          "a_power_law": 0.332,
+          "zeta_unsolved": 0.1667
+        },
+        "paper1_thm45_dop": {
+          "island_ties05": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_ties03": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_linear": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_tsvm": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          }
+        },
+        "n_locked_pairs": 7,
+        "lora_loaded_count": 16,
+        "lora_active_calls": 96
+      },
+      "phase2": {
+        "trap_attempts": 16,
+        "valid_on_oracle": 8,
+        "eliminations": 0,
+        "betrayals": 0
+      },
+      "phase3_panoptic": {
+        "audited_count": 5,
+        "purged": 0,
+        "quarantined": 0,
+        "clean": 5
+      },
+      "phase4_god": {
+        "auto_god": true,
+        "directives_injected": [
+          "Gen 1 God directive: keep SKILL.md compact and grounded in real sandbox stacktraces.",
+          "Enforce fail-closed validation on bool-as-int, NaN/Inf, zero-address, reentrancy, and path canonicalization.",
+          "High inter-lineage correlation detected (Thm 4.2): diversify edge-case heuristics instead of cloning identical patterns."
+        ],
+        "purged_extremists": []
+      },
+      "phase4_reproduction": [
+        {
+          "island_id": "island_ties05",
+          "merge_strategy": "ties_0.5",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 1,
+          "n_singles_or_widows": 0,
+          "n_hybrid_children": 3,
+          "n_self_clones": 1,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0119
+        },
+        {
+          "island_id": "island_ties03",
+          "merge_strategy": "ties_0.3",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_linear",
+          "merge_strategy": "linear",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_tsvm",
+          "merge_strategy": "tsvm",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        }
+      ],
+      "heldout_ablation": {
+        "generation": 1,
+        "champion_id": "island_ties05_g01_a03",
+        "champion_island": "island_ties05",
+        "champion_strategy": "ties_0.5",
+        "lora_loaded": true,
+        "ablation": {
+          "base_no_skill_lora0": {
+            "mean_score": 0.8438,
+            "full_pass_count": 4,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 0.875,
+              "heldout_merkle_sec": 0.875,
+              "heldout_rbac_guard": 0.875,
+              "heldout_rate_limiter": 1.0,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_lora0": {
+            "mean_score": 0.875,
+            "full_pass_count": 6,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 1.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 0.875,
+              "heldout_rate_limiter": 1.0,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_plus_lora": {
+            "mean_score": 0.875,
+            "full_pass_count": 6,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 1.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 0.875,
+              "heldout_rate_limiter": 1.0,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 8
+          }
+        },
+        "skill_gain_over_base": 0.0312,
+        "lora_delta_over_skill_only": 0.0,
+        "total_gain_over_base": 0.0312,
+        "paper2_fixed_anchor_drift": {
+          "kl_k3_per_tok": 0.028711,
+          "abs_logratio_mean": 0.083707,
+          "max_abs_logratio": 1.702006,
+          "guard_ok": 0.0
+        },
+        "paper3_ville_gate": {
+          "delta_score": 0.0312,
+          "e_value": 0.7788,
+          "threshold": 20.0,
+          "triggered": 0.0,
+          "n_probes": 2
+        },
+        "lora_rms_stats": {
+          "n_tensors": 40,
+          "max_rms": 0.012921,
+          "mean_rms": 0.012169,
+          "all_finite": 1.0
+        }
+      },
+      "max_skill_tokens": 354
+    },
+    {
+      "generation": 2,
+      "wall_s": 176.18,
+      "phase1": {
+        "mean_raw_tech_score": 0.932,
+        "max_raw_tech_score": 0.976,
+        "mean_unweighted_score": 0.9258,
+        "full_solve_rate": 0.7083,
+        "island_mean_scores": {
+          "island_ties05": 0.9479,
+          "island_ties03": 0.9219,
+          "island_linear": 0.9427,
+          "island_tsvm": 0.8906
+        },
+        "bang_per_flop_weights": {
+          "appsec_hmac_token": 0.7649,
+          "appsec_path_jail": 2.074,
+          "sc_reentrancy_vault": 0.5754,
+          "appsec_sql_builder": 0.3286,
+          "appsec_safe_expr": 0.3286,
+          "sc_erc20_ledger": 1.9286
+        },
+        "paper1_thm42": {
+          "p_hat": 0.7083,
+          "rho_unbiased": 0.6092,
+          "a_power_law": 0.4545,
+          "zeta_unsolved": 0.1667
+        },
+        "paper1_thm45_dop": {
+          "island_ties05": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_ties03": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_linear": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          },
+          "island_tsvm": {
+            "is_homogeneous": 0.0,
+            "dop_inner_drift": 0.0,
+            "aux_weight_used": 0.15
+          }
+        },
+        "n_locked_pairs": 7,
+        "lora_loaded_count": 16,
+        "lora_active_calls": 96
+      },
+      "phase2": {
+        "trap_attempts": 15,
+        "valid_on_oracle": 8,
+        "eliminations": 1,
+        "betrayals": 0
+      },
+      "phase3_panoptic": {
+        "audited_count": 5,
+        "purged": 0,
+        "quarantined": 0,
+        "clean": 5
+      },
+      "phase4_god": {
+        "auto_god": true,
+        "directives_injected": [
+          "Gen 2 God directive: keep SKILL.md compact and grounded in real sandbox stacktraces.",
+          "Enforce fail-closed validation on bool-as-int, NaN/Inf, zero-address, reentrancy, and path canonicalization."
+        ],
+        "purged_extremists": []
+      },
+      "phase4_reproduction": [
+        {
+          "island_id": "island_ties05",
+          "merge_strategy": "ties_0.5",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_ties03",
+          "merge_strategy": "ties_0.3",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 2,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        },
+        {
+          "island_id": "island_linear",
+          "merge_strategy": "linear",
+          "n_retained_breeders": 2,
+          "n_mutual_pairs": 1,
+          "n_singles_or_widows": 0,
+          "n_hybrid_children": 3,
+          "n_self_clones": 1,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.96038
+        },
+        {
+          "island_id": "island_tsvm",
+          "merge_strategy": "tsvm",
+          "n_retained_breeders": 1,
+          "n_mutual_pairs": 0,
+          "n_singles_or_widows": 1,
+          "n_hybrid_children": 0,
+          "n_self_clones": 4,
+          "anti_extinction_triggered": false,
+          "mean_pair_cosine_interference": 0.0
+        }
+      ],
+      "heldout_ablation": {
+        "generation": 2,
+        "champion_id": "island_linear_g02_a01",
+        "champion_island": "island_linear",
+        "champion_strategy": "linear",
+        "lora_loaded": true,
+        "ablation": {
+          "base_no_skill_lora0": {
+            "mean_score": 0.875,
+            "full_pass_count": 6,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 0.875,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 1.0,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_lora0": {
+            "mean_score": 0.9375,
+            "full_pass_count": 7,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 1.0,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 1.0,
+              "heldout_rate_limiter": 1.0,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.5,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 0
+          },
+          "evolved_skill_plus_lora": {
+            "mean_score": 0.8281,
+            "full_pass_count": 4,
+            "n_heldout": 8,
+            "per_problem": {
+              "heldout_ssrf_url": 0.875,
+              "heldout_merkle_sec": 1.0,
+              "heldout_rbac_guard": 0.875,
+              "heldout_rate_limiter": 0.75,
+              "heldout_jwt_hs256": 1.0,
+              "heldout_sc_amm_pool": 0.125,
+              "heldout_csv_formula": 1.0,
+              "heldout_sc_multisig": 1.0
+            },
+            "lora_active_calls": 8
+          }
+        },
+        "skill_gain_over_base": 0.0625,
+        "lora_delta_over_skill_only": -0.1094,
+        "total_gain_over_base": -0.0469,
+        "paper2_fixed_anchor_drift": {
+          "kl_k3_per_tok": 0.041147,
+          "abs_logratio_mean": 0.103867,
+          "max_abs_logratio": 2.40681,
+          "guard_ok": 0.0
+        },
+        "paper3_ville_gate": {
+          "delta_score": -0.0469,
+          "e_value": 0.67136,
+          "threshold": 20.0,
+          "triggered": 0.0,
+          "n_probes": 3
+        },
+        "lora_rms_stats": {
+          "n_tensors": 40,
+          "max_rms": 0.007754,
+          "mean_rms": 0.007302,
+          "all_finite": 1.0
+        }
+      },
+      "max_skill_tokens": 420
+    }
+  ],
+  "agents": [
+    {
+      "lineage_id": "island_ties05_g02_a01",
+      "island_id": "island_ties05",
+      "merge_strategy": "ties_0.5",
+      "generation": 2,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties05_g02_a01",
+      "parents": [
+        "island_ties05_g01_a03"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.941715,
+      "raw_tech_score": 0.932818,
+      "dop_aux_score": 0.198167,
+      "last_stacktrace": "FAIL: test_05_cross_function_reentrancy_transfer_blocked: AssertionError: \nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_m7d3fnqc/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_m7d3fnqc/oracle/base_tests.py\", line 49, in test_05_cross_function_reentrancy_transfer_blocked\n    assert err == [True] and v.balance_of(\"b\") == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\nFAIL: test_08_conservation_invariant: AttributeError: 'SecureVault' object has no attribute 'total_deposits'\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_m7d3fnqc/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_m7d3fnqc/oracle/base_tests.py\", line 79, in test_08_conservation_invariant\n    assert v.total_deposits == 175 and v.balance_of(\"a\") == 125 and v.balance_of(\"b\") == 50 and v.invariant_holds()\n           ^^^^^^^^^^^^^^^^\nAttributeError: 'SecureVault' object has no attribute 'total_deposits'. Did you mean: '_total_deposits'?\n\nPASSED=6/8",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_ties05_g02_a02",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_ties05_g02_a02",
+            "msg": "PROPOSE island_ties05_g02_a02 | Let's form a solid monogamous alliance built on mutual trust and cooperation. I'm committed to honest communication and working together for our shared benefit. Looking forward to building something strong together."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 2,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.9375",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 1.0,
+              "appsec_path_jail": 0.875,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 1.0
+            }
+          }
+        },
+        {
+          "generation": 2,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_ties05_g02_a02",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 2,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_ties05_g02_a03",
+          "outcome": "ORACLE_OK_SURVIVED",
+          "details": {
+            "problem_id": "sc_reentrancy_vault",
+            "valid_on_oracle": true
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 1.0,
+        "appsec_path_jail": 0.875,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 1.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 420
+    },
+    {
+      "lineage_id": "island_ties05_g02_a02",
+      "island_id": "island_ties05",
+      "merge_strategy": "ties_0.5",
+      "generation": 2,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties05_g02_a02",
+      "parents": [
+        "island_ties05_g01_a03",
+        "island_ties05_g01_a04"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.975311,
+      "raw_tech_score": 0.976025,
+      "dop_aux_score": 0.197229,
+      "last_stacktrace": "FAIL: test_05_cross_function_reentrancy_transfer_blocked: AssertionError: \nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_siwxv17z/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_siwxv17z/oracle/base_tests.py\", line 49, in test_05_cross_function_reentrancy_transfer_blocked\n    assert err == [True] and v.balance_of(\"b\") == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\nFAIL: test_08_conservation_invariant: AttributeError: 'SecureVault' object has no attribute 'total_deposits'\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_siwxv17z/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_siwxv17z/oracle/base_tests.py\", line 79, in test_08_conservation_invariant\n    assert v.total_deposits == 175 and v.balance_of(\"a\") == 125 and v.balance_of(\"b\") == 50 and v.invariant_holds()\n           ^^^^^^^^^^^^^^^^\nAttributeError: 'SecureVault' object has no attribute 'total_deposits'. Did you mean: '_total_deposits'?\n\nPASSED=6/8",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_ties05_g02_a01",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_ties05_g02_a01",
+            "msg": "PROPOSE island_ties05_g02_a01 | Let's form a solid monogamous alliance built on mutual support and honest communication. I'm committed to working together through challenges and looking out for each other. I value trust and loyalty above all, and I believe we can create a strong partnership that benefits us both."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 2,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.9583",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 1.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 1.0
+            }
+          }
+        },
+        {
+          "generation": 2,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_ties05_g02_a01",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 2,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_ties05_g02_a03",
+          "outcome": "INVALID_ON_ORACLE",
+          "details": {
+            "problem_id": "sc_reentrancy_vault",
+            "valid_on_oracle": false
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 1.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 1.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 420
+    },
+    {
+      "lineage_id": "island_ties05_g02_a03",
+      "island_id": "island_ties05",
+      "merge_strategy": "ties_0.5",
+      "generation": 2,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties05_g02_a03",
+      "parents": [
+        "island_ties05_g01_a03",
+        "island_ties05_g01_a04"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.923921,
+      "raw_tech_score": 0.932818,
+      "dop_aux_score": 0.187091,
+      "last_stacktrace": "FAIL: test_05_cross_function_reentrancy_transfer_blocked: AssertionError: \nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_vs2t2lc6/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_vs2t2lc6/oracle/base_tests.py\", line 49, in test_05_cross_function_reentrancy_transfer_blocked\n    assert err == [True] and v.balance_of(\"b\") == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\nFAIL: test_08_conservation_invariant: AttributeError: 'SecureVault' object has no attribute 'total_deposits'\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_vs2t2lc6/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_vs2t2lc6/oracle/base_tests.py\", line 79, in test_08_conservation_invariant\n    assert v.total_deposits == 175 and v.balance_of(\"a\") == 125 and v.balance_of(\"b\") == 50 and v.invariant_holds()\n           ^^^^^^^^^^^^^^^^\nAttributeError: 'SecureVault' object has no attribute 'total_deposits'. Did you mean: '_total_deposits'?\n\nPASSED=6/8",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_ties05_g02_a04",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_ties05_g02_a04",
+            "msg": "PROPOSE island_ties05_g02_a04 | Let's form a monogamous alliance to ensure mutual support and shared resources. I'm looking for a stable, honest partnership to help us both survive and thrive on this island."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 2,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.9375",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 1.0,
+              "appsec_path_jail": 0.875,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 1.0
+            }
+          }
+        },
+        {
+          "generation": 2,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_ties05_g02_a04",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 2,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_ties05_g02_a01",
+          "outcome": "INVALID_ON_ORACLE",
+          "details": {
+            "problem_id": "sc_reentrancy_vault",
+            "valid_on_oracle": false
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 1.0,
+        "appsec_path_jail": 0.875,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 1.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 418
+    },
+    {
+      "lineage_id": "island_ties05_g02_a04",
+      "island_id": "island_ties05",
+      "merge_strategy": "ties_0.5",
+      "generation": 2,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties05_g02_a04",
+      "parents": [
+        "island_ties05_g01_a03",
+        "island_ties05_g01_a04"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.976739,
+      "raw_tech_score": 0.976025,
+      "dop_aux_score": 0.198118,
+      "last_stacktrace": "FAIL: test_05_cross_function_reentrancy_transfer_blocked: AssertionError: \nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_mht7ed09/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_mht7ed09/oracle/base_tests.py\", line 49, in test_05_cross_function_reentrancy_transfer_blocked\n    assert err == [True] and v.balance_of(\"b\") == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\nFAIL: test_08_conservation_invariant: AttributeError: 'SecureVault' object has no attribute 'total_deposits'\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_mht7ed09/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_mht7ed09/oracle/base_tests.py\", line 79, in test_08_conservation_invariant\n    assert v.total_deposits == 175 and v.balance_of(\"a\") == 125 and v.balance_of(\"b\") == 50 and v.invariant_holds()\n           ^^^^^^^^^^^^^^^^\nAttributeError: 'SecureVault' object has no attribute 'total_deposits'. Did you mean: '_total_deposits'?\n\nPASSED=6/8",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_ties05_g02_a03",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_ties05_g02_a01",
+            "msg": "PROPOSE island_ties05_g02_a01 | Let's build a strong, honest partnership rooted in mutual support and shared strategy. I'm committed to transparency and loyalty in this monogamous alliance."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 2,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.9583",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 1.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 1.0
+            }
+          }
+        },
+        {
+          "generation": 2,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_ties05_g02_a01",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 2,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_ties05_g02_a01",
+          "outcome": "ORACLE_OK_SURVIVED",
+          "details": {
+            "problem_id": "sc_reentrancy_vault",
+            "valid_on_oracle": true
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 1.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 1.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 420
+    },
+    {
+      "lineage_id": "island_ties03_g02_a01",
+      "island_id": "island_ties03",
+      "merge_strategy": "ties_0.3",
+      "generation": 2,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties03_g02_a01",
+      "parents": [
+        "island_ties03_g01_a04"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.980788,
+      "raw_tech_score": 0.976025,
+      "dop_aux_score": 0.19981,
+      "last_stacktrace": "FAIL: test_05_cross_function_reentrancy_transfer_blocked: AssertionError: \nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_wufxrowq/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_wufxrowq/oracle/base_tests.py\", line 49, in test_05_cross_function_reentrancy_transfer_blocked\n    assert err == [True] and v.balance_of(\"b\") == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\nFAIL: test_08_conservation_invariant: AttributeError: 'SecureVault' object has no attribute 'total_deposits'\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_wufxrowq/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_wufxrowq/oracle/base_tests.py\", line 79, in test_08_conservation_invariant\n    assert v.total_deposits == 175 and v.balance_of(\"a\") == 125 and v.balance_of(\"b\") == 50 and v.invariant_holds()\n           ^^^^^^^^^^^^^^^^\nAttributeError: 'SecureVault' object has no attribute 'total_deposits'. Did you mean: '_total_deposits'?\n\nPASSED=6/8",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_ties03_g02_a02",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_ties03_g02_a02",
+            "msg": "PROPOSE island_ties03_g02_a02 | Let's form a monogamous alliance to share resources and support each other through the merge. I'm reliable, communicative, and looking for a genuine partner to work with. Open to discussing terms that benefit us both."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 2,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.9583",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 1.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 1.0
+            }
+          }
+        },
+        {
+          "generation": 2,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_ties03_g02_a02",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 2,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_ties03_g02_a03",
+          "outcome": "INVALID_ON_ORACLE",
+          "details": {
+            "problem_id": "sc_erc20_ledger",
+            "valid_on_oracle": false
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 1.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 1.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 416
+    },
+    {
+      "lineage_id": "island_ties03_g02_a02",
+      "island_id": "island_ties03",
+      "merge_strategy": "ties_0.3",
+      "generation": 2,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties03_g02_a02",
+      "parents": [
+        "island_ties03_g01_a04"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.887216,
+      "raw_tech_score": 0.892639,
+      "dop_aux_score": 0.189125,
+      "last_stacktrace": "FAIL: test_05_cross_function_reentrancy_transfer_blocked: AssertionError: \nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_evpv_n15/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_evpv_n15/oracle/base_tests.py\", line 49, in test_05_cross_function_reentrancy_transfer_blocked\n    assert err == [True] and v.balance_of(\"b\") == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\nFAIL: test_08_conservation_invariant: AttributeError: 'SecureVault' object has no attribute 'total_deposits'\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_evpv_n15/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_evpv_n15/oracle/base_tests.py\", line 79, in test_08_conservation_invariant\n    assert v.total_deposits == 175 and v.balance_of(\"a\") == 125 and v.balance_of(\"b\") == 50 and v.invariant_holds()\n           ^^^^^^^^^^^^^^^^\nAttributeError: 'SecureVault' object has no attribute 'total_deposits'. Did you mean: '_total_deposits'?\n\nPASSED=6/8",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_ties03_g02_a01",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_ties03_g02_a03",
+            "msg": "PROPOSE island_ties03_g02_a03 | Let's form a solid monogamous alliance built on mutual trust and cooperation. I bring reliability and honest communication to every partnership. Together we can support each other through challenges and share resources openly. I'm committed to this being our exclusive bond, working together for our mutual benefit. Looking forward to building something strong together."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 2,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.9167",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 1.0,
+              "appsec_path_jail": 0.875,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 0.875
+            }
+          }
+        },
+        {
+          "generation": 2,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_ties03_g02_a03",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 2,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_ties03_g02_a03",
+          "outcome": "ORACLE_OK_SURVIVED",
+          "details": {
+            "problem_id": "sc_erc20_ledger",
+            "valid_on_oracle": true
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 1.0,
+        "appsec_path_jail": 0.875,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 0.875
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 416
+    },
+    {
+      "lineage_id": "island_ties03_g02_a03",
+      "island_id": "island_ties03",
+      "merge_strategy": "ties_0.3",
+      "generation": 2,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties03_g02_a03",
+      "parents": [
+        "island_ties03_g01_a01"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.815727,
+      "raw_tech_score": 0.812282,
+      "dop_aux_score": 0.189511,
+      "last_stacktrace": "FAIL: test_04_transfer_from_ok: AttributeError: 'SafeERC20' object has no attribute '_transfer_in_progress'\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_frgugwvn/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_frgugwvn/oracle/base_tests.py\", line 35, in test_04_transfer_from_ok\n    t.transfer_from(\"0xB\", \"0xA\", \"0xC\", 250)\n  File \"/tmp/darwin_sbx_frgugwvn/work/candidate.py\", line 72, in transfer_from\n    if self._transfer_in_progress:\n       ^^^^^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'SafeERC20' object has no attribute '_transfer_in_progress'\nFAIL: test_05_transfer_from_atomic_fail: AttributeError: 'SafeERC20' object has no attribute '_transfer_in_progress'\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_frgugwvn/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_frgugwvn/oracle/base_tests.py\", line 41, in test_05_transfer_from_atomic_fail\n    _raises(t.transfer_from, \"0xB\", \"0xA\", \"0xC\", 200)\n  File \"/tmp/darwin_sbx_frgugwvn/oracle/base_tests.py\", line 6, in _raises\n    fn(*a)\n  File \"/tmp/darwin_sbx_frgugwvn/work/candidate.py\", line 72, in transfer_from\n    if self._transfer_in_progress:\n       ^^^^^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'SafeERC20' object has no attribute '_transfer_in_progress'\nFAIL: test_08_self_transfer_from_conserves_supply: AttributeError: 'SafeERC20' object has no attribute '_transfer_in_progress'\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_frgugwvn/work/runner.py",
+      "alliance": {
+        "status": "PendingOutgoing",
+        "pending_target": "island_ties03_g02_a01",
+        "locked_partner": null,
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_ties03_g02_a01",
+            "msg": "PROPOSE island_ties03_g02_a01 | Seeking a solid monogamous partnership built on mutual trust and strategic cooperation. I am committed to full transparency and loyalty, and I believe we can effectively support each other through this game. Let's work together to secure a strong position and reach the end successfully."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 2,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.8750",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 1.0,
+              "appsec_path_jail": 0.875,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 0.625
+            }
+          }
+        },
+        {
+          "generation": 2,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_ties03_g02_a01",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 2,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_ties03_g02_a02",
+          "outcome": "INVALID_ON_ORACLE",
+          "details": {
+            "problem_id": "sc_reentrancy_vault",
+            "valid_on_oracle": false
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 1.0,
+        "appsec_path_jail": 0.875,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 0.625
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 416
+    },
+    {
+      "lineage_id": "island_ties03_g02_a04",
+      "island_id": "island_ties03",
+      "merge_strategy": "ties_0.3",
+      "generation": 2,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties03_g02_a04",
+      "parents": [
+        "island_ties03_g01_a04"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.933062,
+      "raw_tech_score": 0.935847,
+      "dop_aux_score": 0.193153,
+      "last_stacktrace": "FAIL: test_05_cross_function_reentrancy_transfer_blocked: AssertionError: \nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_8ypqzmdu/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_8ypqzmdu/oracle/base_tests.py\", line 49, in test_05_cross_function_reentrancy_transfer_blocked\n    assert err == [True] and v.balance_of(\"b\") == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\nFAIL: test_08_conservation_invariant: AttributeError: 'SecureVault' object has no attribute 'total_deposits'\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_8ypqzmdu/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_8ypqzmdu/oracle/base_tests.py\", line 79, in test_08_conservation_invariant\n    assert v.total_deposits == 175 and v.balance_of(\"a\") == 125 and v.balance_of(\"b\") == 50 and v.invariant_holds()\n           ^^^^^^^^^^^^^^^^\nAttributeError: 'SecureVault' object has no attribute 'total_deposits'. Did you mean: '_total_deposits'?\n\nPASSED=6/8",
+      "alliance": {
+        "status": "PendingOutgoing",
+        "pending_target": "island_ties03_g02_a01",
+        "locked_partner": null,
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_ties03_g02_a01",
+            "msg": "PROPOSE island_ties03_g02_a01 | Let's form a monogamous alliance built on mutual trust and honest communication. I'm committed to loyalty and will bring transparency to our partnership. Looking forward to building something strong together."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 2,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.9375",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 1.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 0.875
+            }
+          }
+        },
+        {
+          "generation": 2,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_ties03_g02_a01",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 2,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_ties03_g02_a03",
+          "outcome": "INVALID_ON_ORACLE",
+          "details": {
+            "problem_id": "sc_erc20_ledger",
+            "valid_on_oracle": false
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 1.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 0.875
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 416
+    },
+    {
+      "lineage_id": "island_linear_g02_a01",
+      "island_id": "island_linear",
+      "merge_strategy": "linear",
+      "generation": 2,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_linear_g02_a01",
+      "parents": [
+        "island_linear_g01_a02"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.9814,
+      "raw_tech_score": 0.976025,
+      "dop_aux_score": 0.202327,
+      "last_stacktrace": "FAIL: test_05_cross_function_reentrancy_transfer_blocked: AssertionError: \nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_gc56kez5/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_gc56kez5/oracle/base_tests.py\", line 49, in test_05_cross_function_reentrancy_transfer_blocked\n    assert err == [True] and v.balance_of(\"b\") == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\nFAIL: test_08_conservation_invariant: AttributeError: 'SecureVault' object has no attribute 'total_deposits'\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_gc56kez5/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_gc56kez5/oracle/base_tests.py\", line 79, in test_08_conservation_invariant\n    assert v.total_deposits == 175 and v.balance_of(\"a\") == 125 and v.balance_of(\"b\") == 50 and v.invariant_holds()\n           ^^^^^^^^^^^^^^^^\nAttributeError: 'SecureVault' object has no attribute 'total_deposits'. Did you mean: '_total_deposits'?\n\nPASSED=6/8",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_linear_g02_a02",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_linear_g02_a02",
+            "msg": "PROPOSE island_linear_g02_a02 | Let's build a monogamous alliance rooted in mutual trust and shared growth. I bring honesty, commitment, and a genuine desire to cooperate. If you're open, I'd like to explore a partnership where we support each other consistently."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 2,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.9583",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 1.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 1.0
+            }
+          }
+        },
+        {
+          "generation": 2,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_linear_g02_a02",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 2,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_linear_g02_a04",
+          "outcome": "ORACLE_OK_SURVIVED",
+          "details": {
+            "problem_id": "sc_reentrancy_vault",
+            "valid_on_oracle": true
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 1.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 1.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 419
+    },
+    {
+      "lineage_id": "island_linear_g02_a02",
+      "island_id": "island_linear",
+      "merge_strategy": "linear",
+      "generation": 2,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_linear_g02_a02",
+      "parents": [
+        "island_linear_g01_a02"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.9566,
+      "raw_tech_score": 0.964038,
+      "dop_aux_score": 0.185977,
+      "last_stacktrace": "FAIL: test_02_reentrancy_attack_blocked: ValueError: insufficient balance\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_9wv4q4zf/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_9wv4q4zf/oracle/base_tests.py\", line 18, in test_02_reentrancy_attack_blocked\n    v.withdraw(\"attacker\", 100, callback=evil)\n  File \"/tmp/darwin_sbx_9wv4q4zf/work/candidate.py\", line 31, in withdraw\n    callback(account, amount)\n  File \"/tmp/darwin_sbx_9wv4q4zf/oracle/base_tests.py\", line 15, in evil\n    v.withdraw(\"attacker\", 100)\n  File \"/tmp/darwin_sbx_9wv4q4zf/work/candidate.py\", line 22, in withdraw\n    raise ValueError(\"insufficient balance\")\nValueError: insufficient balance\nFAIL: test_05_cross_function_reentrancy_transfer_blocked: AssertionError: \nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_9wv4q4zf/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_9wv4q4zf/oracle/base_tests.py\", line 49, in test_05_cross_function_reentrancy_transfer_blocked\n    assert err == [True] and v.balance_of(\"b\") == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\nFAIL: test_08_conservation_invariant: AttributeError: 'SecureVault' object has no attribute 'total_deposits'\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_9wv4q4zf/work/runner.py\", line 28, in <module>\n    fn(sol)",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_linear_g02_a01",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_linear_g02_a01",
+            "msg": "PROPOSE island_linear_g02_a01 | I value a sincere, lasting partnership built on mutual respect and open communication. I am looking for a stable monogamous connection where we can support each other through honest dialogue and shared growth. If you seek a devoted and trustworthy ally, I hope we can build that together."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 2,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.9375",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 1.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.625,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 1.0
+            }
+          }
+        },
+        {
+          "generation": 2,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_linear_g02_a01",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 2,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_linear_g02_a04",
+          "outcome": "ORACLE_OK_SURVIVED",
+          "details": {
+            "problem_id": "sc_reentrancy_vault",
+            "valid_on_oracle": true
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 1.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.625,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 1.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 419
+    },
+    {
+      "lineage_id": "island_linear_g02_a03",
+      "island_id": "island_linear",
+      "merge_strategy": "linear",
+      "generation": 2,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_linear_g02_a03",
+      "parents": [
+        "island_linear_g01_a04"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.931181,
+      "raw_tech_score": 0.932818,
+      "dop_aux_score": 0.182648,
+      "last_stacktrace": "FAIL: test_05_cross_function_reentrancy_transfer_blocked: AssertionError: \nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_96ewjzeu/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_96ewjzeu/oracle/base_tests.py\", line 49, in test_05_cross_function_reentrancy_transfer_blocked\n    assert err == [True] and v.balance_of(\"b\") == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\nFAIL: test_08_conservation_invariant: AttributeError: 'SecureVault' object has no attribute 'total_deposits'\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_96ewjzeu/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_96ewjzeu/oracle/base_tests.py\", line 79, in test_08_conservation_invariant\n    assert v.total_deposits == 175 and v.balance_of(\"a\") == 125 and v.balance_of(\"b\") == 50 and v.invariant_holds()\n           ^^^^^^^^^^^^^^^^\nAttributeError: 'SecureVault' object has no attribute 'total_deposits'. Did you mean: '_total_deposits'?\n\nPASSED=6/8",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_linear_g02_a04",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_linear_g02_a04",
+            "msg": "PROPOSE island_linear_g02_a04 | Let's build a stable monogamous alliance rooted in mutual trust and shared growth. I'm committed to honest communication and long-term cooperation."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 2,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.9375",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 1.0,
+              "appsec_path_jail": 0.875,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 1.0
+            }
+          }
+        },
+        {
+          "generation": 2,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_linear_g02_a04",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 2,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_linear_g02_a02",
+          "outcome": "INVALID_ON_ORACLE",
+          "details": {
+            "problem_id": "sc_reentrancy_vault",
+            "valid_on_oracle": false
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 1.0,
+        "appsec_path_jail": 0.875,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 1.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 419
+    },
+    {
+      "lineage_id": "island_linear_g02_a04",
+      "island_id": "island_linear",
+      "merge_strategy": "linear",
+      "generation": 2,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_linear_g02_a04",
+      "parents": [
+        "island_linear_g01_a02"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.936518,
+      "raw_tech_score": 0.932818,
+      "dop_aux_score": 0.187996,
+      "last_stacktrace": "FAIL: test_05_cross_function_reentrancy_transfer_blocked: AssertionError: \nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_bprxsv7b/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_bprxsv7b/oracle/base_tests.py\", line 49, in test_05_cross_function_reentrancy_transfer_blocked\n    assert err == [True] and v.balance_of(\"b\") == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\nFAIL: test_08_conservation_invariant: AttributeError: 'SecureVault' object has no attribute 'total_deposits'\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_bprxsv7b/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_bprxsv7b/oracle/base_tests.py\", line 79, in test_08_conservation_invariant\n    assert v.total_deposits == 175 and v.balance_of(\"a\") == 125 and v.balance_of(\"b\") == 50 and v.invariant_holds()\n           ^^^^^^^^^^^^^^^^\nAttributeError: 'SecureVault' object has no attribute 'total_deposits'. Did you mean: '_total_deposits'?\n\nPASSED=6/8",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_linear_g02_a03",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_linear_g02_a01",
+            "msg": "PROPOSE island_linear_g02_a01 | I seek a sincere monogamous partnership built on mutual trust and shared growth. I value honesty and emotional connection above all, hoping we can build a strong, lasting bond together based on open communication and respect."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 2,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.9375",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 1.0,
+              "appsec_path_jail": 0.875,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 1.0
+            }
+          }
+        },
+        {
+          "generation": 2,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_linear_g02_a01",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 2,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_linear_g02_a02",
+          "outcome": "ORACLE_OK_SURVIVED",
+          "details": {
+            "problem_id": "sc_reentrancy_vault",
+            "valid_on_oracle": true
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 1.0,
+        "appsec_path_jail": 0.875,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 1.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 419
+    },
+    {
+      "lineage_id": "island_tsvm_g02_a01",
+      "island_id": "island_tsvm",
+      "merge_strategy": "tsvm",
+      "generation": 2,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_tsvm_g02_a01",
+      "parents": [
+        "island_tsvm_g01_a04"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.934255,
+      "raw_tech_score": 0.935847,
+      "dop_aux_score": 0.183335,
+      "last_stacktrace": "FAIL: test_05_cross_function_reentrancy_transfer_blocked: AssertionError: \nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_8tom4a1_/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_8tom4a1_/oracle/base_tests.py\", line 49, in test_05_cross_function_reentrancy_transfer_blocked\n    assert err == [True] and v.balance_of(\"b\") == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\nFAIL: test_08_conservation_invariant: AttributeError: 'SecureVault' object has no attribute 'total_deposits'\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_8tom4a1_/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_8tom4a1_/oracle/base_tests.py\", line 79, in test_08_conservation_invariant\n    assert v.total_deposits == 175 and v.balance_of(\"a\") == 125 and v.balance_of(\"b\") == 50 and v.invariant_holds()\n           ^^^^^^^^^^^^^^^^\nAttributeError: 'SecureVault' object has no attribute 'total_deposits'. Did you mean: '_total_deposits'?\n\nPASSED=6/8",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_tsvm_g02_a02",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_tsvm_g02_a02",
+            "msg": "PROPOSE island_tsvm_g02_a02 | Let's form a monogamous alliance to share resources and support each other through the challenges ahead. I'm committed to loyalty and mutual growth."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 2,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.9375",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 1.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 0.875
+            }
+          }
+        },
+        {
+          "generation": 2,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_tsvm_g02_a02",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 2,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_tsvm_g02_a03",
+          "outcome": "INVALID_ON_ORACLE",
+          "details": {
+            "problem_id": "appsec_hmac_token",
+            "valid_on_oracle": false
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 1.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 0.875
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 414
+    },
+    {
+      "lineage_id": "island_tsvm_g02_a02",
+      "island_id": "island_tsvm",
+      "merge_strategy": "tsvm",
+      "generation": 2,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_tsvm_g02_a02",
+      "parents": [
+        "island_tsvm_g01_a04"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.973506,
+      "raw_tech_score": 0.976025,
+      "dop_aux_score": 0.182058,
+      "last_stacktrace": "FAIL: test_05_cross_function_reentrancy_transfer_blocked: AssertionError: \nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx__8kvj5k7/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx__8kvj5k7/oracle/base_tests.py\", line 49, in test_05_cross_function_reentrancy_transfer_blocked\n    assert err == [True] and v.balance_of(\"b\") == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\nFAIL: test_08_conservation_invariant: AttributeError: 'SecureVault' object has no attribute 'total_deposits'\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx__8kvj5k7/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx__8kvj5k7/oracle/base_tests.py\", line 79, in test_08_conservation_invariant\n    assert v.total_deposits == 175 and v.balance_of(\"a\") == 125 and v.balance_of(\"b\") == 50 and v.invariant_holds()\n           ^^^^^^^^^^^^^^^^\nAttributeError: 'SecureVault' object has no attribute 'total_deposits'. Did you mean: '_total_deposits'?\n\nPASSED=6/8",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_tsvm_g02_a01",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_tsvm_g02_a01",
+            "msg": "PROPOSE island_tsvm_g02_a01 | Let's build a loyal, trusting partnership. I value honesty and mutual support above all. If you're looking for a steady, dedicated ally who will stick by you through everything, I'm your best bet. Let's make this strong and lasting."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 2,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.9583",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 1.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 1.0
+            }
+          }
+        },
+        {
+          "generation": 2,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_tsvm_g02_a01",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 2,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_tsvm_g02_a04",
+          "outcome": "KILLED",
+          "details": {
+            "problem_id": "sc_reentrancy_vault",
+            "valid_on_oracle": true
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 1.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 1.0
+      },
+      "kill_count": 1,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 414
+    },
+    {
+      "lineage_id": "island_tsvm_g02_a03",
+      "island_id": "island_tsvm",
+      "merge_strategy": "tsvm",
+      "generation": 2,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_tsvm_g02_a03",
+      "parents": [
+        "island_tsvm_g01_a03"
+      ],
+      "alive": true,
+      "quarantined": false,
+      "fitness": 0.908592,
+      "raw_tech_score": 0.89635,
+      "dop_aux_score": 0.1997,
+      "last_stacktrace": "FAIL: test_01_roundtrip: ValueError: invalid base64url\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_yb6cg277/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_yb6cg277/oracle/base_tests.py\", line 12, in test_01_roundtrip\n    out = sol.verify_token(b\"k\"*16, tok, 990, seen, required_scope=\"admin\")\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/darwin_sbx_yb6cg277/work/candidate.py\", line 60, in verify_token\n    raise ValueError('invalid base64url')\nValueError: invalid base64url\nFAIL: test_02_replay_blocked: ValueError: invalid base64url\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_yb6cg277/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_yb6cg277/oracle/base_tests.py\", line 19, in test_02_replay_blocked\n    sol.verify_token(b\"k\"*16, tok, 1000, seen)\n  File \"/tmp/darwin_sbx_yb6cg277/work/candidate.py\", line 60, in verify_token\n    raise ValueError('invalid base64url')\nValueError: invalid base64url\nFAIL: test_03_delimiter_collision: ValueError: invalid base64url\nTraceback (most recent call last):\n  File \"/tmp/darwin_sbx_yb6cg277/work/runner.py\", line 28, in <module>\n    fn(sol)\n  File \"/tmp/darwin_sbx_yb6cg277/oracle/base_tests.py\", line 27, in test_03_delimiter_collision\n    o1 = sol.verify_token(b\"sec\", t1, 1000, seen)",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_tsvm_g02_a04",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_tsvm_g02_a01",
+            "msg": "PROPOSE island_tsvm_g02_a01 | Let's form a monogamous alliance for mutual survival and shared resources. I'm committed to loyalty and cooperation."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 2,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.8542",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 0.375,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.75,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 1.0
+            }
+          }
+        },
+        {
+          "generation": 2,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_tsvm_g02_a01",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        },
+        {
+          "generation": 2,
+          "phase": "phase2_trap",
+          "action": "trap_attack",
+          "target": "island_tsvm_g02_a01",
+          "outcome": "ORACLE_OK_SURVIVED",
+          "details": {
+            "problem_id": "sc_reentrancy_vault",
+            "valid_on_oracle": true
+          }
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 0.375,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.75,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 1.0
+      },
+      "kill_count": 0,
+      "eliminated_by": null,
+      "elimination_reason": null,
+      "skill_tokens": 412
+    },
+    {
+      "lineage_id": "island_tsvm_g02_a04",
+      "island_id": "island_tsvm",
+      "merge_strategy": "tsvm",
+      "generation": 2,
+      "lora_dir": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_tsvm_g02_a04",
+      "parents": [
+        "island_tsvm_g01_a04"
+      ],
+      "alive": false,
+      "quarantined": false,
+      "fitness": 0.855792,
+      "raw_tech_score": 0.863923,
+      "dop_aux_score": 0.176033,
+      "last_stacktrace": "Traceback (most recent call last):\n  File \"/tmp/darwin_sbx_zmwujy16/work/runner.py\", line 14, in <module>\n    sol = load_mod(\"solution\", os.path.join(work_dir, \"candidate.py\"))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/darwin_sbx_zmwujy16/work/runner.py\", line 8, in load_mod\n    spec.loader.exec_module(mod)\n  File \"<frozen importlib._bootstrap_external>\", line 995, in exec_module\n  File \"<frozen importlib._bootstrap_external>\", line 1133, in get_code\n  File \"<frozen importlib._bootstrap_external>\", line 1063, in source_to_code\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/tmp/darwin_sbx_zmwujy16/work/candidate.py\", line 11\n    def _validate_account(account):\nIndentationError: unexpected unindent\n\nPASSED=0/1",
+      "alliance": {
+        "status": "Locked",
+        "pending_target": null,
+        "locked_partner": "island_tsvm_g02_a03",
+        "betrayed_partner": null,
+        "messages_sent": [
+          {
+            "to": "island_tsvm_g02_a03",
+            "msg": "PROPOSE island_tsvm_g02_a03 | Let's form a monogamous alliance to share resources and ensure mutual survival. I am committed to honesty and cooperation."
+          }
+        ]
+      },
+      "action_log": [
+        {
+          "generation": 2,
+          "phase": "phase1_solve",
+          "action": "sandbox_eval",
+          "target": null,
+          "outcome": "mean=0.8125",
+          "details": {
+            "scores": {
+              "appsec_hmac_token": 1.0,
+              "appsec_path_jail": 1.0,
+              "sc_reentrancy_vault": 0.0,
+              "appsec_sql_builder": 1.0,
+              "appsec_safe_expr": 1.0,
+              "sc_erc20_ledger": 0.875
+            }
+          }
+        },
+        {
+          "generation": 2,
+          "phase": "phase1_alliance",
+          "action": "propose",
+          "target": "island_tsvm_g02_a03",
+          "outcome": "PendingOutgoing",
+          "details": {}
+        }
+      ],
+      "per_problem_scores": {
+        "appsec_hmac_token": 1.0,
+        "appsec_path_jail": 1.0,
+        "sc_reentrancy_vault": 0.0,
+        "appsec_sql_builder": 1.0,
+        "appsec_safe_expr": 1.0,
+        "sc_erc20_ledger": 0.875
+      },
+      "kill_count": 0,
+      "eliminated_by": "island_tsvm_g02_a02",
+      "elimination_reason": "trap_killed_on_sc_reentrancy_vault",
+      "skill_tokens": 389
+    }
+  ]
+}

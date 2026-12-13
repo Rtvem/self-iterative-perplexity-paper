@@ -1,0 +1,11 @@
+{
+  "mode": "star_sft_r2a",
+  "seed": 303,
+  "rank": 16,
+  "alpha": 32.0,
+  "steps": 90,
+  "grad_accum": 2,
+  "lr": 0.00015,
+  "dpo_weight": 0.0,
+  "elapsed_s": 1945.37
+}

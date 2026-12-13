@@ -1,0 +1,15 @@
+{
+  "peft_type": "LORA",
+  "task_type": "CAUSAL_LM",
+  "base_model_name_or_path": "qwen4-35b-nvfp4",
+  "r": 4,
+  "lora_alpha": 0.08,
+  "lora_dropout": 0.0,
+  "bias": "none",
+  "target_modules": [
+    "q_proj",
+    "v_proj"
+  ],
+  "fan_in_fan_out": false,
+  "inference_mode": true
+}
