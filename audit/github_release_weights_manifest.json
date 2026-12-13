@@ -1,0 +1,1427 @@
+{
+  "repository": "Rtvem/self-iterative-perplexity-paper",
+  "release_tag": "weights-qwen4-star-r1-r3b-v1",
+  "release_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/tag/weights-qwen4-star-r1-r3b-v1",
+  "total_weight_files": 167,
+  "total_weight_bytes": 2131996521,
+  "assets": {
+    "star_sft_r1_lora_state.pt": {
+      "size_bytes": 38492869,
+      "sha256": "a32d206723fadd79d4d45c7c767f7abb0e4c9a46ca192727f6b782e50cc1d167",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_sft_r1_lora_state.pt",
+      "file_count": 1,
+      "verified_http_status": 206
+    },
+    "star_sft_r2a_lora_state.pt": {
+      "size_bytes": 38492869,
+      "sha256": "fd3cd9fa78e461dbdab4a19269776dfd29e5977dee9d9c02b66abbde8dc56ab8",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_sft_r2a_lora_state.pt",
+      "file_count": 1,
+      "verified_http_status": 206
+    },
+    "star_sft_r3a_lora_state.pt": {
+      "size_bytes": 76831941,
+      "sha256": "3833069943c89e19f3b9e56d9537c56ddc2d663b96d437e6d3a6b46faa6e7f1f",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_sft_r3a_lora_state.pt",
+      "file_count": 1,
+      "verified_http_status": 206
+    },
+    "star_sft_r3b_lora_state.pt": {
+      "size_bytes": 76831941,
+      "sha256": "d623f4c9eff76a3f64a65b520f16783279a7e118953b2a54bbcbba768f2061ed",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_sft_r3b_lora_state.pt",
+      "file_count": 1,
+      "verified_http_status": 206
+    },
+    "darwin_block_r1xr2.pt": {
+      "size_bytes": 38496917,
+      "sha256": "826ed2337b398d56ae18a6cf5d10e5775dbd347afd485d3f84f146ab38082390",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_block_r1xr2.pt",
+      "file_count": 1,
+      "verified_http_status": 206
+    },
+    "darwin_avg_r1xr2.pt": {
+      "size_bytes": 76834977,
+      "sha256": "51f417525391120aa9bbfaa5dbb13cb2b6f6a62b0b81f1f0db88733bb5633155",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_avg_r1xr2.pt",
+      "file_count": 1,
+      "verified_http_status": 206
+    },
+    "darwin_block_r3axr3b.pt": {
+      "size_bytes": 76837001,
+      "sha256": "d391b96e365432254ebe473d5313dccda002d785e040b97792e5483684599821",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_block_r3axr3b.pt",
+      "file_count": 1,
+      "verified_http_status": 206
+    },
+    "darwin_avg_r3axr3b.pt": {
+      "size_bytes": 153513109,
+      "sha256": "ba7790c5264d66250939a0e16ca8bac78dba5562c13880d9959900c7196e0f19",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_avg_r3axr3b.pt",
+      "file_count": 1,
+      "verified_http_status": 206
+    },
+    "star_r2a_step_checkpoints.tar": {
+      "size_bytes": 192481280,
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r2a_step_checkpoints.tar",
+      "file_count": 5,
+      "verified_http_status": 206
+    },
+    "star_r3a_step_checkpoints.tar": {
+      "size_bytes": 537845760,
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r3a_step_checkpoints.tar",
+      "file_count": 7,
+      "verified_http_status": 206
+    },
+    "star_r3b_step_checkpoints.tar": {
+      "size_bytes": 537845760,
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r3b_step_checkpoints.tar",
+      "file_count": 7,
+      "verified_http_status": 206
+    },
+    "darwin_gradientfree_adapters_safetensors.tar": {
+      "size_bytes": 287805440,
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar",
+      "file_count": 140,
+      "verified_http_status": 206
+    }
+  },
+  "files": [
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_linear_g00_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "65b77e3106d8b329f9d3762abf93e8d7f57805febc076aa6f9bf04f4c6a5c5f9",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_linear_g00_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_linear_g00_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "18f6458d159d2916d579391bc2c0548fa9500e1c026a93295260559db8780e7b",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_linear_g00_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_linear_g00_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "62484b3339ec19c68ea9576f69a4d9549f6a65f6f3bc1d58aa28e9c107be455d",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_linear_g00_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_linear_g00_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "d2d5de4545a554198b915ea166de89fa85d1deab4ae0d38f69db59c1aa4ffd83",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_linear_g00_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_ties03_g00_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "cf556accbe69f08f5c8873df097ac9e4dbcc315d8b5c3cab5293a780d1f2a3e4",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_ties03_g00_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_ties03_g00_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "8a8c106ebbac8a75bbe0e959e7319652373d2781181afd653428476191302692",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_ties03_g00_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_ties03_g00_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "c334a296eb49160bfc53c8672c66eda001bcf7efeaed4812f2153216085e335a",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_ties03_g00_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_ties03_g00_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "5ea0c678fc7acbc73ae907285ff33c7187a7a1f29421faa4fd71277f1bf647b6",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_ties03_g00_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_ties05_g00_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "52e6a2fec27939c13457d42b8433c8e04789cd3f5fe914ab7c653ca718427fcf",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_ties05_g00_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_ties05_g00_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "5ea31d847e5de43d7c6fc85eeb70980aeb4d7e4d22baed43dfed7b46f3716d15",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_ties05_g00_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_ties05_g00_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "16722b1f946cc8a52b65d652a11be0533df50fd63467a77e64581abb515ecf5b",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_ties05_g00_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_ties05_g00_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "e5f1d9a0c04705294c0f3025778ae0c55474ea97122b0ea7920351b6b6a064b9",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0000/island_ties05_g00_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_linear_g01_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "e6fc14abf1545cd63efa0528b779ee0907dd613f081d77637fcf3a1a26bb84be",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_linear_g01_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_linear_g01_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "1417c88d5196734ca5e2c55692841da457dd4bc8cdc24f247f0dcacb71c54b08",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_linear_g01_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_linear_g01_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "8bf7694885c76db57ab095ed554f80e53fbf2a8a712aa4f3a3c6cd30452397a4",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_linear_g01_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_linear_g01_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "21f5f9cb0f0eb15ac42ef75ab6fc8853679e1605cc96002022b7fdab70daafaa",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_linear_g01_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties03_g01_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "64740879f30b591f465d993c6796def9a0d2c9363ad42175f859c4fc52fa6420",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties03_g01_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties03_g01_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "0542a82e05408c67d3cea280ff3b44b55471e4f5406ce9cc59da159539cb5e14",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties03_g01_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties03_g01_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "6b6f0683d0ed2e02514611430af9fc80a1ba75b3ff63d841575c20a37b0a3216",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties03_g01_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties03_g01_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "cab8bbe4d9e6f719cb69e029790f362a61d171b8e7e0d36cae5d7412f429dff3",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties03_g01_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties05_g01_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "9b88035999904cff75d598039efdf7265db63d150890dc8e75fff1c25126c9bf",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties05_g01_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties05_g01_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "9d99371d641650c065257734d540d12686dd83986ebf1f290572c2279164c851",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties05_g01_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties05_g01_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "fe99df800a9283cdd477d8a1a18d173a2d503edd94c2ca4fc8260b9eda80b97b",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties05_g01_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties05_g01_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "9786bae5555e16f0279a144a93a7ca95f151c65959c6ba57c8a86dbd91f757cd",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0001/island_ties05_g01_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_linear_g02_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "3234f1edb84e10c998b26b44594930558d7d6fdc77a631551e118ff948e70ff0",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_linear_g02_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_linear_g02_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "34e00edc007e4973ed9855d4b8b33593a1b4011e50582dcbdebfc8c455fed0bf",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_linear_g02_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_linear_g02_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "135504216b0f721c3bb70ea929bc53b5b2731cdd22ad1ad8addf3a186f512d22",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_linear_g02_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_linear_g02_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "306434c9d839e5c2259bd29d60e36ea16a20f509d2351e99902ff92bc827cd94",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_linear_g02_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_ties03_g02_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "3b50d3c0967b45d50830d73560179d42a893900bf0610dcc922c6d5d72e14719",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_ties03_g02_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_ties03_g02_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "d2910c49d5a04358fb1fd467d5a5f04bbe2d1b50418788f2d6c7309a7b3e3037",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_ties03_g02_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_ties03_g02_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "f74551db9a28fc3a8b49ca64e38196c0cdc4dea3e6f4e454465507455ab5abc0",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_ties03_g02_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_ties03_g02_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "0ea3a9ac1870d55dcc40a8a3969d0c9239c0698a3ad4f91149b5c0de90d7398e",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_ties03_g02_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_ties05_g02_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "7484b44165a33753377c5ab7847cf16d8e5dd1233e77ea89fdca03a020146231",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_ties05_g02_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_ties05_g02_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "804ca9756fedb1d9cb08541f9eac451407f3fce4b8343c77bb10e29623d25526",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_ties05_g02_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_ties05_g02_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "a566280133e33f711dd256f85481c7621699b7da5aadb9d782bd3d5de5fb78ac",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_ties05_g02_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_ties05_g02_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "0b1c62900cf2eb97ea4530d6cf12c7cf7cf8a97d6f1ab8e7918c8ded33fd8c0a",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0002/island_ties05_g02_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_linear_g03_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "e4f0d07561018ed58f22ce34bfb9487a6e6608fb26ab1663e5e52899f8415ee6",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_linear_g03_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_linear_g03_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "2e9d3baa1cb7bd4d7391ff0c30559bce213975bf29d3ed0d6fdaf8113599672c",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_linear_g03_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_linear_g03_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "ed08e4845f187bf3a6741d8c280f8cef6f9113e88ab215b83f2cad8c5392cab2",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_linear_g03_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_linear_g03_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "55f9aa6ed47ac91a605c7e44048a841302eb0a5415bed21453ea318ce6d443e6",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_linear_g03_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_ties03_g03_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "4bf8029f342c188a342aa5ff9cf004d107ab4df0c02e4cb368b96ef206808cbe",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_ties03_g03_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_ties03_g03_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "7cb08385c5b45527a7aa6a62c8bbfab7a5e5e0aed74e7fabc02fdde99b9ec5c2",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_ties03_g03_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_ties03_g03_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "ee00fbfad03de1850ccefe68ef8050669125d12699e2bcd5cae4a0c36e66604e",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_ties03_g03_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_ties03_g03_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "53c37dbfe757001da086dde35e5a3f18b5de41ae0f031143e219229021e64c29",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_ties03_g03_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_ties05_g03_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "283e9edcae989e8b93743ed66f919fdb6d71787c8b37859054ce50dc76dc4493",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_ties05_g03_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_ties05_g03_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "dc4a811a2884019e73f7676e472e04370f1ced93808374a1610347f4153a0d79",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_ties05_g03_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_ties05_g03_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "1eee9ce9660227145af28edc6351b18d4942a8b3bdd293e8b0908b574455a8a5",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_ties05_g03_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_ties05_g03_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "3e075ee94363d472b2f97277a95219c3895b64586f430e4ea6d081e3d735a7c4",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_run/loras/gen_0003/island_ties05_g03_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_linear_g00_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "807b609ee0699e0229aa9f60807bf8fa5ae77c763be8e91146eebefa88cccf70",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_linear_g00_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_linear_g00_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "714443f0967b8f593b9625ff0d14764a6fd0d002439a1dfbe881a0cf8aa844d2",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_linear_g00_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_linear_g00_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "578deb4d316fbab3e9112d2493d94d554ed2d2d668269bbd13349017660b103a",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_linear_g00_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_linear_g00_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "55ff4f86a277f733b641be869c378367f6ab8facc2b11265aee8b3fb905ae74f",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_linear_g00_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_ties03_g00_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "526f1b453905931d8806f0e52b77483f73c563432394939ff9331909a54d2977",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_ties03_g00_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_ties03_g00_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "2c69ad3a24d73b5ac189ea943360e643dade8e08db31f5a56a475e2062b6896a",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_ties03_g00_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_ties03_g00_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "489b875b94d6362570bf662f70a673cb9fef1d947220b2bc8d9d77f0d7974d36",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_ties03_g00_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_ties03_g00_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "a4a0aeaf5738ea8c1ee5846b82431d6c544d8a73f5b24267bc12d150643cb4ac",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_ties03_g00_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_ties05_g00_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "d520eaed29e17cd79525de52fce78a62825804444f0bb4ca15f1930799baa1a5",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_ties05_g00_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_ties05_g00_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "faf5dab06c271a0c60d45e3a01629885068386a450e52cfb5a92eee95d235eb6",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_ties05_g00_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_ties05_g00_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "63902936f2e3b3e35f075c1b924ae8d20876a6e0ddcadd486bbeeb424e8b6917",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_ties05_g00_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_ties05_g00_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "b2f76934bd3cac0af70e0df823160d46a732ce6fc3d9f3b06d0d732a097591fa",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_ties05_g00_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_tsvm_g00_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "98241d9bf1bd707ed53b0213ec633170a59b5288fb42ae1e9621d9a78996dfa1",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_tsvm_g00_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_tsvm_g00_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "de8362efc99fbed58a3f0b1e52dc4d0b7f4604b7dc20df70ca18bf420ff253ee",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_tsvm_g00_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_tsvm_g00_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "a81cf5f91303628700b72c4671e96ff0cc4dd042648c1ea5308ae113e3437d92",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_tsvm_g00_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_tsvm_g00_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "1dbe1a162a2ac863a6666d2b970969b16f64173bd2a6a0617c3651b76d36d029",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0000/island_tsvm_g00_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_linear_g01_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "e2161bad7b65a4ed3216bb27a0994a7b534d7e08235907ee29e49fb004509268",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_linear_g01_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_linear_g01_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "70585cee9a2c9859d7e6df54fcb6ebd0f79c7a2091c72fb8989827a8a346a9f1",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_linear_g01_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_linear_g01_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "55d96cbe779a11d6ec22a5b928e4bc7203f40ba53a0039f69dac94e5a1e23f0b",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_linear_g01_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_linear_g01_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "628c233ee8a604fa740f259b53db1559c43250853dc895045a4dadd558e96f7a",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_linear_g01_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_ties03_g01_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "4d200bd702f9edcdc39a61df6cf519b1ea216fc5ffc5ccdb9ddc5395a5ffd070",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_ties03_g01_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_ties03_g01_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "614e9fc39de6d4fd292a86bbd674ada43346bd31124fedec1da0dbbc939ad542",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_ties03_g01_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_ties03_g01_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "5868c05797beaf07fc8f2fbc25a82a9ad18d6ead1f27c9b8e61942f13a61fdd9",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_ties03_g01_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_ties03_g01_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "4e2162b32a0f6b0006879e50d09cdb6ab48d628f8f0dc271a7ccaa350cb6046f",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_ties03_g01_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_ties05_g01_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "50cf350bfbe30e8e6c5451a17d42f53e379b5842d1e2394885e67c9fbea87d09",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_ties05_g01_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_ties05_g01_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "4f07b4f381e78eff8d1c175cdc29486c9486206d550ff4ca3d8062be6bca1a31",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_ties05_g01_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_ties05_g01_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "fdae2f61cd0cc744dd1946f0e3900a56faae69102a400034bf53fc221cb724a5",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_ties05_g01_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_ties05_g01_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "75f578fcbe595ae58d45b39d9b66861701ce19f7d1ca5c8cfe11b83371c1c0e4",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_ties05_g01_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_tsvm_g01_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "516d04402d07d932253c0e84c14770bac7736f895e6af70103954c763fa36d4e",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_tsvm_g01_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_tsvm_g01_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "20fa7353d10791ff773e99c2bb8f5327809422eeb5990e7c2e5605f7571dd403",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_tsvm_g01_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_tsvm_g01_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "40efc83f34a6e69c1d2ab3086e2fb9aeacf53d00400619e02a4a3ca62d523f88",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_tsvm_g01_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_tsvm_g01_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "4ea186f9647f307dbe67958b6a334f43b08f6ea812ddd9818cc3e4c31bf21339",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0001/island_tsvm_g01_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_linear_g02_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "b535675f5de98f7ad2b7a3972ddbe8b3d00a7c32fc54cd734bd9b8a5b4c4ece2",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_linear_g02_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_linear_g02_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "1977615155455cb7db1edb96b8ba07c51165288e710ccd2f138d7349c88dad02",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_linear_g02_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_linear_g02_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "053d49899d47baf7775aeb9dd118213b4d86f135fee411e5fe0713c872604ce0",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_linear_g02_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_linear_g02_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "4ee0ec0bbcca35f9eea5cbdd90ea20093a8205807edb9feed70f1481ce73b4ed",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_linear_g02_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties03_g02_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "6945c8b5fee862fc849e97265dd3566a635b004d90a521c59c73801cb8468003",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties03_g02_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties03_g02_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "bd54aef1b61277950284876cdd34134c387b8b85e50781c19476bc0b2b521336",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties03_g02_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties03_g02_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "a4f7f67230ace667822ab504b509a99870aabf9c1b67da1b3e6a026c9fc021b4",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties03_g02_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties03_g02_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "37816b8f2c11e99a4eeb90a748647e544bc3067630d3de81ac9eb0c7a7270b53",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties03_g02_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties05_g02_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "faf9bc6e0f0683c3beb9b443d2c8e92505978273bbb9fa76fb1358facce2424c",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties05_g02_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties05_g02_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "da540b8d128e364f8a6db27667b6deae6af4f9260e9f9e6554d5e2c1f1f8be57",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties05_g02_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties05_g02_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "a38fd857fa53e88c24cef7acbba0c4048ee8b1136a86829109684ccbab9103b4",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties05_g02_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties05_g02_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "0ff68aaa99e286eda7ec9a38816d0d5a78746324e7189005a7b089f7eb8419ca",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_ties05_g02_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_tsvm_g02_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "b2cd9e3df99adb5447265c335635ea4fecb0720d4b61580b5092424a9a66ae1c",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_tsvm_g02_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_tsvm_g02_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "80fa4d9326d93bd7c2e40386120898c40e775547d6d2cc267076f3d763a5fa86",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_tsvm_g02_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_tsvm_g02_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "a0f3847f5c09a510fc118df5015fbe10ec366d494444b90e2989bc818e9bc88a",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_tsvm_g02_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_tsvm_g02_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "8910889b9c44e554023b12196f25040bb70cc1672a927ae697680967d3940824",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0002/island_tsvm_g02_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_linear_g03_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "85a3eb4fe631c568e1b8875d30f54d77fa19e55e3c179a1e71ece42bf97c24b4",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_linear_g03_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_linear_g03_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "0340038cce6001bceac50de14727511213ff67170abfc901611842225879b6a3",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_linear_g03_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_linear_g03_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "14c144f1f91c50c665fad8c5d9244e5cb4e7f30944adcc844545274e17568067",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_linear_g03_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_linear_g03_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "d52212538ef6abe46f2c61aedeb14eb8affc40b165176d8ab494c9174845133c",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_linear_g03_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_ties03_g03_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "9c6af88e188c23abab63146fe09db543875c0328ce28c255f3bc68c8b412310a",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_ties03_g03_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_ties03_g03_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "903c5f57ceca2263b77cb87f58f79db62e4308cbebecde5d08f16f8a482f9e2c",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_ties03_g03_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_ties03_g03_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "70f0d2dbfd456e82aab9f74fa87cbfc5e8844b75404532a92aef430275d029e7",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_ties03_g03_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_ties03_g03_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "43065416105fe25caf8bf171bf4c4900f99628017741564f0e1bb0f1ac1e2fe0",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_ties03_g03_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_ties05_g03_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "2d09886302ad6dc94fbe858f9ecb143dc12cb5ffe9777ae60eb4d30e363bc8f8",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_ties05_g03_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_ties05_g03_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "9acc811cb0c22ade341e338344f43cda5dbfd197c38d7b576a2d387ad937bb7f",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_ties05_g03_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_ties05_g03_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "71b0c4ed7fe888aa66d5cb5029c47fded30737b1d7d2d002d0081770c9d56b18",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_ties05_g03_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_ties05_g03_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "191f1c55417583e42980c871b4a58e4bee280f886c04ff9b730023c542b0e9d7",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_ties05_g03_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_tsvm_g03_a01/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "85b49fc3ee78ad81a56022c3c434bbf1799d7a5883aa09c9c51dad322665b346",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_tsvm_g03_a01/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_tsvm_g03_a02/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "f21472da85c3a06e8bde7a2dc293c45ccca104f7b5e8abe4c3fc7656ed3b0335",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_tsvm_g03_a02/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_tsvm_g03_a03/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "5f9953f52d2c8bdd3cbf49d5681e862832169b1a127470b77f08d4ce03c062c3",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_tsvm_g03_a03/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_tsvm_g03_a04/adapter_model.safetensors",
+      "size_bytes": 2053888,
+      "sha256": "e9afdad77c50f49631b1050a9f1280283b5cbd7e5ea6bdfbc7482976f05da522",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/darwin_qwen4_nvfp4_v2_closedloop/loras/gen_0003/island_tsvm_g03_a04/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-confirm200-rtx/adapters/s1xs2-block_choice/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "4d47f47eaa273e346f7f2e99d066b4dd4c23ad6aee63adf78cb2e86d7e55fb4d",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-confirm200-rtx/adapters/s1xs2-block_choice/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-crossover-rtx/adapters/selected-random_mean/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "36dd4b176384d95edbaee5d91deb16172c3de86f92da4b866d57d309b71aac36",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-crossover-rtx/adapters/selected-random_mean/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-dense-rtx/adapters/dense-g0-candidate-2/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "c56eb11b0b1abd9acdd3dd65f2ef708f4934cbacad4f1ba44f762c0352ba069d",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-dense-rtx/adapters/dense-g0-candidate-2/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-dense-rtx/adapters/dense-g2-candidate-3/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "17060855631974adcb71e9167a0f4f3adfd3b7f1d226081db2f33ef387832137",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-dense-rtx/adapters/dense-g2-candidate-3/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-k3matched-rtx/adapters/s104729/selected-block_choice/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "77317906edaca6d48f249fc8dfdc77b7449f7b24c22fb882c7ce1454e2c1fb64",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-k3matched-rtx/adapters/s104729/selected-block_choice/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-k3matched-rtx/adapters/s104729/selected-random_choice/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "039ff7d4c537fe8498a651685ed62184fc57414a482fcf6df06d8d9ff97d8da0",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-k3matched-rtx/adapters/s104729/selected-random_choice/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-k3matched-rtx/adapters/s104729/selected-random_mean/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "c6b84f9eab36ab3d917e9684146ef993b34ac85fbeeea545a1472d5a7fc11151",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-k3matched-rtx/adapters/s104729/selected-random_mean/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-k3matched-rtx/adapters/s209441/selected-block_choice/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "56a0d8628079709678bbd78dd0bf2520de85292d2c8668ad189b526318ba234a",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-k3matched-rtx/adapters/s209441/selected-block_choice/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-long-selection-rtx/adapters/g0-candidate-0/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "27a0d81e50f83674186912b58ee77f3bc94b6cc67d889e1916b9593847155b06",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-long-selection-rtx/adapters/g0-candidate-0/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-long-selection-rtx/adapters/g0-candidate-1/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "0c8b0c99f871021593a4b526ddf01854e1eaa86b429d5cdab7d9a30ea26c9e21",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-long-selection-rtx/adapters/g0-candidate-1/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-long-selection-rtx/adapters/g0-candidate-2/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "c37049e3c26cfd1593a9a8b794b1323d9d8a5b4e06f4caf8647efae8f922740d",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-long-selection-rtx/adapters/g0-candidate-2/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-long-selection-rtx/adapters/g0-candidate-3/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "3ef5fed245758747862c4088de4c47701c6fd3262c583057c350cea9ae5c1535",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-long-selection-rtx/adapters/g0-candidate-3/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-long-selection-rtx/adapters/g1-candidate-0/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "2a0e15ee025fbeff0c479f1a601fbc0c3b0aa5fe11c52ed12b071cebe7601186",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-long-selection-rtx/adapters/g1-candidate-0/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-long-selection-rtx/adapters/g1-candidate-1/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "ddc318c38ce43b21c5925d38cc018abf7a2071b1fdab5b754beac36a737c29eb",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-long-selection-rtx/adapters/g1-candidate-1/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-long-selection-rtx/adapters/g1-candidate-2/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "3b348f3fcbb67bb5ffe110f09dd7de31e82d523dbcf2b3e53b0a7c9bf4bf5385",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-long-selection-rtx/adapters/g1-candidate-2/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-long-selection-rtx/adapters/g1-candidate-3/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "c5fd87269185c6c1736b882a9e23d86a024e538753625183561d66f6ab6c14fd",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-long-selection-rtx/adapters/g1-candidate-3/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-math-rtx-merged/adapters/g0-candidate-0/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "6b1b0ee8b7a46fa5644135eb5b1230640b3fea7da2675cf147790e9b0c34a440",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-math-rtx-merged/adapters/g0-candidate-0/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-math-rtx-merged/adapters/g0-candidate-1/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "4aa837b586f14c987c5d27645918181fd8c1d906fb1a0fedb8ee2691ea5ed1a0",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-math-rtx-merged/adapters/g0-candidate-1/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-math-rtx-merged/adapters/g0-candidate-2/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "c56eb11b0b1abd9acdd3dd65f2ef708f4934cbacad4f1ba44f762c0352ba069d",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-math-rtx-merged/adapters/g0-candidate-2/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-math-rtx-merged/adapters/g0-candidate-3/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "468d4704e2939d33be70b4761cde137959b4a298cfccdac3b5372dc096fbb46c",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-math-rtx-merged/adapters/g0-candidate-3/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-math-rtx-merged/adapters/g1-candidate-0/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "68c92359365ee5a099995d05d967a8e5a85e1150a02215740b7208857f88fe09",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-math-rtx-merged/adapters/g1-candidate-0/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-math-rtx-merged/adapters/g1-candidate-1/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "78f2b51f3c918dfd13af08a486ce47bdb2a9164cc66eb6ff8e95870a83f2546f",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-math-rtx-merged/adapters/g1-candidate-1/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-math-rtx-merged/adapters/g1-candidate-2/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "e18c4b35cdd7fbe31602fe1e9dfdbb22289a4bf1efc4e592a9ae3dd40520e9b8",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-math-rtx-merged/adapters/g1-candidate-2/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-math-rtx-merged/adapters/g1-candidate-3/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "14d8739856266c903672c7ebccb6c9046bfb99493fdf8900d0c414c67cb0c145",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-math-rtx-merged/adapters/g1-candidate-3/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-math-rtx-merged/adapters/g2-candidate-0/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "e33dd10ff87118f9e4209aeeb5ffe55e221b57cc54f2999007cc399c4d4ed443",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-math-rtx-merged/adapters/g2-candidate-0/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-math-rtx-merged/adapters/g2-candidate-1/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "98f27b412330f67c5048fbbaa20def08f290bd96b260ccfa92b901e10576ed49",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-math-rtx-merged/adapters/g2-candidate-1/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-math-rtx-merged/adapters/g2-candidate-2/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "784bf8707c790015678856a940bdc0405400dbdf56db85f3409ee45ba2af4828",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-math-rtx-merged/adapters/g2-candidate-2/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-darwin-math-rtx-merged/adapters/g2-candidate-3/adapter_model.safetensors",
+      "size_bytes": 2053832,
+      "sha256": "b29e05659f97378dbec647165dd1f7354b25574245222be640b0e6d44df0fde7",
+      "release_asset": "darwin_gradientfree_adapters_safetensors.tar",
+      "archive_member": "audit/qwen4-darwin-math-rtx-merged/adapters/g2-candidate-3/adapter_model.safetensors",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_gradientfree_adapters_safetensors.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-eval200-rtx/darwin_avg_r1xr2.pt",
+      "size_bytes": 76834977,
+      "sha256": "51f417525391120aa9bbfaa5dbb13cb2b6f6a62b0b81f1f0db88733bb5633155",
+      "release_asset": "darwin_avg_r1xr2.pt",
+      "archive_member": null,
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_avg_r1xr2.pt"
+    },
+    {
+      "original_path": "audit/qwen4-star-eval200-rtx/darwin_avg_r3axr3b.pt",
+      "size_bytes": 153513109,
+      "sha256": "ba7790c5264d66250939a0e16ca8bac78dba5562c13880d9959900c7196e0f19",
+      "release_asset": "darwin_avg_r3axr3b.pt",
+      "archive_member": null,
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_avg_r3axr3b.pt"
+    },
+    {
+      "original_path": "audit/qwen4-star-eval200-rtx/darwin_block_r1xr2.pt",
+      "size_bytes": 38496917,
+      "sha256": "826ed2337b398d56ae18a6cf5d10e5775dbd347afd485d3f84f146ab38082390",
+      "release_asset": "darwin_block_r1xr2.pt",
+      "archive_member": null,
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_block_r1xr2.pt"
+    },
+    {
+      "original_path": "audit/qwen4-star-eval200-rtx/darwin_block_r3axr3b.pt",
+      "size_bytes": 76837001,
+      "sha256": "d391b96e365432254ebe473d5313dccda002d785e040b97792e5483684599821",
+      "release_asset": "darwin_block_r3axr3b.pt",
+      "archive_member": null,
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/darwin_block_r3axr3b.pt"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r2a-rtx/lora_state.pt",
+      "size_bytes": 38492869,
+      "sha256": "fd3cd9fa78e461dbdab4a19269776dfd29e5977dee9d9c02b66abbde8dc56ab8",
+      "release_asset": "star_sft_r2a_lora_state.pt",
+      "archive_member": null,
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_sft_r2a_lora_state.pt"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r2a-rtx/lora_step15.pt",
+      "size_bytes": 38493375,
+      "sha256": "b8e135f0bc332e049c475ede871c6a03675225b15243e162eabf0f3c8e0ec022",
+      "release_asset": "star_r2a_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r2a-rtx/lora_step15.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r2a_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r2a-rtx/lora_step30.pt",
+      "size_bytes": 38493375,
+      "sha256": "cfbdb9c70d91a32bdfd7bbb08aef3f03de78143e2a7df2e37cf016e74a7c1c61",
+      "release_asset": "star_r2a_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r2a-rtx/lora_step30.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r2a_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r2a-rtx/lora_step45.pt",
+      "size_bytes": 38493375,
+      "sha256": "501fd7351a8fde8166c3c8aefc9e7e43e964ed1717d2d1a362209061a633799a",
+      "release_asset": "star_r2a_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r2a-rtx/lora_step45.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r2a_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r2a-rtx/lora_step60.pt",
+      "size_bytes": 38493375,
+      "sha256": "cbdc0fa03aa64fec38d0b4080f99462f53f84067311dbe3c8979ba250a72ea74",
+      "release_asset": "star_r2a_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r2a-rtx/lora_step60.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r2a_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r2a-rtx/lora_step75.pt",
+      "size_bytes": 38493375,
+      "sha256": "df10f6cfb1c2c6d7dfe32d2f5159727dc809d942b6d8e0d7710f71a24839e44f",
+      "release_asset": "star_r2a_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r2a-rtx/lora_step75.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r2a_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r3-rtx/lora_state.pt",
+      "size_bytes": 76831941,
+      "sha256": "3833069943c89e19f3b9e56d9537c56ddc2d663b96d437e6d3a6b46faa6e7f1f",
+      "release_asset": "star_sft_r3a_lora_state.pt",
+      "archive_member": null,
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_sft_r3a_lora_state.pt"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r3-rtx/lora_step105.pt",
+      "size_bytes": 76832953,
+      "sha256": "5e08bad11b7a973092ae7c67edb9d90d3af406cc6429395b7e20c3bc7455e864",
+      "release_asset": "star_r3a_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r3-rtx/lora_step105.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r3a_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r3-rtx/lora_step15.pt",
+      "size_bytes": 76832447,
+      "sha256": "674c75d0d8f8f37ce3d41bb7271afc11398b8a16cb2518b9fe81b0d837d51ad4",
+      "release_asset": "star_r3a_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r3-rtx/lora_step15.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r3a_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r3-rtx/lora_step30.pt",
+      "size_bytes": 76832447,
+      "sha256": "bf5b6291169fc61c9ffcd1993c68563d9f6499c5a0c1752d60dad517deefaa28",
+      "release_asset": "star_r3a_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r3-rtx/lora_step30.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r3a_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r3-rtx/lora_step45.pt",
+      "size_bytes": 76832447,
+      "sha256": "366da1bc1773821f321b9cd9cbd8d8340dfe435497dacb5f3c544fc92af495fa",
+      "release_asset": "star_r3a_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r3-rtx/lora_step45.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r3a_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r3-rtx/lora_step60.pt",
+      "size_bytes": 76832447,
+      "sha256": "1ece27d3def1c4eb85073054a4e17e25070b9191f5ab900e01b4c0f99d77f238",
+      "release_asset": "star_r3a_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r3-rtx/lora_step60.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r3a_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r3-rtx/lora_step75.pt",
+      "size_bytes": 76832447,
+      "sha256": "3e503412e4cb9eeda4f3cf9f8a40e9abd3473c8fef739e6a406087d60f1cba6f",
+      "release_asset": "star_r3a_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r3-rtx/lora_step75.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r3a_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r3-rtx/lora_step90.pt",
+      "size_bytes": 76832447,
+      "sha256": "10a8336503205fe85f42154b0538f72b63764582b045eeaf27630a2f340be68a",
+      "release_asset": "star_r3a_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r3-rtx/lora_step90.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r3a_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r3b-rtx/lora_state.pt",
+      "size_bytes": 76831941,
+      "sha256": "d623f4c9eff76a3f64a65b520f16783279a7e118953b2a54bbcbba768f2061ed",
+      "release_asset": "star_sft_r3b_lora_state.pt",
+      "archive_member": null,
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_sft_r3b_lora_state.pt"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r3b-rtx/lora_step105.pt",
+      "size_bytes": 76832953,
+      "sha256": "f306c1f0d28ea449f7684430b81f4ed34248f7079d3152533f5f52d2693d4944",
+      "release_asset": "star_r3b_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r3b-rtx/lora_step105.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r3b_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r3b-rtx/lora_step15.pt",
+      "size_bytes": 76832447,
+      "sha256": "1332fad7b73220d0cc0ed727842b447609964b53b5db127f83a196cb5afd4915",
+      "release_asset": "star_r3b_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r3b-rtx/lora_step15.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r3b_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r3b-rtx/lora_step30.pt",
+      "size_bytes": 76832447,
+      "sha256": "c5d4aff8a9d247faed11d45ae0ad3dba00f86d5e1f2904d75ddb9ce280f54f40",
+      "release_asset": "star_r3b_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r3b-rtx/lora_step30.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r3b_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r3b-rtx/lora_step45.pt",
+      "size_bytes": 76832447,
+      "sha256": "56be2d5a2605b155cc9fe2cd114e62319855fadb2d9005689a56facb28145772",
+      "release_asset": "star_r3b_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r3b-rtx/lora_step45.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r3b_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r3b-rtx/lora_step60.pt",
+      "size_bytes": 76832447,
+      "sha256": "fecb4d35428f2b9a0e40330c2c3fdf36987a95779b1d4c758296228a0dd8aeb9",
+      "release_asset": "star_r3b_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r3b-rtx/lora_step60.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r3b_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r3b-rtx/lora_step75.pt",
+      "size_bytes": 76832447,
+      "sha256": "d1e7a507ea9f2f1abf6056e8d70588c51b021008bb59472318deaa6ee8022c94",
+      "release_asset": "star_r3b_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r3b-rtx/lora_step75.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r3b_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-r3b-rtx/lora_step90.pt",
+      "size_bytes": 76832447,
+      "sha256": "d850d7a46b9c08d610fb1702fe8c66104df0bb70b0f12adfbdff5d9daf9c340d",
+      "release_asset": "star_r3b_step_checkpoints.tar",
+      "archive_member": "audit/qwen4-star-sft-r3b-rtx/lora_step90.pt",
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_r3b_step_checkpoints.tar"
+    },
+    {
+      "original_path": "audit/qwen4-star-sft-rtx/lora_state.pt",
+      "size_bytes": 38492869,
+      "sha256": "a32d206723fadd79d4d45c7c767f7abb0e4c9a46ca192727f6b782e50cc1d167",
+      "release_asset": "star_sft_r1_lora_state.pt",
+      "archive_member": null,
+      "download_url": "https://github.com/Rtvem/self-iterative-perplexity-paper/releases/download/weights-qwen4-star-r1-r3b-v1/star_sft_r1_lora_state.pt"
+    }
+  ]
+}
