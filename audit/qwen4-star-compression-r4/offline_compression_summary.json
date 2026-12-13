@@ -1,0 +1,68 @@
+[
+  {
+    "policy": "first_correct_cap1024",
+    "n_total_problems": 900,
+    "n_retained": 794,
+    "retention_of_solved_pct": 100.0,
+    "mean_tokens": 396.92,
+    "median_tokens": 344.5,
+    "p90_tokens": 793.1,
+    "savings_vs_first_correct_pct": 0.0,
+    "savings_vs_r3_shortest_pct": -30.14
+  },
+  {
+    "policy": "median_correct_cap1024",
+    "n_total_problems": 900,
+    "n_retained": 794,
+    "retention_of_solved_pct": 100.0,
+    "mean_tokens": 405.26,
+    "median_tokens": 347.0,
+    "p90_tokens": 790.4,
+    "savings_vs_first_correct_pct": -2.1,
+    "savings_vs_r3_shortest_pct": -32.87
+  },
+  {
+    "policy": "shortest_correct_R3B_cap1024",
+    "n_total_problems": 900,
+    "n_retained": 794,
+    "retention_of_solved_pct": 100.0,
+    "mean_tokens": 305.01,
+    "median_tokens": 239.5,
+    "p90_tokens": 652.4,
+    "savings_vs_first_correct_pct": 23.16,
+    "savings_vs_r3_shortest_pct": 0.0
+  },
+  {
+    "policy": "first_correct_cap768",
+    "n_total_problems": 900,
+    "n_retained": 698,
+    "retention_of_solved_pct": 87.91,
+    "mean_tokens": 329.5,
+    "median_tokens": 302.5,
+    "p90_tokens": 607.6,
+    "savings_vs_first_correct_pct": 16.99,
+    "savings_vs_r3_shortest_pct": -8.03
+  },
+  {
+    "policy": "shortest_correct_cap768",
+    "n_total_problems": 900,
+    "n_retained": 751,
+    "retention_of_solved_pct": 94.58,
+    "mean_tokens": 272.29,
+    "median_tokens": 225.0,
+    "p90_tokens": 553.0,
+    "savings_vs_first_correct_pct": 31.4,
+    "savings_vs_r3_shortest_pct": 10.73
+  },
+  {
+    "policy": "shortest_correct_cap640",
+    "n_total_problems": 900,
+    "n_retained": 711,
+    "retention_of_solved_pct": 89.55,
+    "mean_tokens": 247.98,
+    "median_tokens": 209.0,
+    "p90_tokens": 488.0,
+    "savings_vs_first_correct_pct": 37.53,
+    "savings_vs_r3_shortest_pct": 18.7
+  }
+]
