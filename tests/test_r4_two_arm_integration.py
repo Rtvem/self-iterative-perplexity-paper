@@ -60,14 +60,14 @@ class R4TwoArmIntegrationTests(unittest.TestCase):
             # 2) Only the filtered arm drops >768-token traces
             self.assertEqual(p_ctrl['retained_sft_count'], 8)
             self.assertEqual(p_ctrl['dropped_by_comp_cap'], 0)
-            self.assertEqual(p_ctrl['max_retained_comp_tokens'], 900)
+            self.assertEqual(p_ctrl['max_retained_archived_tokens'], 900)
             self.assertEqual(p_filt['retained_sft_count'], 6)
             self.assertEqual(p_filt['dropped_by_comp_cap'], 2)
-            self.assertLessEqual(p_filt['max_retained_comp_tokens'], 768)
-            # 3) Identical token budget and identical eval caps
+            self.assertLessEqual(p_filt['max_retained_archived_tokens'], 768)
+            # 3) Strict stop-before-exceeding supervised-token budget and identical eval caps
             self.assertEqual(p_ctrl['token_budget'], p_filt['token_budget'])
-            self.assertGreaterEqual(p_ctrl['planned_completion_tokens'], 3000)
-            self.assertGreaterEqual(p_filt['planned_completion_tokens'], 3000)
+            self.assertLessEqual(p_ctrl['planned_supervised_tokens_incl_eos'], 3000)
+            self.assertLessEqual(p_filt['planned_supervised_tokens_incl_eos'], 3000)
             self.assertEqual(p_ctrl['eval_caps'], [768, 1024])
             self.assertEqual(p_filt['eval_caps'], [768, 1024])
 
