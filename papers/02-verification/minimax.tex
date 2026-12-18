@@ -1,0 +1,77 @@
+% Shared by the omnibus and the standalone verification article.
+\subsection{Separating verification from question difficulty}
+A verifier can appear reliable merely by accepting more answers on easy questions. We ask when pooled calibration rules out this explanation. All quantities in this section are population quantities. Let $X$ have a finite distribution with positive masses $\mu_x$. A response has true correctness $Y\in\{0,1\}$ and verdict $V\in\{0,1\}$. Attempts are independent and identically distributed conditional on $X$. We know
+\[
+ z(x)=\Pr(V=1\mid x),\qquad m=\mathbb E Y,\qquad b=\mathbb E[YV].
+\]
+We do not know $p(x)=\mathbb E[Y\mid x]$. We allow every conditional truth law consistent with these data. A selector sees the question and verdicts, not the truth or response content. It can increase, but never decrease, the acceptance probability at each question. It preserves the response law within either verdict. Returning an unselected draw is always allowed.
+
+Define the between-question ceiling
+\[
+ U(m)=\max_{0\le h\le1,\ \mathbb E h=m}\mathbb E[zh]
+     =\min_{t\in[0,1]}\{tm+\mathbb E[(z-t)_+]\}.
+\]
+Indeed $zh\le th+(z-t)_+$. Fill the largest $z$ values first, splitting mass at the cutoff $t$ until $\mathbb E h=m$; this achieves equality. Thus the ceiling needs only one sort.
+
+\begin{theorem}[Two attempts suffice for the sign]\label{v:sign}
+Some admissible selector guarantees a strictly positive accuracy gain over the initial generator for all compatible truth laws if and only if $b>U(m)$. Whenever this holds, keeping the first response if accepted and taking an independent second response otherwise guarantees at least $b-U(m)$.
+\end{theorem}
+\begin{proof}
+The two-attempt gain is exactly
+\[
+ \mathbb E[V_1Y_1+(1-V_1)Y_2]-m=b-\mathbb E[zp]
+ =\mathbb E[\operatorname{Cov}(Y,V\mid X)]\ge b-U(m).
+\]
+Conversely let $h$ maximize the ceiling. Start with conditional correctness $h(x)$ for both verdicts. To realize $b\le U(m)$, remove mass $U(m)-b$ of correct acceptances and add the same mass of correct rejections. Available capacities are $U(m)$ and $\mathbb E[1-z]-m+U(m)$, both sufficient since $0\le b$ and $m-b\le\mathbb E[1-z]$. Now acceptance is no better than rejection at every question where both occur. No admissible selector can improve in this world.
+\end{proof}
+
+If $z$ is constant, the condition reduces to positive pooled covariance. Otherwise even positive pooled covariance can be insufficient. The theorem concerns a guarantee from partial information, not impossibility of actual improvement.
+
+\paragraph{Finite signals without an ordering restriction.}
+Let $z_j(x)=\Pr(V=j\mid x)$ and $b_j=\Pr(Y=1,V=j)$ for a finite alphabet. If arbitrary reranking is allowed, a strict guarantee exists exactly when $b$ lies outside the compact convex set $\{\mathbb E[zh]:0\le h\le1,\ \mathbb E h=m\}$. Inside it, truth can depend on the question alone. Outside, strict separation gives scores $s_j$ with $s^\top b>\sup_h\mathbb E[h s^\top z]$. Normalize to $[0,1]$; translation cancels because both vectors sum to $m$. Retain response one with probability $s_{V_1}$, else use response two. The gain is $s^\top b-\mathbb E[p s^\top z]>0$.
+
+\subsection{A sharp bound under compute and divergence constraints}
+Return to binary verdicts. Write $a(x)=\Pr(Y=1\mid x,V=1)$ and $c(x)=\Pr(Y=1\mid x,V=0)$. A lift from $z$ to $z+d$ gains $\mathbb E[d(a-c)]$. Compatibility means $0\le a,c\le1$, $\mathbb E[za]=b$ and $\mathbb E[(1-z)c]=m-b$. At a verdict of zero probability its conditional value is immaterial.
+
+\begin{theorem}[One ordering for the least favourable law]\label{v:bound}
+Suppose the feasible lifts are $0\le d(x)\le D(z(x))$, where $D$ is concave, vanishes at zero and one and is bounded above by $1-z$. Order questions by decreasing $z$, breaking ties consistently. Fill $a_*$ to mass $b$ with capacities $\mu_x z(x)$, and $c_*$ to mass $m-b$ with capacities $\mu_x(1-z(x))$, both in that order. Each filled coordinate equals one, except for a possible fractional last entry; unused entries are zero. Then
+\[
+ \max_{0\le d\le D}\min_{a,c\ \mathrm{compatible}}\mathbb E[d(a-c)]
+ =\max\{0,\mathbb E[D(z)(a_*-c_*)]\}.
+\]
+\end{theorem}
+\begin{proof}
+For $d=D$, the cost of adding correct accepted mass is $D(z)/z$, nonincreasing in $z$ by concavity. The benefit of adding correct rejected mass to the adversary is $D(z)/(1-z)$, nondecreasing. Thus each fill minimizes its own term by exchanging mass. Zero-capacity cells can be skipped. If $b>U(m)$, the first fill goes further than the fill defining $h$, and the second stops earlier. Hence $a_*\ge h\ge c_*$ wherever $0<z<1$. Against this law no smaller lift beats $D$. Otherwise Theorem~\ref{v:sign} makes zero optimal.
+\end{proof}
+
+For any fixed lift, sort separately by increasing $d/z$ and decreasing $d/(1-z)$ for the lower endpoint; reverse both for the upper endpoint. Both are attainable, and mixing the extremizers realizes every intermediate gain.
+
+\paragraph{At most $K$ attempts.} The largest possible lift is $D_K(z)=1-(1-z)^K-z$: the selector cannot accept when all attempts fail the check. Returning the first accepted response, or the last if none pass, attains this concave envelope. Mixing with a single draw realizes every smaller lift.
+
+\paragraph{Per-question drift.} Let $\mathrm{kl}$ denote Bernoulli relative entropy. For a per-question KL budget $\varepsilon$, also impose
+\[
+ D_\varepsilon(z)=\max\{d\in[0,1-z]:\mathrm{kl}(z+d\Vert z)\le\varepsilon\}.
+\]
+By the chain rule this KL is exact for the joint response and verdict, and for the response alone if the verdict is deterministic. Otherwise it upper bounds response KL. Joint convexity makes the feasible set in $(z,d)$ convex, so its upper boundary is concave. The minimum of the two envelopes remains concave. This argument does not solve an average KL budget across questions.
+
+\subsection{Repeated distillation and the limits of a certificate}
+\begin{proposition}[Composition]\label{v:composition}
+With a fixed deterministic verifier and exact imitation of the first-accepted law, $t$ rounds of $K$ attempts induce the same output distribution as $K^t$ initial attempts. This is not a cost identity.
+\end{proposition}
+\begin{proof}
+The rejection probability is raised to the $K$th power at every round. Neither conditional response distribution changes.
+\end{proof}
+
+The guarantee against the starting model can improve even as true accuracy declines between rounds. Consider two question types with masses $(1/5,4/5)$, $z=(1/4,3/4)$ and $a=(0,1)$. Set $c=(1,0)$ in world I and $c=(0,3/4)$ in world II. Both give $m=3/4$ and $b=3/5>U(m)=9/16$. Substituting $q=1-(1-z)^k$ into $\mathbb E[qa+(1-q)c]$ yields the following exact construction, rounded in percent.
+\begin{center}
+\begin{tabular}{rrrr}\toprule
+Equivalent attempts $k$ & Accepted & Accuracy I & Accuracy II\\\midrule
+1 & 65.00 & 75.00 & 75.00\\
+2 & 83.75 & 86.25 & 78.75\\
+4 & 93.36 & 86.02 & 79.92\\
+8 & 98.00 & 82.00 & 80.00\\\bottomrule
+\end{tabular}
+\end{center}
+The two worlds have identical verdict histories in distribution. No stopping decision based on those histories alone can distinguish the opposite changes after two attempts.
+
+\paragraph{A fixed target instead of a moving target.} Let $Q$ guarantee a gain $G>0$ over $P$. Along the probability mixture $P_s=(1-s)P+sQ$, accuracy is affine. If students at $s<t$ have joint question--response total variation errors $e_s,e_t$ relative to their targets, their gain is at least $(t-s)G-e_s-e_t$, since correctness is an indicator. This guarantee requires bounds on imitation error. Mixing model weights does not implement this mixture in general.

@@ -1,0 +1,181 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\ind}{\mathbf 1}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\KL}{KL}
+\DeclareMathOperator{\TV}{TV}
+\setlength{\emergencystretch}{2em}
+\title{Trajectory Masks and Auxiliary Reward Sensitivity in Asynchronous GRPO}
+\author{Darwin Research Initiative}
+\date{Research draft, December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Can a narrow sampler--trainer likelihood band and a small auxiliary reward weight guarantee a small perturbation to a policy update? A martingale bound controls the probability of masking a fixed-length trajectory given predictable tail masses and conditional variance. It does not determine the mean update among survivors. A second problem persists even with identical policies: when every completion receives the same binary verdict, exact group standardization cancels any positive auxiliary weight. We derive the resulting covariance discontinuity, its finite-tolerance counterpart, and the precise guarantee of a projected alternative. In archived Qwen4 rollouts, half of 50 groups of eight had identical verdicts. A separate diagnostic on 46 aligned sequences found that 76.09\% exceeded an absolute mean log discrepancy of 0.01 nats per token. Neither statistic estimates a change in model accuracy.
+\end{abstract}
+
+\section{Which part of the update is stable?}
+
+Group relative policy optimization (GRPO) compares completions of the same prompt using rewards centered and scaled within that group \cite{shao}. In an asynchronous system a sampler generates the completions before a trainer scores them. A trajectory mask can remove a completion whose likelihood differs too much between the two. Even a group that passes the mask unchanged can give full weight to a secondary criterion such as brevity when the verifier sees no difference between answers.
+
+To separate these effects, write a local update contribution as $G^{-1}\sum_{i=1}^G m_i A_i g_i$. Here $m_i$ is a binary retention indicator, $A_i$ is the advantage computed on the original group and $g_i$ is a fixed vector of policy scores, possibly incorporating detached weights. Changing the mask changes the sampled contributions. Changing reward normalization changes the coefficients of the retained scores. Recomputing advantages after masking changes the group itself. We ask which of these operations admits a quantitative guarantee.
+
+\paragraph{Related work and overlap.}
+Zheng et al.\ \cite{zheng} use sequence likelihoods for policy optimization. We study rejection based on the geometric mean of token ratios using Freedman's martingale inequality \cite{freedman}. Liu et al.\ \cite{liu} analyze bias in GRPO, including response-length effects. Our question concerns the local response to adding an auxiliary reward before standardization. This article directly reworks Theorems 4.4 and 4.5 of our monograph \cite{mono}, including its projected advantage rule. We distinguish conditional from pooled calibration, exact from implemented standardization, and advantage geometry from parameter geometry. All numerical evidence comes from existing diagnostics.
+
+\section{A sufficient band for a fixed trajectory length}
+
+Let $\mathcal F_{t-1}$ contain the observed prefix and any information used to set the next sampler and trainer laws $q_t,p_t$ on a finite vocabulary. Given that history, $Y_t\sim q_t$. For deterministic $T$ define the log ratio and the statistic used by the mask as
+\[
+ X_t(v)=\log\frac{p_t(v)}{q_t(v)},\qquad Z=T^{-1}\sum_{t=1}^T X_t(Y_t).
+\]
+We retain $|Z|\le\delta$, equivalently $e^Z\in[e^{-\delta},e^\delta]$. On a predictable core $C_t$, both laws are positive. Write $R_t=C_t^c$ and assume $q_t(R_t)\le\eta_q$, $p_t(R_t)\le\eta_p$, with both bounds below one. We may count every sampled tail token as a rejection, even if its ratio is undefined. No bound on its magnitude is needed.
+
+\begin{theorem}[Core concentration]\label{thm:core}
+Suppose the range of $X_t$ on $C_t$ has width at most $2\epsilon$. Set $U_t=X_t(Y_t)$ on the core and zero elsewhere. Assume almost surely that $\sum_t\Var(U_t\mid\mathcal F_{t-1})\le Ts^2$. For $T\eta_q<\alpha<1$, put
+\begin{align*}
+ h&=-\log(1-\max\{\eta_q,\eta_p\}),& L&=\log\frac{2}{\alpha-T\eta_q},\\
+ d&=\min\{\epsilon^2/2,\psi(2\epsilon)s^2\},& b&=\frac{(2\epsilon+h)L}{3T},
+\end{align*}
+where $\psi(u)=(e^u-1-u)/u^2$ and $\psi(0)=1/2$. The probability of a sampled tail or a core-only trajectory with $|Z|>\delta$ is at most $\alpha$ for
+\begin{equation}\label{eq:band}
+ \delta\ \ge\ h+d+b+\sqrt{b^2+2s^2 L/T}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Condition on the past and write $a_t=q_t(C_t)$. With tildes denoting laws conditioned on the core, we have
+\[
+ X_t=\widetilde X_t+r_t,\quad \widetilde X_t=\log(\widetilde p_t/\widetilde q_t),\quad
+ r_t=\log(p_t(C_t)/a_t),\qquad |r_t|\le h.
+\]
+Since $\E_{\widetilde q_t} e^{\widetilde X_t}=1$, the range interval of $\widetilde X_t$ contains zero. Shifting this interval by $r_t$ and adjoining zero gives width at most $B=2\epsilon+h$. Thus $D_t=U_t-\E[U_t\mid\mathcal F_{t-1}]$ is a martingale difference with $|D_t|\le B$.
+
+The conditional mean of $U_t$ is $a_t(r_t-K_t)$, where $K_t=\KL(\widetilde q_t\|\widetilde p_t)$. For $W=\widetilde X_t-\E_{\widetilde q_t}\widetilde X_t$, Hoeffding's lemma gives $K_t=\log\E_{\widetilde q_t}e^W\le\epsilon^2/2$. Also $e^W\le 1+W+\psi(2\epsilon)W^2$ by the integral Taylor remainder, since $W\le2\epsilon$. Taking logs after averaging gives $K_t\le\psi(2\epsilon)\Var_{\widetilde q_t}(\widetilde X_t)$. Total variance bounds $a_t\Var_{\widetilde q_t}(\widetilde X_t)$ by $\Var(U_t\mid\mathcal F_{t-1})$. The average conditional mean therefore has absolute value at most $h+d$.
+
+Freedman's inequality applied to both signs gives, for $u>0$,
+\[
+ \Prob\left(\left|\sum_tD_t\right|\ge Tu\right)
+ \le 2\exp\left(-\frac{Tu^2}{2(s^2+Bu/3)}\right).
+\]
+Solving for exponent $-L$ gives the last two terms of \eqref{eq:band}. Zero variance makes the centered sum zero. A union bound spends at most $T\eta_q$ on tails. On their complement $U_t=X_t(Y_t)$ throughout, so no conditioning on future survival is required.
+\end{proof}
+
+This is a sufficient radius, not a lower bound on the radius needed in a particular system. If the variance budget holds except on an event of probability $\xi$, the joint-event form of Freedman's inequality gives total risk at most $\alpha+\xi$, not a guarantee conditional on the budget event. A pooled standard deviation need not bound predictable variance. Using the observed stopping length in place of $T$ also requires a separate argument.
+
+\subsection{What remains after masking}
+
+Let $A$ denote a centered, unit-variance scalar contribution, for example one standardized coordinate of an update. A mask with survival probability $s_0>0$ can shift its mean by as much as $\sqrt{(1-s_0)/s_0}$: apply Cauchy--Schwarz to $\Cov(A,\ind_{\{|Z|\le\delta\}})/s_0$. For $0<s_0<1$ equality is attained by the standardized indicator itself. Thus a probability bound gives a worst-case scale but no sign or exact bias.
+
+For a more specific model, take $Z=-\mu+\sigma U$ with $U$ standard normal, $\sigma>0$, and $A=\gamma U+E$, where $\E[E\mid U]=0$ and $\Var(E\mid U)=1-\gamma^2$. Correlation alone does not give these conditional moments. Write $l=(\mu-\delta)/\sigma$, $r=(\mu+\delta)/\sigma$, and let $\phi,\Phi$ denote the standard normal density and distribution function. Integrating $u\phi(u)=-\phi'(u)$ and then $u^2\phi(u)$ over $[l,r]$ gives
+\[
+ s_0=\Phi(r)-\Phi(l),\quad m=\frac{\phi(l)-\phi(r)}{s_0},\quad
+ t^2=1+\frac{l\phi(l)-r\phi(r)}{s_0}-m^2.
+\]
+The surviving mean and variance of $A$ are $\gamma m$ and $v=1-\gamma^2+\gamma^2t^2$. For $N$ independent copies and $K\sim\mathrm{Binomial}(N,s_0)$ survivors, conditioning on $K$ gives the exact squared error in estimating the original zero mean:
+\[
+ \E[\bar A_{\rm kept}^{\,2}\mid K>0]=\gamma^2m^2+v\E[1/K\mid K>0].
+\]
+Replacing the last expectation by $1/(Ns_0)$ is an approximation. For $N=1$ the expectation is one even when $s_0<1$. Skipping an empty batch has probability $(1-s_0)^N$ and needs its own cost. These assumptions do not automatically hold for completions sharing a group mean. A universal threshold for skipping updates does not follow.
+
+\subsection{Token corrections answer a different question}
+
+At one prefix let $p,q$ be positive trainer and sampler laws, $g_v=\nabla\log p_v$ with $\|g_v\|\le M$, and $c>1$ a clipping cap. Let $H$ be the sampler's top candidates, with nonempty tail $F$, masses $P=p(F)$, $Q=q(F)$ and conditional tail laws $f_v=p_v/P$ and $j_v=q_v/Q$ for $v\in F$. Put $a=\min(1,cQ/P)$. Consider the detached score correction
+\[
+ B(Y)=\min(p_Y/q_Y,c)g_Y-\sum_{v\in H}(\min(p_v,cq_v)-ap_v)g_v.
+\]
+Because $\sum_v p_vg_v=0$, its expected residual is exactly $\sum_{v\in F}(\min(p_v,cq_v)-ap_v)g_v$. Its norm is at most
+\[
+ M\TV(f,j)\begin{cases}2cQ,&cQ<P,\\P,&cQ\ge P,\end{cases}
+ \qquad \TV(f,j)=\tfrac12\sum_{v\in F}|f_v-j_v|.
+\]
+Indeed, in the first case clipping at $Pf_v$ is nonexpansive and fixes $cQf_v$; in the second, $(Pf_v-cQj_v)_+\le P(f_v-j_v)_+$. Tail masses identify which coefficient applies, but not the residual or the bias after multiplying by an action-dependent advantage.
+
+Two other diagnostics have similarly narrow interpretations. For $D=\log(p_{\rm ref}/p)$ under $p$, $\E_p e^D=1$ for positive laws. Hence $k_3(D)=e^D-1-D$ has expectation $\KL(p\|p_{\rm ref})$. Clamping $D$ above $C>0$ loses $\E_p[\ind_{D>C}(e^D-e^C-D+C)]\ge0$. Markov's bound $\Prob_p(D>C)\le e^{-C}$ controls frequency, not the size of that loss. For importance weights $W$ with $\log W\sim\mathcal N(-v/2,v)$, the population effective sample fraction $(\E W)^2/\E W^2=e^{-v}$ follows from Gaussian moments. Random routing changes need not produce Gaussian log weights; their variance alone does not determine this fraction.
+
+\section{When a small auxiliary weight cancels}
+
+For $G\ge2$ completions write $x^\circ=x-\bar x\mathbf1$, $s_x=\|x^\circ\|_2/\sqrt G$, and $C_G(x,y)=\langle x^\circ,y^\circ\rangle/G$. Let $V$ be binary verdicts, $S$ auxiliary scores and $R=V+wS$ for $w\ge0$. Define $A(w)=R^\circ/s_R$ when $s_R>0$ and zero otherwise. Let $H_0=\{s_V=0\}$ denote all-pass and all-fail groups together.
+
+\begin{proposition}[Response at zero]\label{prop:jump}
+For a fixed group distribution with $\E s_S<\infty$,
+\begin{equation}\label{eq:jump}
+ \lim_{w\downarrow0}\E[C_G(A(w),S)-C_G(A(0),S)] = \E[\ind_{H_0}s_S].
+\end{equation}
+If $s_S>0$ almost surely on $H_0$, the limiting share of expected squared advantage norm from $H_0$ is $\Prob(H_0)$.
+\end{proposition}
+\begin{proof}
+On $H_0$ we have $R^\circ=w S^\circ$ and $s_R=w s_S$ for $w>0$. Thus the covariance rises from zero to $s_S$, including the zero-dispersion case. On mixed groups $s_V>0$, so the covariance is continuous at zero. Its absolute value is bounded by $s_S$ by Cauchy--Schwarz. Dominated convergence gives \eqref{eq:jump}. For the norm claim, $\|A(w)\|^2/G=\ind_{s_R>0}$ tends to one almost surely under the additional hypothesis. Apply bounded convergence to numerator and denominator separately.
+\end{proof}
+
+If verdicts are independent given a prompt success rate $\Theta$, the homogeneous fraction is $\E[\Theta^G+(1-\Theta)^G]$. Replacing $\Theta$ by its pooled mean gives a lower bound by convexity. Under $\Theta\sim\mathrm{Beta}(a,b)$, direct integration gives $[\mathrm B(a+G,b)+\mathrm B(a,b+G)]/\mathrm B(a,b)$, where $\mathrm B$ is the beta function. Pairwise correlation alone does not specify this mixing distribution. The norm share is not a fraction of parameter updates: the $g_i$ can cancel.
+
+\paragraph{A numerical cutoff changes the limit.}
+Unlike Proposition~\ref{prop:jump}, the archived implementation returns zero for $s_R\le\varepsilon$ and otherwise divides by $s_R+\varepsilon$. On $H_0$ its covariance is exactly
+\[
+ \ind_{w s_S>\varepsilon}\,s_S\frac{w s_S}{w s_S+\varepsilon}.
+\]
+For fixed $\varepsilon>0$ this vanishes near zero for each finite group. Taking $\varepsilon\downarrow0$ first instead recovers the ideal jump. A finite weight can therefore give nearly the full response well above the cutoff. Mixed groups right at the cutoff require separate treatment.
+
+\subsection{What projection protects}
+
+Disjoint orthogonal projected GRPO (DOP-GRPO) uses positive scales $b_V,b_S$ fixed across the batch independently of $w$. Set $u=V^\circ/b_V$, $z=S^\circ/b_S$ and define
+\[
+ A_D(w)=u+w z_*,\qquad z_*=\begin{cases}
+ z-u\langle u,z\rangle/\|u\|^2,&u\ne0,\\
+ z,&\bar V=1,\\
+ 0,&\bar V=0.
+ \end{cases}
+\]
+One may also suppress all-pass refinement. Substitution gives $\langle A_D(w),u\rangle=\|u\|^2$ and $\|A_D(w)-u\|\le w\|z\|$. The all-fail gate removes the auxiliary signal by design. The projection protects the original within-group inner product before any further penalties or masking.
+
+For a fixed score matrix $J=[m_1g_1,\dots,m_Gg_G]/G$, the parameter perturbation is at most $w\|J\|_{\rm op}\|z\|$, but $\langle Ju,Jz_*\rangle=u^\top J^\top Jz_*$ need not vanish. For nonzero orthogonal $u,z_*$, even the single row $J=(u-z_*)^\top$ gives a strictly negative product. Thus the guarantee is continuity for fixed scores, not preservation of accuracy or even of gradient direction.
+
+\subsection{A separate population trade-off}
+
+A smooth response can still move accuracy downward. Consider a single prompt with positive base probabilities $p_{vs}$ for binary correctness and compliance $(V,S)=(v,s)$. Under the exact exponential tilt $P_\lambda(v,s)\propto p_{vs}e^{(\lambda_Vv+\lambda_Ss)/\beta}$, $\beta>0$, differentiation gives $\nabla_\lambda\E_\lambda[(V,S)^\top]=\Cov_\lambda((V,S)^\top)/\beta$. This matrix is positive definite here because every nonzero linear combination varies on the four cells. In general only positive semidefiniteness follows.
+
+The odds ratio $p_{11}p_{00}/(p_{10}p_{01})$ is invariant because the exponential factors cancel. The covariance of the binary coordinates equals the determinant of the tilted table, so an odds ratio below one makes accuracy decrease with $\lambda_S$ at fixed $\lambda_V$. Comparing the tilted correctness odds $e^{\lambda_V/\beta}(p_{11}e^{\lambda_S/\beta}+p_{10})/(p_{01}e^{\lambda_S/\beta}+p_{00})$ to their base value gives accuracy below baseline exactly when
+\[
+ \lambda_V<\beta\log\left(\frac{p_{11}+p_{10}}{p_{01}+p_{00}}
+ \frac{p_{01}e^{\lambda_S/\beta}+p_{00}}{p_{11}e^{\lambda_S/\beta}+p_{10}}\right).
+\]
+This threshold concerns the specified tilt, not neural GRPO dynamics.
+
+\section{Archived diagnostics and limitations}
+
+\paragraph{Likelihood discrepancies.}
+A Qwen4-35B-A3B-NVFP4 diagnostic compared server-reported token log probabilities during decoding (top-$p$ 0.95) and echo rescoring (top-$p$ 1), both at temperature one. It required an exactly matching token suffix and at least 32 scored tokens. Across 46 retained sequences (17,664 tokens), 4.02\% of absolute token discrepancies exceeded 0.5 nats. The standard deviation of sequence means was 0.019924 nats per token, versus 0.013065 from the pooled token deviation divided by the square root of mean length. Absolute sequence means exceeded 0.01 and 0.05 nats per token in 76.09\% and 10.87\% of cases, respectively. These were symmetric log thresholds, not exact arithmetic ratio bands.
+
+The comparison does not isolate weight lag or establish that the reported probabilities were the normalized sampling laws. The observed spike rate is not a predictable upper bound and would exceed the tail budget in Theorem~\ref{thm:core} even as a plug-in estimate at $T=384$, $\alpha=0.05$. The archive reports no calibrated Freedman radius. These exceedances are descriptive, not measured false rejections.
+
+\paragraph{Reward sensitivity.}
+A separate archive contains 16 completions per prompt for 30 AIME 2024 and 20 MATH-500 problems (temperature 0.9, top-$p$ 0.95, cap 1,536 tokens). The diagnostic used the first eight by seed, marking a pass when the extracted integer matched the reference. The auxiliary score was negative token count divided by its pooled standard deviation floored at one. Half the groups were homogeneous. A common-rate model gave 0.0096 and a beta mixture 0.5781, both fitted using all 16 draws per prompt. These are in-sample comparisons.
+
+With the implementation cutoff $10^{-12}$, increasing $w$ from zero to $10^{-6}$ changed mean within-group covariance by 0.226570 for standard GRPO and $1.8\times10^{-7}$ for DOP-GRPO. The sample right side of \eqref{eq:jump} was 0.226571. Agreement at this weight checks the normalization algebra on the same groups; it is not independent validation of a population limit.
+
+A separate synthetic two-hidden-layer policy diagnostic used 2,048 groups of eight per seed. The mean norm of the all-fail gradient contribution at $w=10^{-6}$, keeping the full batch denominator, was 0.03286 with standard GRPO and zero with the gate. Primary and projected auxiliary parameter-gradient cosines across three seeds were $-0.0112$, $0.0658$ and $-0.0271$. This illustrates the distinction between the two inner products without claiming a Qwen4 training effect.
+
+\paragraph{Evidence locations.}
+Paths are relative to the monograph repository root. The two Qwen4 summaries are in \path{audit/qwen4_nvfp4_live_summary.json} under \path{offpolicy_analysis} and \path{rollout_analysis/paper1_thm45_dop_grpo}. The protocol is in \path{benchmarks/run_qwen4_nvfp4_live_validation.py}; the reward records and normalization code are in \path{audit/qwen4_nvfp4_rollouts.jsonl} and \path{toolkit/multiskill_posttraining.py}. The neural probe is \path{audit/nonconvex_neural_stress_tests.py} (\texttt{dop\_diagnostic}), with results in \path{audit/nonconvex_measurements.json}.
+
+\paragraph{Conclusion.}
+A trajectory band can bound exclusion under explicit conditional assumptions. Even perfect retention leaves a normalization problem on unanimous groups. Evaluating an asynchronous update therefore requires checking which groups survive, the effective auxiliary scale relative to the numerical cutoff, and the alignment of the resulting parameter gradients. The archived diagnostics do not measure these effects jointly.
+
+\begin{thebibliography}{9}
+\bibitem{shao} Z. Shao et al. DeepSeekMath: Pushing the limits of mathematical reasoning in open language models. \href{https://arxiv.org/abs/2402.03300}{arXiv:2402.03300}, 2024.
+\bibitem{zheng} C. Zheng et al. Group sequence policy optimization. \href{https://arxiv.org/abs/2507.18071}{arXiv:2507.18071}, 2025.
+\bibitem{freedman} D. A. Freedman. On tail probabilities for martingales. \emph{Annals of Probability}, 3(1):100--118, 1975.
+\bibitem{liu} Z. Liu et al. Understanding R1-Zero-like training: A critical perspective. \href{https://arxiv.org/abs/2503.20783}{arXiv:2503.20783}, 2025.
+\bibitem{mono} Darwin Research Initiative. \emph{On the Information Geometry of Self-Iterative Language Models: Perplexity Paradoxes, Spectral Anchor Stability, and Conditions for Verifier-Amplified 32B Parity with Frontier Systems}. Research monograph, December 2026. Theorems 4.4 and 4.5, repository root \path{main.tex}.
+\end{thebibliography}
+\end{document}

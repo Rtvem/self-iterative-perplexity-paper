@@ -1,0 +1,185 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\KL}{KL}
+\newcommand{\E}{\mathbb E}
+\newcommand{\frob}[1]{\left\lVert #1\right\rVert_{\mathrm F}}
+\newcommand{\cut}{\mathcal T_r}
+\setlength{\emergencystretch}{2em}
+\title{Interference and Rank Loss in Adapter Merging:\\What a Local Fisher Projection Guarantees}
+\author{Darwin Research Initiative}
+\date{Research draft, December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When several adapters must share one linear map, how much error comes from conflicting predictions and how much from the rank limit? For task-specific input moments and a common positive definite output metric, the minimum squared error separates into a disagreement term and the squared singular tail of a transformed regression target. The same decomposition applies at a residual layer conditional on its incoming states. A two-layer example shows that a locally exact fit can preclude an exact final fit. In archived measurements on 250 pairs of trained low-rank updates, choosing 16 singular components from each parent preserved more of the weaker parent's spectrum than truncating the average, despite a lower cosine to the parent sum. These measurements use Euclidean weights. Separate generation tests cover different merges and do not validate Fisher projection as a predictor of accuracy.
+\end{abstract}
+
+\section{Which error should a merge minimize?}
+A low-rank adapter (LoRA) changes a linear layer by a matrix $D=LR^\top$ of small rank, absorbing any fixed scale into the factors \cite{lora}. Suppose two specialists see the same input $x$ and require different outputs $D_1x$ and $D_2x$. Even an unrestricted shared matrix cannot reproduce both. Conversely, different matrices can agree everywhere the specialists are queried. Measuring disagreement therefore requires a distribution over inputs. A rank constraint can introduce error even when the specialists agree.
+
+\paragraph{Related work and scope.}
+Fisher-weighted averaging uses local parameter importance to combine models \cite{matena}. Kronecker-factored curvature separates input and output geometry \cite{kfac}. Task singular vectors expose structure within layer updates \cite{tsv}. RegMean fits layer outputs by linear regression \cite{regmean}; RegMean++ incorporates dependencies across layers \cite{regplus}. Our unrestricted normal equations are of the RegMean form. The rank constraint gives a reduced-rank regression problem \cite{izenman}. We use these connections to distinguish the cost of sharing a map from the cost of compressing it, then examine what changes when that map receives features produced by earlier merges.
+
+\paragraph{Overlap.}
+This article directly restates and derives selected results of Section~4.3, Theorem~4.3, of our monograph \cite{mono}. The weighted projection and drift recursion are shared results. We give an explicit failure case for greedy projection and interpret existing adapter measurements; we report no new training runs.
+
+\section{Orthogonality depends on the metric}
+For a fixed linear layer, let $S=\E[xx^\top]\succ0$ be the uncentered input second moment and $G\succ0$ a symmetric output metric. Define
+\[
+ \langle D,H\rangle_{G,S}=\tr(GDSH^\top),\qquad
+ \|D\|_{G,S}^2=\frob{G^{1/2}DS^{1/2}}^2.
+\]
+For a regular probabilistic model with Fisher block $S\otimes G$ in column-major coordinates, the expected Kullback--Leibler (KL) divergence from the original model to a perturbation $tD$ is $t^2\|D\|_{G,S}^2/2+o(t^2)$ as $t\to0$. In a network this factorization generally approximates the expectation of a Kronecker product by a product of expectations \cite{kfac}. Damping a singular factor also changes the metric. The identities below are exact for the specified quadratic form.
+
+\begin{proposition}\label{prop:angle}
+Two rank-one updates with orthogonal left and right factors can have normalized $\langle\cdot,\cdot\rangle_{G,S}$ inner product arbitrarily close to one.
+\end{proposition}
+\begin{proof}
+Take $q_\pm=(1,\pm1)^\top/\sqrt{2}$, $D_\pm=q_\pm q_\pm^\top$, $G=\operatorname{diag}(a,1)$ and $S=\operatorname{diag}(b,1)$ with $a,b\ge1$. The cross term is $(q_+^\top Gq_-)(q_+^\top Sq_-)=(a-1)(b-1)/4$. Both squared norms equal $(a+1)(b+1)/4$. The ratio tends to one as both parameters grow.
+\end{proof}
+
+To make a sum additive in this metric, write the retained singular decompositions of $G^{1/2}D_m S^{1/2}$ as $U_m\Lambda_m V_m^\top$. Suppose both concatenations $U=[U_1\ \cdots\ U_M]$ and $V=[V_1\ \cdots\ V_M]$ have full column rank. Replace each concatenation $Q$ by $Q(Q^\top Q)^{-1/2}$, and denote its column blocks by tildes. The resulting updates
+\[
+ H_m=G^{-1/2}\widetilde U_m\Lambda_m\widetilde V_m^\top S^{-1/2}
+ \quad\text{satisfy}\quad
+ \Big\|\sum_m s_m H_m\Big\|_{G,S}^2=\sum_m s_m^2\frob{\Lambda_m}^2,
+\]
+since cross products of distinct orthonormal column blocks vanish. This operation can change the specialists. Orthogonality of the modified branches need not minimize error relative to the original predictions.
+
+\section{Separating disagreement from rank loss}
+Let $D_m\in\mathbb R^{p\times d}$ be the original updates. For task probabilities $\omega_m>0$ summing to one, write $S_m=\omega_m\E_m[xx^\top]\succeq0$ and now let $S=\sum_m S_m\succ0$. The output metric $G$ is common to all tasks. We measure squared prediction error, omitting the factor $1/2$ used for local KL:
+\[
+ L(A)=\sum_m\frob{G^{1/2}(A-D_m)S_m^{1/2}}^2.
+\]
+Write $C=\sum_m D_m S_m$, $T=G^{1/2}CS^{-1/2}$ and let $\cut(T)$ retain $r$ largest singular components, or all nonzero components if fewer. All square roots are symmetric.
+
+\begin{theorem}\label{thm:merge}
+The unrestricted optimum is $A_*=CS^{-1}$. One rank-at-most-$r$ optimum and its loss are
+\begin{align}
+ A_r&=G^{-1/2}\cut(T)S^{-1/2},\label{eq:rank}\\
+ L(A_r)&=\underbrace{\sum_m\tr(GD_mS_mD_m^\top)-\frob{T}^2}_{L(A_*):\ \text{disagreement}}
+   +\underbrace{\sum_{j>r}\sigma_j(T)^2}_{\text{rank loss}}.\label{eq:split}
+\end{align}
+For two tasks the disagreement is $\frob{G^{1/2}(D_1-D_2)P^{1/2}}^2$, where $P=S_1 S^{-1} S_2$ is the parallel sum \cite{parallel}. No commutation assumption is needed.
+\end{theorem}
+\begin{proof}
+Expanding and collecting the cross term $-2\tr(GAC^\top)$ gives
+\[
+ L(A)=\sum_m\tr(GD_mS_mD_m^\top)-\frob{T}^2
+       +\frob{G^{1/2}AS^{1/2}-T}^2.
+\]
+The change of coordinates is invertible and preserves rank. The square vanishes uniquely at $A_*$; the Eckart--Young theorem \cite{ey} gives \eqref{eq:rank} and \eqref{eq:split}. A tie across a positive singular-value cutoff permits multiple optimal truncations. For two tasks,
+$P=S_1-S_1S^{-1}S_1=S_2-S_2S^{-1}S_2$ is symmetric and positive semidefinite because $S^{-1/2}S_iS^{-1/2}\preceq I$ (equivalently $S_i^{1/2}S^{-1}S_i^{1/2}\preceq I$). Expanding the constant term gives diagonal coefficients $P$ and cross coefficients $-P$, proving the formula.
+\end{proof}
+
+The common output metric cancels from $A_*$ but affects which directions survive compression. For one target $D=\operatorname{diag}(1,2)$, $G=I$ and $S=\operatorname{diag}(b,1)$ with $b>4$, ordinary rank-one truncation drops the first coordinate and incurs loss $b$. Equation~\eqref{eq:rank} drops the second and incurs loss $4$. With distinct output metrics across tasks the normal equation instead involves $\sum_m G_m A S_m$; the single transformed SVD need not solve it.
+
+\section{Projection after earlier layers have changed}
+At layer $\ell$, let $h^*$ and $\hat h$ be the incoming specialist and merged states on the same calibration example. Write $u^*=\phi(h^*)$, $u=\phi(\hat h)$ and $W$ for the frozen layer. Suppress task and layer subscripts where clear. The specialist produces $h^*+(W+D_m)u^*$ and the merged block produces $\hat h+(W+A)u$. Their difference is $Au-Z$, with
+\[
+ Z=d+v,\qquad d=h^*-\hat h+W(u^*-u),\qquad v=D_m u^*.
+\]
+Use the norm $\|f\|^2=\sum_m\omega_m\E_m[f^\top G f]$ on square-integrable states. Let $\Pi$ project orthogonally onto the finite-dimensional space of predictions $Au$ for unrestricted shared $A$, and put $\Pi^\perp=I-\Pi$. Take expectations over the task mixture, with $S=\E[uu^\top]\succ0$, $C=\E[Zu^\top]$ and $T$ defined as before.
+
+\begin{proposition}\label{prop:step}
+Conditional on the incoming states, the minimum root mean squared error $E_\ell$ at rank at most $r$ obeys
+\[
+ E_\ell^2=\|\Pi^\perp Z\|^2+\tau_\ell^2
+ \le (\rho_\ell E_{\ell-1}+\delta_\ell)^2+\tau_\ell^2,
+\]
+where $E_{\ell-1}=\|\hat h-h^*\|$, $\delta_\ell=\|\Pi^\perp v\|$, $\tau_\ell^2=\sum_{j>r}\sigma_j(T)^2$ and $\rho_\ell=\|\Pi^\perp d\|/E_{\ell-1}$ (zero for zero incoming error).
+\end{proposition}
+\begin{proof}
+The normal equation $AS=C$ gives $\Pi Z=CS^{-1}u$. Pythagoras splits $\|Au-Z\|^2$ into $\|\Pi^\perp Z\|^2$ and $\frob{G^{1/2}AS^{1/2}-T}^2$. Minimize the latter as in Theorem~\ref{thm:merge}, then apply the triangle inequality to $\Pi^\perp(d+v)$.
+\end{proof}
+
+Starting with $E_0=0$, if $\rho_\ell\le q<1$ and $\delta_\ell+\tau_\ell\le c$ at every step, then $E_\ell\le q E_{\ell-1}+c\le c/(1-q)$ by induction. These are conditions on the realized trajectory. Local optimality alone supplies neither bound.
+
+\paragraph{An exact first layer can be suboptimal.}
+Consider two equally weighted scalar tasks with inputs 1 and 2, $G=1$, zero frozen weights and $\phi(t)=\min(1,\max(0,t))$. Both first-layer specialist updates are zero. The second-layer updates are $0$ and $1/2$, giving final targets $(1,5/2)$. A shared first update of zero fits both incoming targets exactly. Both next features are then one, so any final pair has the form $(1+a,2+a)$ and cannot match both targets. Instead choose first update $-1/2$. The states become $(1/2,3/2)$, with features $(1/2,1)$. A second update of one attains both targets exactly. Every step uses rank at most one and has positive input second moment.
+
+\paragraph{From state error to distributions.}
+For a shared linear logit head $H$ at depth $L$ and softmax probabilities at matched contexts,
+\[
+ \E\KL(p_{\rm merged}\|p_{\rm specialist})
+ \le \tfrac14\|HG^{-1/2}\|_{\rm op}^2 E_L^2.
+\]
+Indeed, the log-sum-exp Hessian $\operatorname{diag}(p)-pp^\top$ has absolute row sums $2p_i(1-p_i)\le1/2$. Its spectral norm is at most $1/2$, so the Taylor remainder giving softmax KL is at most a quarter of squared logit distance. Apply the operator norm and average. This controls a distributional difference at fixed contexts. Even an arbitrarily small logit change can reverse a near tie in greedy decoding.
+
+\section{What the archived adapter comparisons measure}
+Two third-round adapters, R3A and R3B, were trained on the same 794 self-generated, answer-verified math traces for 110 steps each on \texttt{Qwen4-35B-A3B-NVFP4} \cite{live}. Their rank-32 updates span 250 matching modules. The Frobenius cosine between the two concatenated sets of updates was 0.0327 \cite{offline}. Proposition~\ref{prop:angle} explains why a small Euclidean cosine alone cannot establish small Fisher overlap.
+
+\paragraph{Offline protocol.}
+For each module the CPU audit \cite{offline} scaled each candidate $A$ to $(\frob{D_1}+\frob{D_2})/2$ in Frobenius norm, at a rank budget of 32. For parent $D_m=\sum_i\sigma_i u_i v_i^\top$ in decreasing singular order and band $J$, the reported retention is
+\[
+ R_m(J)=\frac{\sum_{i\in J}\min\{\sigma_i,\max(0,u_i^\top A v_i)\}^2}
+ {\sum_{i\in J}\sigma_i^2+10^{-12}}.
+\]
+Clipping gives no credit for an opposite sign or extra amplitude beyond the parent coefficient. A selected mode can score below one after rescaling. The audit averages the two parents or takes their minimum \emph{before} averaging over modules and masks. Randomized methods use seeds 11, 22, 33, 44 and 55, reusing each seed's mask across modules. Deterministic rules run once. These are descriptive averages for one checkpoint pair.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Euclidean weight diagnostics on 250 R3A/R3B module pairs \cite{offline}. Band columns give mean retention (\%); Min gives the mean smaller-parent retention over modes 1--32 (\%). Cosine compares the merge with the parent sum per module.}
+\label{tab:offline}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Rule & 1--8 & 9--32 & 1--32 & Min & Cosine\\
+\midrule
+First 16 from each & 57.64 & 29.59 & 50.88 & 49.93 & 0.9439\\
+First 8 each, then random & 59.15 & 23.53 & 50.64 & 49.07 & 0.9322\\
+Truncated average & 56.44 & 25.77 & 49.11 & 46.72 & 0.9507\\
+Random at every index & 46.07 & 45.95 & 46.04 & 22.19 & 0.7304\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The first rule sums the leading 16 singular terms from each parent. The second keeps eight from each and chooses one parent with equal probability at each index 9--24. The fully random rule chooses one parent at each index 1--32. It retained the most tail energy but gave the lowest full-spectrum minimum in Table~\ref{tab:offline}. Changing the protected count also changes which indices can be sampled. The comparison does not isolate randomness at fixed index coverage.
+
+The third rule truncates the matrix average before rescaling. Its higher cosine is expected: for $B=D_1+D_2$ and any rank-at-most-$r$ matrix $A$ with column-space projector $P_A$,
+$\langle A,B\rangle_{\mathrm F}\le\frob{A}\frob{P_A B}\le\frob{A}\frob{\cut(B)}$ by Cauchy--Schwarz and optimal rank approximation. A positive rescaling of $\cut(B)$ attains equality for a nonzero truncation. This argument does not optimize clipped parent retention.
+
+\paragraph{Generation results and limitations.}
+The archived greedy evaluations \cite{live} tested different operators. One chooses each corresponding pair of columns of $L$ and $R$ from the same parent in the original LoRA factorization $LR^\top$. The other concatenates factors to represent the untruncated arithmetic mean, with up to 64 rank-one terms. Neither comparison implements Table~\ref{tab:offline}'s matched-norm spectral protocol.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Problems solved by fused checkpoints \cite{live}. The competition-math holdout used a 768-token cap. The MATH-500 evaluation used 300 integer-answer items and a 1,024-token cap.}
+\label{tab:live}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Checkpoint & Holdout (/200) & MATH-500 subset (/300)\\
+\midrule
+R3A & 163 & 246\\
+R3B & 172 & 252\\
+Original factor blocks & 162 & 246\\
+Untruncated average & 167 & 237\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The ordering of the two merges reversed across the two sets, and neither exceeded R3B on either set. These counts do not establish population differences or isolate an effect of rank. No task moments or output Fisher factors enter the offline comparison. To test the projection itself would require estimating them on separate calibration data, matching deployment rank, and evaluating the same candidates on unseen prompts. The decomposition identifies where a local fit loses fidelity; which merge improves decoded answers remains unresolved.
+
+\begin{thebibliography}{99}\small
+\bibitem{lora} E. J. Hu et al. LoRA: Low-rank adaptation of large language models. \emph{ICLR}, 2022.
+\bibitem{matena} M. S. Matena and C. Raffel. Merging models with Fisher-weighted averaging. \emph{NeurIPS}, 2022.
+\bibitem{kfac} J. Martens and R. Grosse. Optimizing neural networks with Kronecker-factored approximate curvature. \emph{ICML}, 2015.
+\bibitem{tsv} A. A. Gargiulo et al. \href{https://openaccess.thecvf.com/content/CVPR2025/html/Gargiulo_Task_Singular_Vectors_Reducing_Task_Interference_in_Model_Merging_CVPR_2025_paper.html}{Task singular vectors: Reducing task interference in model merging}. \emph{CVPR}, 18695--18705, 2025.
+\bibitem{regmean} X. Jin et al. \href{https://openreview.net/forum?id=FCnohuR6AnM}{Dataless knowledge fusion by merging weights of language models}. \emph{ICLR}, 2023.
+\bibitem{regplus} T.-H. Nguyen et al. RegMean++: Enhancing effectiveness and generalization of regression mean for model merging. \href{https://arxiv.org/abs/2508.03121}{arXiv:2508.03121}, 2025.
+\bibitem{izenman} A. J. Izenman. Reduced-rank regression for the multivariate linear model. \emph{Journal of Multivariate Analysis} 5:248--264, 1975.
+\bibitem{mono} Darwin Research Initiative. \emph{On the Information Geometry of Self-Iterative Language Models}. Companion repository, root \path{main.tex}, Section~4.3.
+\bibitem{parallel} W. N. Anderson, Jr. and R. J. Duffin. Series and parallel addition of matrices. \emph{Journal of Mathematical Analysis and Applications} 26:576--594, 1969.
+\bibitem{ey} C. Eckart and G. Young. The approximation of one matrix by another of lower rank. \emph{Psychometrika} 1:211--218, 1936.
+\bibitem{live} Darwin Research Initiative. Generation protocol: \path{logbook/qwen4-token-replay/13-qwen4-self-iterative-gradient-star-darwin.md}. Operators: \path{benchmarks/crossover_gradient_loras.py}. Per-problem records: \path{problem_results.jsonl} in \path{audit/qwen4-star-eval200-rtx/} and \path{audit/qwen4-star-ood-math500/}.
+\bibitem{offline} Darwin Research Initiative. Weight audit: \path{lora_forensics_summary.json} and \path{r3ab_svd_ablation.json} in \path{audit/qwen4-star-eval200-rtx/}. Methods in \path{benchmarks/}: \path{analyze_qwen4_lora_forensics.py}, \path{ablate_svd_choice_on_r3ab.py} and \path{eval_norm_matched_svd_on_r3ab.py}. Recomputing the spectra requires the original adapter tensors in addition to the published summaries.
+\end{thebibliography}
+\end{document}

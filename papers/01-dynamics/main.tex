@@ -1,0 +1,171 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\E}{\mathbb E}
+\newcommand{\A}{\mathcal A}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\logit}{logit}
+\title{When Does Reward Predict Peak Accuracy?\\[3pt]
+\large Perplexity and stopping under repeated exponential reweighting}
+\author{Darwin Research Initiative}
+\date{Research draft, December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Increasing a verifier's influence can improve accuracy while making a reference corpus less probable. Can the mean verifier reward identify when accuracy will start to fall? Suppose all correct answers to one prompt receive the same score. Under exact exponential reweighting, accuracy peaks precisely when mean reward reaches this score, provided the crossing occurs at positive finite pressure. We characterize when that peak exists, derive the information cost of variation among correct answers, and give the feasibility condition for a geometric anchor to prevent overshoot. Two prompts suffice to reverse the sign of the accuracy slope at a pooled crossing. A separate bound quantifies the effect of departing from the exponential path. In archived neural training runs, the pooled criterion fired after the best measured checkpoint twice and did not fire within the third run. These results limit the use of proxy reward alone for checkpoint selection.
+\end{abstract}
+
+\section{Which distribution is changing?}
+
+Consider a system that repeatedly increases the probability of answers favored by a verifier. A human reference can contain answers the verifier rejects. Moreover, the verifier may favor a wrong answer over every correct alternative. The first issue concerns the likelihood assigned to a fixed reference. The second can produce a Goodhart effect: the mean proxy reward keeps rising while the probability of a correct answer falls. We study both along the same path and ask what a reward monitor can establish without seeing new correctness labels.
+
+\paragraph{Relation to prior work.}
+Repeated fitting to generated data can lose rare events through estimation error \cite{collapse}. Here all finite updates preserve support, so no sampling loss is needed for reference likelihood to deteriorate. Exponential tilting is the familiar optimizer of reward with a relative-entropy penalty \cite{dpo}; the derivatives below use the standard log-partition identities of exponential families \cite{wainwright}. Gao et al.\ \cite{gao} studied reward-model overoptimization empirically. We analyze the location of a maximum for a binary target on a specified distributional path. This article directly revisits Theorems 4.1 and 4.6 of our monograph \cite{mono}. It restates their core calculations, qualifies their domains and separates errors from pooling prompts and changing the update rule. All empirical results below come from existing audits.
+
+\paragraph{Setup.}
+Fix one prompt. Let $P_0$ have positive mass on each member of a finite set of complete responses $\mathcal Y$, and let $\A$ be the correct subset, with $p=P_0(\A)\in(0,1)$. A fixed score $R:\mathcal Y\to[0,1]$ can be the probability of acceptance for each response under a randomized verifier. For cumulative inverse temperature $s\ge0$, define
+\begin{equation}\label{eq:tilt}
+ \pi_s(y)=P_0(y)e^{sR(y)-\psi(s)},\qquad
+ \psi(s)=\log\E_{P_0}e^{sR},\qquad A(s)=\pi_s(\A).
+\end{equation}
+Repeated multiplication by $e^{R/\beta}$ and normalization gives $s=k/\beta$ after $k$ rounds, for $\beta>0$. This is a population update; fitting a neural network to filtered examples need not implement it. If $p=0$ or $1$, accuracy cannot change on this support. Logs are natural.
+
+\section{Reference perplexity can fall before it rises}
+
+For a fixed reference law $Q$ supported on $\mathcal Y$, define cross-entropy $H(Q,P)=-\E_Q\log P(Y)$ in nats per response and response perplexity $\exp H(Q,P)$. Let $q=Q(\A)$.
+
+\begin{proposition}\label{prop:ppl}
+For the exact score $R=\mathbf 1_{\A}$,
+\begin{align*}
+ \logit A(s)&=\logit p+s,\\
+ \Delta H(s)&:=H(Q,\pi_s)-H(Q,P_0)=\log(1-p+pe^s)-sq.
+\end{align*}
+If $q=1$, the perplexity ratio decreases to $p$. If $q<1$, the ratio diverges as $pe^{s(1-q)}$. For $p<q<1$ it first decreases, with its minimum at $s=\logit q-\logit p$; for $q\le p$ it increases on $[0,\infty)$.
+\end{proposition}
+\begin{proof}
+The normalizer is $1-p+pe^s$, so the odds are multiplied by $e^s$. Taking the negative $Q$-mean of the log likelihood ratio gives the stated shift. Its derivative is $A(s)-q$, strictly increasing since $A'=A(1-A)$. Exponentiation gives the exact ratio $(p+(1-p)e^{-s})e^{s(1-q)}$, proving the limits.
+\end{proof}
+
+The policy is scored \emph{without} renormalizing on correct responses: $\pi_s(\cdot\mid\A)=P_0(\cdot\mid\A)$ in this example. The entire improvement on a correct-only reference comes from assigning more mass to correctness. In the monograph's numerical check ($p=0.25$, $q=0.5$, $s=10$), the ratio is $37.1083$, a cross-entropy \emph{increase} of about $3.614$ nats per response \cite{mono}. For corpus perplexity per token the log ratio is instead $\Delta H/\E_Q L$, where $L$ counts scored tokens and $0<\E_Q L<\infty$. The result makes no prediction about unrelated prompts or a reference outside the initial support.
+
+\section{When a proxy reward locates a peak}
+
+Write $m(s)=\E_{\pi_s}R$, $a(s)=\E_{\pi_s}[R\mid\A]$ and $D_A(s)=\KL(\pi_s(\cdot\mid\A)\|P_0(\cdot\mid\A))$, where $\KL(P\|Q)=\E_P\log(P/Q)$.
+
+\begin{theorem}[Stopping and its information cost]\label{th:peak}
+For any score in \eqref{eq:tilt},
+\begin{align}
+ (\log A)' &= a-m,\label{eq:slope}\\
+ \KL(\pi_s\|P_0)&=\log(A(s)/p)+D_A(s)+s(m-a).\label{eq:cost}
+\end{align}
+Suppose $R=r$ on $\A$ and $R$ is nonconstant overall. A unique interior maximum $s_*$ exists exactly when $m(0)<r<\max_y R(y)$. Then $m(s_*)=r$, and the KL at the peak is $\log(A(s_*)/p)$. If $m(0)\ge r$ the maximum is at zero. If $m(0)<r=\max_y R(y)$, accuracy increases to the fraction of initial maximizing mass that is correct.
+\end{theorem}
+\begin{proof}
+Let $\psi_A(s)=\log\E_{P_0}[e^{sR}\mid\A]$. The identity $\log(A/p)=\psi_A-\psi$ yields \eqref{eq:slope} since $\psi_A'=a$ and $\psi'=m$. Subtract $D_A=sa-\psi_A$ from $sm-\psi$ to get \eqref{eq:cost}. Differentiating again gives $m'=\Var_{\pi_s}R>0$ for nonconstant scores. Factoring out $e^{s\max R}$ shows that $\pi_s$ converges to $P_0$ conditioned on maximizers. With $a=r$, the sign of $r-m$ therefore gives every case. The conditional law on $\A$ is unchanged, so $D_A=0$.
+\end{proof}
+
+A constant score leaves the policy unchanged. If instead correct responses have different scores and $m(0)<a(0)$, the crossing $m(s_0)=a(0)$ exists because $\max R>a(0)$. Since $a'=\Var_{\pi_s}(R\mid\A)>0$, accuracy is increasing through $s_0$. Every positive stationary point is later, but one need not exist: give all wrong answers lower scores than all correct ones. At any positive stationary point, $D_A>0$ is precisely the missing term in a prediction based on $\log(A/p)$ alone. An initial average over correct responses cannot replace their current mean in \eqref{eq:slope}.
+
+\subsection{Verifier errors and a high-scoring failure class}
+
+Suppose each correct response passes with probability $r=1-\eta_{\rm FN}$ and each wrong response with probability $b=\eta_{\rm FP}$. Under an expected-score tilt the odds multiplier per round is $e^{(r-b)/\beta}$. Exact conditioning on acceptance instead multiplies odds by $r/b$ for positive rates, by Bayes' rule. Both favor correctness precisely for $\eta_{\rm FN}+\eta_{\rm FP}<1$, with a tie at equality. In rejection filtering a single zero rate removes that class immediately; two zeros leave no accepted law. Initial class averages alone do not give the repeated multipliers, since selection can change the composition of a class.
+
+Now split wrong answers into ordinary failures of mass $u$ and score $b$, and high-scoring failures of mass $h$ and score $c$, with $p+u+h=1$, $u,h>0$ and $b<r<c$. Set $d=r-b$, $g=c-r$ and $\theta=d/(d+g)$. Dividing the class weights by $e^{sr}$ gives
+\[
+ A(s)=\frac{p}{p+ue^{-sd}+he^{sg}}\sim\frac{p}{h}e^{-sg}\quad(s\to\infty).
+\]
+The high-scoring failures dominate because their score exceeds \emph{both} competitors. Exceeding $r$ alone guarantees increasing odds against correct answers, not eventual concentration on that failure class.
+
+\begin{proposition}[Three score levels]\label{prop:classes}
+If $ud>hg$, the maximum is attained at
+\[
+ s_* = \frac{\log(ud/(hg))}{d+g},\qquad
+ A_* = \frac{p}{p+\exp(H_2(\theta))h^\theta u^{1-\theta}},
+\]
+where $H_2(t)=-t\log t-(1-t)\log(1-t)$. Otherwise the maximum is $p$ at zero.
+\end{proposition}
+\begin{proof}
+The denominator is strictly convex with initial slope $hg-ud$. At an interior minimum the two error terms $X=ue^{-sd}$ and $Y=he^{sg}$ satisfy $dX=gY$, giving $s_*$ and $Y/(X+Y)=\theta$. Substitute these fractions into $X^{1-\theta}Y^\theta=u^{1-\theta}h^\theta$ to obtain the formula.
+\end{proof}
+
+Thus for fixed $p$ and gaps, $1-A_*=\Theta(h^\theta)$ as $h\downarrow0$ with $u=1-p-h$. The gain from reducing the initial failure mass follows a power law. The upper gap equals the false-negative rate only if $c=1$.
+
+\section{What a geometric anchor can enforce}
+
+A discrete monitor can skip an interior peak. Even with an exact threshold, the first grid point after crossing need not be optimal. On an undamped grid with a unique peak it suffices to compare $\lfloor\beta s_*\rfloor$ and $\lceil\beta s_*\rceil$ by unimodality. An alternative is to keep every update on the increasing side.
+
+\begin{theorem}[Feasibility of damping]\label{th:anchor}
+Starting at $P_0$, use a reference $G_k\propto P_0^{1-\alpha}P_{k-1}^{\alpha}$, $0\le\alpha<1$. Let $P_k$ maximize $\E_P R-\beta\KL(P\|G_k)$ over all response laws. Then $P_k=\pi_{s_k}$ with
+\begin{equation}\label{eq:damping}
+ s_k=\alpha s_{k-1}+1/\beta=\frac{1-\alpha^k}{\beta(1-\alpha)}\quad(k\ge1),\qquad s_0=0.
+\end{equation}
+Both $\KL(P_k\|P_0)$ and $H(Q,P_k)-H(Q,P_0)$ are at most $s_k$. For a finite interior peak as in Theorem~\ref{th:peak}, $s_k\le s_*$ for every $k$ precisely when
+\[
+ 1/\beta\le s_*\qquad\text{and}\qquad 0\le\alpha\le1-1/(\beta s_*).
+\]
+\end{theorem}
+\begin{proof}
+Expanding $\log G_k$ gives two KL penalties with weights $\beta(1-\alpha)$ toward $P_0$ and $\beta\alpha$ toward $P_{k-1}$, up to an additive constant. Completing the KL against the normalized law $G_k e^{R/\beta}/\E_{G_k}e^{R/\beta}$ gives the unique optimizer by nonnegativity of KL. Substitution and induction give \eqref{eq:damping}. Since $0\le\psi(s)\le s$, the log likelihood ratio against $P_0$ lies in $[-s,s]$, which proves both bounds. The supremum of $s_k$ is $1/[\beta(1-\alpha)]$. Comparing it to $s_*$ gives the conditions.
+\end{proof}
+
+At the largest feasible $\alpha$, accuracy converges monotonically to the peak. If $1/\beta>s_*$, even resetting the reference each round overshoots on the first update. The bound on the perplexity ratio is $\exp(1/[\beta(1-\alpha)])$, potentially large. All penalties here apply to entire responses. A mean token KL penalty at fixed length $L$ has effective response coefficient equal to its token coefficient divided by $L$; averaging at variable lengths requires specifying the weighting.
+
+\section{Two ways a monitor can fail}
+
+\paragraph{Pooling.}
+Take a fixed finite prompt distribution, denote its mean by an overbar, and apply \eqref{eq:tilt} separately to each prompt $x$ at common $s$. Assume the same correct score $r$ throughout. Averaging $A_x'=A_x(r-m_x)$ yields
+\begin{equation}\label{eq:pool}
+ \overline A'=\overline A(r-\overline m)-\Cov_x(A_x,m_x).
+\end{equation}
+The pooled crossing $\overline m=r$ need not even be stationary. For two equally likely prompts with one correct and one wrong answer each, prescribe $A_1=3/4$, $A_2=1/4$ at $s=1$. Set $r=1/2$ and the wrong scores to $1$ and $1/3$, respectively. These policies are realized by choosing $P_{0,x}(y)\propto\pi_{1,x}(y)\exp(-R_x(y))$. Then $m_1=5/8$, $m_2=3/8$, so $\overline A'=-1/32$ at the crossing. Replacing scores by $1-R_x$ and adjusting the initial laws in the same way gives $+1/32$. An exact test of stationarity would weight each $m_x$ by current success mass, which generally requires new labels. It would not by itself establish a maximum.
+
+\paragraph{Departures from exponential reweighting.}
+For a differentiable positive policy path $P_t$ on one prompt, let $A,m,a$ now refer to that policy. Given a proposed pressure speed $v(t)$, set $U=\partial_t\log P_t-v(t)(R-m)$. Then
+\[
+ \left|\dot A-v(t)A(a-m)\right|\le\sqrt{A(1-A)\E_{P_t}U^2}.
+\]
+Indeed, both terms in $U$ have mean zero. Differentiating the correct mass leaves $\E_{P_t}[(\mathbf 1_{\A}-A)U]$ as the residual, bounded by Cauchy--Schwarz. Even a small path error can obscure the direction near a crossing. This bound is diagnostic: a mean reward trace alone does not estimate $\E U^2$.
+
+\paragraph{Archived neural control.}
+A synthetic policy with two hidden layers chose an answer and format or a high-reward wrong shortcut. Proxy-only group relative policy optimization (GRPO) standardized noisy rewards within groups of eight, using Adam. Correct actions had mean reward $0.67$. Every five updates the audit evaluated exact action probabilities on 384 held-out prompts. Table~\ref{tab:audit} compares the best measured accuracy with the first pooled mean reward at least $0.67$. Under separate exact tilts of the initial policies, the pooled peak and crossing both occurred at $s=6.45$ on a grid spaced by $0.05$ for all seeds. Equation~\eqref{eq:pool} shows why this agreement is specific to that control.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Seed & Best update & Accuracy (\%) & Trigger update & Accuracy at trigger (\%)\\
+\midrule
+15 & 105 & 66.73 & 150 & 53.13\\
+37 & 240 & 70.75 & 255 & 42.08\\
+71 & 280 & 69.62 & --- & ---\\
+\bottomrule
+\end{tabular}
+\caption{Held-out mean probability of correctness in the archived neural audit. Dashes indicate no crossing by update 300. The best update was chosen retrospectively on the same prompts.}\label{tab:audit}
+\end{table}
+
+\paragraph{Archived language-model responses.}
+A separate replay used 16 Qwen4-35B-A3B-NVFP4 completions per prompt on 30 AIME 2024 and 20 MATH-500 problems. The audit scaled each proxy to $[0,1]$ across the archive and reweighted the 16 candidates within each prompt. It compared the prompt-average reward with the initial mean among all correct candidates. On the extended sweep to $s=150$ reported in \cite{mono}, mean token log probability as proxy gave peak accuracy $56.76\%$ at $s=20$, a crossing at $47$ ($55.55\%$), and $53.15\%$ at $150$. For negative log response length, the crossing at $12$ ($56.12\%$) preceded a higher value at $150$ ($58.71\%$). Scores varied among correct responses as well as across prompts. These are reweighted empirical probabilities, not training results or estimates of a population optimum.
+
+\section{Implications and reproducibility}
+
+Mean reward can locate a peak without modeling every failure score when the correct score is known, constant and measured on the same prompt along an exact tilt. An estimated threshold needs calibration; an upper error can delay stopping, and even a lower threshold does not prevent grid overshoot. For neural checkpoints, retain independent correctness evaluations and report reference likelihood separately. Neither the three synthetic runs nor the finite replay isolates a unique cause of discrepancy or estimates how often the rule will fail elsewhere.
+
+\paragraph{Repository paths.}
+The analytical checks are in \path{verify_theorems.py}. The numerical ledger is \path{verified_tables.json} at the repository root. See \path{audit/math_adversarial_audit.py} for the heterogeneity and infeasible-step examples. Table~\ref{tab:audit} uses the \texttt{Proxy homogeneous} rows of \path{audit/nonconvex_measurements.json}, produced by \path{audit/nonconvex_neural_stress_tests.py}. The replay uses \path{audit/qwen4_nvfp4_rollouts.jsonl} and the score definitions in \path{benchmarks/run_qwen4_nvfp4_live_validation.py}. Its default grid ends at 20; the extended figures are from \texttt{thm46\_goodhart\_extended\_B150} in the root ledger. To inspect the extended range, use integer pressures from 0 through 150 in the same reweighting calculation.
+
+\begin{thebibliography}{9}
+\bibitem{mono} Darwin Research Initiative. \emph{On the Information Geometry of Self-Iterative Language Models: Perplexity Paradoxes, Spectral Anchor Stability, and Conditions for Verifier-Amplified 32B Parity with Frontier Systems}. Research monograph, December 2026. Repository root \path{main.tex}, Sections 4.1, 4.6 and 5.
+\bibitem{gao} L. Gao, J. Schulman, and J. Hilton. Scaling laws for reward model overoptimization. \emph{ICML}, PMLR 202, 2023. \href{https://arxiv.org/abs/2210.10760}{arXiv:2210.10760}.
+\bibitem{dpo} R. Rafailov, A. Sharma, E. Mitchell, C. D. Manning, S. Ermon, and C. Finn. Direct preference optimization: Your language model is secretly a reward model. \emph{NeurIPS} 36, 2023. \href{https://arxiv.org/abs/2305.18290}{arXiv:2305.18290}.
+\bibitem{collapse} I. Shumailov, Z. Shumaylov, Y. Zhao, N. Papernot, R. Anderson, and Y. Gal. AI models collapse when trained on recursively generated data. \emph{Nature} 631, 755--759, 2024. \href{https://doi.org/10.1038/s41586-024-07566-y}{doi:10.1038/s41586-024-07566-y}.
+\bibitem{wainwright} M. J. Wainwright and M. I. Jordan. Graphical models, exponential families, and variational inference. \emph{Foundations and Trends in Machine Learning} 1(1--2), 1--305, 2008. \href{https://doi.org/10.1561/2200000001}{doi:10.1561/2200000001}.
+\end{thebibliography}
+\end{document}

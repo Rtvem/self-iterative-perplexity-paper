@@ -3,7 +3,11 @@
 **Perplexity Paradoxes, Spectral Anchor Stability, and Conditions for Verifier-Amplified 32B Parity with Frontier Systems**
 
 *Darwin Research Initiative — Independent Systems & Mathematical Alignment Lab*  
-*December 4, 2026 · MSC 2020: `68T05, 62B10, 94A17, 68Q87, 65F55`*
+*Revised December 18, 2026 · MSC 2020: `68T05, 62B10, 94A17, 68Q87, 65F55`*
+
+**[Five focused research articles: PDFs, sources and build instructions](papers/README.md)**
+
+Start with [dynamics](papers/01-dynamics/main.pdf), [verification](papers/02-verification/main.pdf), [adapter merging](papers/03-merging/main.pdf), [asynchronous GRPO](papers/04-stability/main.pdf) or [shortest-correct training](papers/05-star/main.pdf). The [monograph](main.pdf) retains the original six core analyses. Appendices C and D add the verifier minimax and deadline-selection results. These are overlapping research drafts, not independent evaluations or peer-reviewed publications.
 
 [![Compiled Paper (PDF)](https://img.shields.io/badge/Paper-main.pdf%20(6%20Essential%20Theorems)-b31b1b.svg)](main.pdf)
 [![Full Markdown](https://img.shields.io/badge/Reader-PAPER__FULL.md-0366d6.svg)](PAPER_FULL.md)
@@ -24,8 +28,8 @@
 
 ## Quick Links
 
-- **Publication-Ready Paper (PDF):** [`main.pdf`](main.pdf) (`6` Essential Theorems · `0` Propositions · `5` Vector Figures)
-- **LaTeX Source & Verified Bibliography:** [`main.tex`](main.tex) · [`references.bib`](references.bib)
+- **Monograph (research draft):** [`main.pdf`](main.pdf) (six core theorems plus the new proofs in Appendices C and D)
+- **LaTeX sources:** [`main.tex`](main.tex) · [`references.bib`](references.bib) · [Shared proof files and build guide](papers/README.md)
 - **White Circle Halo 1.3.0 Integration & Competition Guide:** [`docs/HALO_INTEGRATION_GUIDE.md`](docs/HALO_INTEGRATION_GUIDE.md) · [`toolkit/halo_async_rl_bridge.py`](toolkit/halo_async_rl_bridge.py)
 - **Full Readable Edition (Markdown + KaTeX):** [`PAPER_FULL.md`](PAPER_FULL.md)
 - **Guide de synthèse en français :** [`README_FR.md`](README_FR.md)
@@ -37,7 +41,7 @@
 
 ## Scope & Epistemic Transparency
 
-- **What is strictly proved & machine-verified (`verify_theorems.py`, Non-LLM):** Paper I is distilled to **6 genuinely original essential theorems (`Theorems 4.1–4.6`, `0` Propositions)**—after explicitly excluding 12 prior-literature, textbook, or redundant items into a dedicated related-work table—verified with closed-form derivations, symbolic SymPy identities, Anderson–Duffin operator checks, SLSQP vs. Cauchy–Schwarz optimality, truncated-normal Mills sweeps, and large-$N$ Monte Carlo cross-checks (`ALL_THEOREMS_VERIFIED_OK`).
+- **Mathematical scope:** `verify_theorems.py` checks selected identities and examples from Theorems 4.1–4.6. The new appendices have [separate verification scripts](papers/README.md). These checks do not constitute formal proof or establish transfer to neural training.
 - **What is empirically measured on live weights (`Qwen3.5-9B` Darwin-R4/R4.1/R4.2 & `Qwen4-35B-A3B-NVFP4` RTX PRO 6000):**
   - *`Qwen3.5-9B` weight-training ablations (`decontam_hits = 0`):* Fixed-anchor per-token KL guardrails (`0.06170 > 0.060` nats/token triggering early stop at `180/361` with `~296.2` implied trajectory nats at `4800` tokens vs. `0.04459` at `286/286` on-policy and `0.02370` at `252/252` agent), CoT length compression (`5487.5 -> 4568.0` tok, `0.1305` nats DV tax vs. `5110.5` tok, `0.0219` nats on-policy), TSV-M positive scale optima (`s = +0.5/+0.8` peaking at `85.0%` HardCode-20, `20.0%` BFCL-30, `25.0%` SWE-4), and live multi-turn rollouts (`bfcl_eval = 58/240 (24.2%)`, `pydebug_mt = 137/140 (97.9%)`).
   - *`Qwen4-35B-A3B-NVFP4` live RTX PRO 6000 Blackwell validation (`800` completions / `822,900` tokens across `50` AIME 2024 + MATH-500 prompts + `46` token-aligned off-policy trajectories):* Directly validates **Thm 4.2** (Beta–Bernoulli vs. i.i.d. MAE: `0.0122` vs. `0.1625` in-sample `13.4x`, `0.0104` vs. `0.2008` on `K<=4 -> {8,16}` extrapolation `19.3x`, `0.0591` vs. `0.1856` on 5-fold held-out prompt CV `3.14x`, `rho=0.6592`; separate matched-budget `200`-rollout adaptive early-stop `35/50 (70%) -> 41/50 (82%)`), **Thm 4.4** (`4.02%` decode-vs.-prefill spikes up to `7.898` nats, `1.525x` seq-std inflation, Halo `[0.99, 1.01]` masking `76.1%`, saturated Top-$K$ score centering `rho_tail = 1.20–1.26 > 1/3`), **Thm 4.5** (`q_hom = 0.50`, Vanilla GRPO jump `0.22657` vs. `0.226571` theory, `DOP-GRPO = 1.8e-7`), **Thm 4.6** (`mean_logprob` `-3.61 pp` Goodhart drop on $B\in[0,150]$; pooled $\mathbb{E}[R]=r_A$ late at $B=47$), **Paper IV Thm 2** (unfiltered SoS `-11.04%` vs. Bang-per-FLOP filtered **`+46.49%`** token savings), and **Paper III Thm 2** (`0/28` Ville null false accepts). In addition, `darwin_code_evo/` ran live 4-island dynamic multi-LoRA evolutionary training (`16` concurrent `r=4` `q_proj`/`v_proj` adapters incl. Paper I Thm 4.3 `F-TSV-M`, real Linux `unshare -n setpriv` immutable-oracle sandbox): closed-loop Paper I–IV damping cut KL by `-40.5%` (`0.0274 nats/tok`), eliminated Run 1's held-out collapse (`82.81%–87.50%` `SKILL+LoRA`, Gen 3 `85.94%` tied with `85.94%` base with `6/8` vs `5/8` full solves; `93.75%` peak `SKILL`-only `LoRA=0`), and unlocked `31/57` oracle-valid trap tests (`6` kills) + `1` live Panoptic purge while `VilleMDLGate` (`E=0.592 < 20`) did not cross the promotion threshold. Direct FrontierSWE parity and live GPU gradient-trained **Thm 4.5** / multi-layer **Thm 4.3** (`HC-FMerge` $L=64$) remain open empirical targets (a 2-arm PyTorch `AdamW` QLoRA gradient RLVR script is ready in `benchmarks/train_qwen4_gradient_rlvr.py`, verified on CPU smoke-test locally).

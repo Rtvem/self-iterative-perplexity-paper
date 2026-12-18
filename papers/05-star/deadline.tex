@@ -1,0 +1,61 @@
+% Shared by the omnibus and the standalone STaR article.
+\subsection{When does a refreshed update have a potential?}
+On a fixed corpus, fitting selected responses minimizes an ordinary supervised loss. If responses are regenerated before every step, the update treats the selection as fixed while its distribution changes. We ask if the resulting expected score field is the gradient of a single scalar objective. We study the raw update before optimization, clipping, or division by a random number of solved questions.
+
+Fix a question and draw $K$ independent sequences from the differentiable policy whose score is being computed, with fixed finite support. Let $s,l,1-s-l$ be the probabilities of short success, long success and failure, respectively. Success means verifier acceptance. Short means that the full accepted output has length at most a fixed deadline; rescoring a truncated prefix is a different experiment. Set $p=s+l$. For $i$ short and $j$ long successes, let $A_{ij},B_{ij}$ be the expected total coefficients of their sequence scores $\nabla\log\pi(y)$. Allocate weights uniformly within each category in conditional expectation; an absent category and failures receive zero. For the counterexample one possible sequence per category suffices.
+
+The expected score in each success category is its log-probability gradient. On the open probability triangle, the expected update therefore corresponds to
+\[
+ \omega=\frac{\mathbb E A}{s}\,ds+\frac{\mathbb E B}{l}\,dl.
+\]
+\begin{theorem}[Finite count criterion]\label{st:criterion}
+For coefficients depending only on the counts, $\omega$ is exact if and only if an array $f$ exists such that, on every available edge,
+\[
+ A_{ij}=i(f_{ij}-f_{i-1,j}),\qquad B_{ij}=j(f_{ij}-f_{i,j-1}).
+\]
+\end{theorem}
+\begin{proof}
+Let $P^K_{ij}$ be the multinomial mass of $(i,j)$. Differentiate $F=\sum P^K_{ij} f_{ij}$ in $s$ to obtain $K\sum P^{K-1}_{ij}(f_{i+1,j}-f_{ij})$. Since $iP^K_{ij}/s=K P^{K-1}_{i-1,j}$, the first edge equation suffices; the second follows by symmetry. Conversely both components of $\omega$ are polynomials of degree at most $K-1$. Integrating along a line segment makes any potential a polynomial of degree at most $K$. Expand it in the multinomial Bernstein basis of degree $K$. Uniqueness of the degree-$(K-1)$ coefficients after differentiation forces both equations.
+\end{proof}
+
+Fix $f_{00}=0$. For $n=i+j>0$, a prescribed total coefficient $W_{ij}$ determines the only candidate through
+\[
+ f_{ij}=\frac{W_{ij}+i f_{i-1,j}+j f_{i,j-1}}{n},
+\]
+where terms with zero multipliers are omitted. If $W_{ij}=w_n$, substitution gives $f_{ij}=\sum_{m=1}^n w_m/m$. Hence $A_{ij}=iw_n/n$ and $B_{ij}=jw_n/n$. Fixing the total weight by success count alone leaves no freedom to prefer shorter responses in the mean sequence-score allocation.
+
+\paragraph{Shortest success with token averaging.} Take $w_n=2-n/K$ for $n>0$, $w_0=0$. Two accepted sequences have supervised lengths $T_S<T_L$; a third fails. Multiply the field by $T_S$ and put $r=T_S/T_L$. Selecting the shortest success and averaging log-probabilities over its tokens gives $A_{ij}=w_{i+j},B_{ij}=0$ when $i>0$, and $B_{0j}=rw_j$. The two paths around the square ending at $(1,j)$ must agree:
+\[
+ -1/K=A_{1j}-A_{1,j-1}=(B_{1j}-B_{0j})/j=-rw_j/j.
+\]
+For $K=8$, $j=1$ requires $r=1/15$ and $j=2$ requires $r=1/7$. No length ratio works. This disproves a universal potential interpretation, not the utility of fitting a fixed corpus.
+
+\subsection{Preserving long successes with an explicit objective}
+Give each success $k$ a coefficient $a_k^{(\lambda)}=w_n/n+\lambda S_k/i$, where $S_k$ indicates a short success and $\lambda\ge0$. Omit the bonus if $i=0$ and the entire update if $n=0$. Every long success retains its base coefficient.
+\begin{proposition}[Deadline bonus]\label{st:bonus}
+Under the sampling assumptions above, the expected score is the gradient of
+\[
+ J_\lambda=2\Phi_K(p)-p+\lambda\Phi_K(s),\qquad
+ \Phi_K(z)=\sum_{m=1}^K\frac{1-(1-z)^m}{m}.
+\]
+\end{proposition}
+\begin{proof}
+The expected base weight is $2[1-(1-p)^K]-p$. Conditional on any positive total count, a uniformly selected success has mean score $\nabla p/p$. Similarly the bonus contributes $\lambda[1-(1-s)^K]\nabla s/s$. Use $\Phi'_K(z)=[1-(1-z)^K]/z$.
+\end{proof}
+This utility combines coverage at several sample counts. It is not greedy accuracy. It leaves all-failure groups without a positive learning signal.
+
+\subsection{One sampled response for two objectives}
+For a solved group let $W_b=\sum_k a_k^{(b)}$ and $u_k^b=a_k^{(b)}/W_b$ for $b\in\{0,1\}$. Sample the same index $k\sim q$ in both arms and weight the sequence score by $W_bu_k^b/q_k$. Conditional on the group and parameters fixed before sampling, the expectation recovers the desired sum, even on archived data.
+\begin{proposition}[Least-cost common draw]\label{st:draw}
+Let $m_k=\max(u_k^0,u_k^1)$ and $c_k$ be the cost of training on response $k$. Both ratios $u_k^b/q_k$ can be bounded by $R$ exactly when $R\ge\sum_k m_k$. A minimum expected cost proposal is
+\[
+ q_k^*=\frac{m_k}{R}+\left(1-\frac{\sum_h m_h}{R}\right)\mathbf 1\{k=k_*\},\qquad k_*\in\arg\min_k c_k.
+\]
+\end{proposition}
+\begin{proof}
+Both constraints together say $q_k\ge m_k/R$. Place all residual probability on a cheapest response. When $i>0$, summing the maximum gives $1+j/[n(w_n+1)]$; otherwise the sum is one. The largest value is at $i=1,n=K$, giving $23/16$ for eight attempts.
+\end{proof}
+
+\paragraph{Isolating the mechanism.} To test only preference within questions, use $W_1u_k^0/q_k$ as control and $W_1u_k^1/q_k$ as treatment. They agree outside mixed-length groups. For a mixed group at identical parameters, the expected difference is $j/n$ times the difference between mean short and long sequence scores. The control deliberately differs from the gradient of $J_0$; a third arm with $W_0$ would isolate question reweighting. With mean token loss, multiply each weight by supervised length divided by a common constant. The ratio bound alone does not bound gradient norms.
+
+\paragraph{Conditional cost on archived traces.} Three Qwen4 collections contain 900 questions with eight attempts each. Of the 794 groups with an accepted answer, 621 have only short successes, 130 have both types and 43 have only long successes at a 768-token threshold. With archived completion length as cost and one draw per solved group, averaging the preceding formula gives $305.0063+93.7923/R$ tokens to four decimals. At $R=4$ this is $328.45$ tokens, $7.69\%$ above the shortest-only rule. These are exact conditional expectations before rounding, not measurements of training time or inference speed. The calculation and the count identities are reproducible with \path{benchmarks/star_deadline_theory.py} and \path{audit/star_deadline_theory.json}.

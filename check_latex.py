@@ -82,7 +82,12 @@ def main() -> int:
     assert BIB_PATH.is_file(), f"Missing {BIB_PATH}"
 
     raw_tex = TEX_PATH.read_text(encoding="utf-8")
-    clean_tex = _strip_comments(raw_tex)
+    # The standalone papers and the monograph use the same proof sources.
+    clean_tex = re.sub(
+        r"\\input\{(papers/[\w-]+/[\w-]+)(?:\.tex)?\}",
+        lambda match: _strip_comments((ROOT / (match[1] + '.tex')).read_text(encoding="utf-8")),
+        _strip_comments(raw_tex),
+    )
     raw_bib = BIB_PATH.read_text(encoding="utf-8")
 
     # 1. Braces, envs, unescaped &, stray Markdown backticks / **bold**

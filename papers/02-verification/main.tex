@@ -1,0 +1,48 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,booktabs}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\title{When Do Two Attempts Suffice?\\[4pt]\large Robust Selection with Imperfect Verifiers across Heterogeneous Questions}
+\author{Darwin Research Initiative}
+\date{Research draft, December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+A verifier that accepts more correct answers overall may merely recognize easy questions. We characterize when pooled truth labels and question-specific acceptance rates certify a strictly positive gain for a selector that favours acceptance. Two conditionally independent attempts suffice whenever any such selector can guarantee improvement. A single ordering of questions gives the exact worst-case gain under both a sampling cap and a per-question relative entropy budget. Two indistinguishable verifier histories then show why certifying progress against the initial generator does not certify progress at each round of exact distillation.
+\end{abstract}
+
+\section{From finding a solution to selecting it}
+Sampling many solutions can increase the chance that one is correct without providing a way to recognize it. Pass@$K$ in code generation measures coverage \cite{chen}; learned verifiers attempt to turn coverage into selected accuracy \cite{cobbe}. We study the intermediate case where an auditor knows a pooled confusion matrix but not the conditional matrix for each question. Our use of uncertainty sets is related to minimax classification with moment constraints \cite{mazuelas}. Here the action changes the distribution over answers already available to a generator.
+
+\paragraph{One homogeneous question.} Write $p$ for correctness, $s$ for acceptance, $r$ for recall and $f$ for the false positive rate. For $0<p,s<1$, $s=pr+(1-p)f$. With the first accepted draw and fallback to the last, accuracy is
+\[
+ [1-(1-s)^K]\frac{pr}{s}+(1-s)^K\frac{p(1-r)}{1-s}.
+\]
+Indeed, the two fractions are the conditional accuracies given acceptance and rejection. If $r>f$, the first exceeds the second. Some finite cap beats a target $p_F\in(0,1)$ precisely when $pr/s>p_F$, or $f<r p(1-p_F)/[(1-p)p_F]$. Two checks combined by conjunction satisfy $f\le\min(f_1,f_2)$ and $r\ge\max(0,r_1+r_2-1)$ without independence, by inclusion of events and the union bound. These are within-question statements. Plugging pooled rates into this display need not describe repeated attempts on one question.
+
+\paragraph{Correlated coverage and cost.} For comparison, suppose the true per-question success probability $P$ follows a beta distribution with parameters $a,b>0$. Given $P$ the draws are independent. The probability of no true success is
+\[
+ u_K=\mathbb E[(1-P)^K]=\frac{B(a,b+K)}{B(a,b)}\sim\frac{\Gamma(a+b)}{\Gamma(b)}K^{-a}.
+\]
+This follows by integration and the gamma ratio asymptotic. An oracle stopping at the first success consumes $\sum_{j=0}^{K-1}u_j$ attempts in expectation. Its cost grows as $K^{1-a}$ for $a<1$, logarithmically at $a=1$, and converges to $\mathbb E[1/P]=(a+b-1)/(a-1)$ for $a>1$. An atom of mass $\zeta$ at zero adds $\zeta K$ after weighting the continuous component by $1-\zeta$.
+
+The same product yields a crossover criterion. For two beta laws, the sign of the successive log increment of $u_K^{(1)}/u_K^{(0)}$ is the sign of $(a_0-a_1)K+a_0 b_1-a_1 b_0$. A higher mean in law 1 and $a_1<a_0$ give one change from decreasing to increasing, with a possible tie. The ratio starts at one and diverges, so the initially better law eventually loses. In what follows we need neither a beta model nor a perfect oracle.
+
+\section{What pooled labels identify}
+\input{minimax}
+
+\section{A low-label diagnostic and its limits}
+For two independent responses to a question, the gain of first acceptance equals $\mathbb E[Y_1(V_1-V_2)]$. To estimate it, audit only the first response on disagreements and retain all pairs in the denominator. The second verdict acts as a within-question control. For $n$ independent question pairs the observations lie in $[-1,1]$, so subtracting $\sqrt{2\log(1/\delta)/n}$ from their mean gives a one-sided Hoeffding lower bound at a prespecified sample size. This estimates the actual two-draw gain, not the worst-case gain from pooled labels. It needs an independent source of truth. Reusing a verifier as its own auditor measures agreement.
+
+\paragraph{Reproducibility and scope.} The script \path{benchmarks/verifier_minimax_exact.py} enumerates the cube-slice vertices for three equally weighted question types with $z=(1/4,1/2,3/4)$ and 49 feasible pairs $(b,m-b)$ on a grid of spacing $1/12$. At caps $2,3,4,8$ the same 14 pairs allow strict improvement; at cap one none do. The exact extrema and the adversarial bounds agree throughout (\path{audit/verifier_minimax_exact.json}). The grid is an algebraic check, not a model benchmark. Estimating $z$ on small samples, changing the verifier, or learning content-dependent preferences requires additional analysis.
+
+\paragraph{Relation to the monograph.} This article specializes Theorem 4.2 and the verification appendix of \emph{On the Information Geometry of Self-Iterative Language Models}. The shared appendix is reproduced here, not an independent replication.
+\begin{thebibliography}{9}
+\bibitem{chen} M. Chen et al. Evaluating Large Language Models Trained on Code. \href{https://arxiv.org/abs/2107.03374}{arXiv:2107.03374}, 2021.
+\bibitem{cobbe} K. Cobbe et al. Training Verifiers to Solve Math Word Problems. \href{https://arxiv.org/abs/2110.14168}{arXiv:2110.14168}, 2021.
+\bibitem{mazuelas} S. Mazuelas, M. Romero and P. Gr\"unwald. Minimax risk classifiers with 0--1 loss. \href{https://www.jmlr.org/papers/v24/22-0339.html}{JMLR 24(208):1--48}, 2023.
+\end{thebibliography}
+\end{document}

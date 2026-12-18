@@ -1,0 +1,124 @@
+{
+  "grid": [
+    {
+      "K": 1,
+      "compatible_moment_pairs": 49,
+      "positive_minimax": 0,
+      "interval_and_dual_exact": true
+    },
+    {
+      "K": 2,
+      "compatible_moment_pairs": 49,
+      "positive_minimax": 14,
+      "interval_and_dual_exact": true
+    },
+    {
+      "K": 3,
+      "compatible_moment_pairs": 49,
+      "positive_minimax": 14,
+      "interval_and_dual_exact": true
+    },
+    {
+      "K": 4,
+      "compatible_moment_pairs": 49,
+      "positive_minimax": 14,
+      "interval_and_dual_exact": true
+    },
+    {
+      "K": 8,
+      "compatible_moment_pairs": 49,
+      "positive_minimax": 14,
+      "interval_and_dual_exact": true
+    }
+  ],
+  "example": [
+    {
+      "world": "reversal",
+      "K": 1,
+      "accuracy_exact": "3/4",
+      "accuracy_pct": 75.0,
+      "accepted_pct": 65.0,
+      "min_gain_pp": 0.0,
+      "correct_accepted": "3/5",
+      "baseline": "3/4",
+      "between_ceiling": "9/16"
+    },
+    {
+      "world": "reversal",
+      "K": 2,
+      "accuracy_exact": "69/80",
+      "accuracy_pct": 86.25,
+      "accepted_pct": 83.75,
+      "min_gain_pp": 3.75,
+      "correct_accepted": "3/5",
+      "baseline": "3/4",
+      "between_ceiling": "9/16"
+    },
+    {
+      "world": "reversal",
+      "K": 4,
+      "accuracy_exact": "1101/1280",
+      "accuracy_pct": 86.015625,
+      "accepted_pct": 93.359375,
+      "min_gain_pp": 4.921875,
+      "correct_accepted": "3/5",
+      "baseline": "3/4",
+      "between_ceiling": "9/16"
+    },
+    {
+      "world": "reversal",
+      "K": 8,
+      "accuracy_exact": "268701/327680",
+      "accuracy_pct": 82.00103759765625,
+      "accepted_pct": 97.99652099609375,
+      "min_gain_pp": 4.99969482421875,
+      "correct_accepted": "3/5",
+      "baseline": "3/4",
+      "between_ceiling": "9/16"
+    },
+    {
+      "world": "least_favourable",
+      "K": 1,
+      "accuracy_exact": "3/4",
+      "accuracy_pct": 75.0,
+      "accepted_pct": 65.0,
+      "min_gain_pp": 0.0,
+      "correct_accepted": "3/5",
+      "baseline": "3/4",
+      "between_ceiling": "9/16"
+    },
+    {
+      "world": "least_favourable",
+      "K": 2,
+      "accuracy_exact": "63/80",
+      "accuracy_pct": 78.75,
+      "accepted_pct": 83.75,
+      "min_gain_pp": 3.75,
+      "correct_accepted": "3/5",
+      "baseline": "3/4",
+      "between_ceiling": "9/16"
+    },
+    {
+      "world": "least_favourable",
+      "K": 4,
+      "accuracy_exact": "1023/1280",
+      "accuracy_pct": 79.921875,
+      "accepted_pct": 93.359375,
+      "min_gain_pp": 4.921875,
+      "correct_accepted": "3/5",
+      "baseline": "3/4",
+      "between_ceiling": "9/16"
+    },
+    {
+      "world": "least_favourable",
+      "K": 8,
+      "accuracy_exact": "262143/327680",
+      "accuracy_pct": 79.99969482421875,
+      "accepted_pct": 97.99652099609375,
+      "min_gain_pp": 4.99969482421875,
+      "correct_accepted": "3/5",
+      "baseline": "3/4",
+      "between_ceiling": "9/16"
+    }
+  ]
+}
