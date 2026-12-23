@@ -1,0 +1,30 @@
+\section{CPU evaluation: copying versus answering}
+We used the cleaned oracle version of LongMemEval \cite{wu}, which supplies evidence sessions rather than long distractor histories. We retained every single-session user question: 64 with answers and six abstention probes. We used separate owner IDs and indexed user turns only, including questions for this offline diagnostic. A development inspection included the first example; the protocol is exploratory. We used frozen SmolLM2-135M-Instruct and Qwen2.5-0.5B-Instruct in float32 with Transformers 4.57.3. The CPU host was shared. Times are descriptive medians, not throughput claims.
+
+\paragraph{Known strings.} In a separate namespace we deliberately wrote each of the 64 reference strings under its question ID. We measured exact, case-sensitive reproduction after greedy decoding from the canonical key query, charging any text fallback as failure. This is a codec test with known values, not question answering. Both models returned all 64 strings without fallback. The benchmark recompiles on each measurement; the interactive cache can avoid repeated compilation. Timings include model work, not checkpoint loading.
+\begin{center}
+\begin{tabular}{lrrrr}\toprule
+Decoder & Exact & Factor bytes & Compile (ms) & Compile + read (ms)\\\midrule
+SmolLM2 & 64/64 & 4,672 & 174.3 & 495.8\\
+Qwen2.5 & 64/64 & 7,232 & 440.1 & 990.2\\\bottomrule
+\end{tabular}
+\end{center}
+All sizes and times in the table are medians. In a separate integration check, a SQLite record written with SmolLM2 was reopened with Qwen2.5. Both native \texttt{generate} paths read it, respected an overwrite and distinguished two owners. After the intervention, unadapted logits matched the initial tensor bit for bit on the control query. This checks a particular path, not noninterference in arbitrary concurrent servers.
+
+\paragraph{Free questions.} No reference answer or evidence annotation was supplied to the router or compiler. For each earlier note, sum inverse-frequency weights of distinct shared words, discounting long notes. Select at most one note. The top note matched an annotated user evidence turn on 52/64 positive questions. All six unanswerable questions still retrieved a note. We compared three routes with a 12-token greedy limit and a common answer format. A hit requires the normalized reference as a contiguous subsequence of whole words; exact match requires equality after case and punctuation normalization. This is not the official semantic judge.
+\begin{center}
+\begin{tabular}{llrrr}\toprule
+Decoder & Route & Hits / 64 & Exact / 64 & Median ms\\\midrule
+SmolLM2 & No memory & 4 & 0 & 533.8\\
+ & Note in prompt & 16 & 0 & 642.3\\
+ & Rank-one transfer & 2 & 0 & 726.4\\\midrule
+Qwen2.5 & No memory & 2 & 1 & 1,319.3\\
+ & Note in prompt & 38 & 14 & 1,402.7\\
+ & Rank-one transfer & 8 & 6 & 1,670.9\\\bottomrule
+\end{tabular}
+\end{center}
+Both rank-one runs matched the contextual teacher's first token on all 64 questions. Their subsequent answers contained the target less often than when the note remained in the prompt. A separate SmolLM2 pilot on the first eight positives replayed all eight native sequences with a full prefix cache. Compressing cached values to rank eight reproduced none exactly, despite reducing total stored cache bytes from 36,040,816 to 21,750,256. This pilot changes activations, not weights.
+
+\paragraph{Does the adapter add information?} A follow-up SmolLM2 control extracted a window of at most 12 tokens around a candidate word in the retrieved note. The rule favours nearby query terms, numbers for numeric queries, capitals and quoted words. It supplied a span on 62/64 positives. Direct display and rank-two replay of that span with the actual question each yielded 35/64 hits and zero exact matches. Each also produced a span for five of six unanswerable questions. The separate one-thread medians were 1.35 ms for direct extraction and 1,432 ms for replay. These times are not comparable to the four-thread table above. The extraction rule, not the adapter, supplies the information. A quotation is evidence for inspection, not necessarily an answer.
+
+\paragraph{Design decision.} The default application compiles recognized short fields and abstains on missing explicit keys. With episodic retention enabled, it can show an unverified quotation for free personal questions. It leaves unrelated generation on the base model. The free-question diagnostics isolate components rather than evaluating this entire grammar-driven router. They do not support treating arbitrary messages as verified memories.

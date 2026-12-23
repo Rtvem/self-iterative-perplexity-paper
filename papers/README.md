@@ -1,4 +1,8 @@
-# Five studies of verified self-iteration
+# Six studies of verified self-iteration and memory
+
+**New study 06 · [TurnLoRA: A Two-Dimensional Code for Reversible Memory in Frozen Language Models](06-turnlora/main.pdf)** · [LaTeX](06-turnlora/main.tex) · [Results section](06-turnlora/results.tex) · [Install and run](../turnlora/README.md) · [Evaluation](../audit/turnlora/). This independent extension studies request-local adapters on SmolLM2 and Qwen2.5. It distinguishes known-string reproduction from answering unseen memory questions and is not a chapter of the monograph.
+
+## Original five companion articles
 
 These English research drafts reorganize [the monograph](../main.pdf) by question. Each directory is independently compilable and contains the PDF, its LaTeX source and a local bibliography inside `main.tex`. The papers share analyses with the monograph; they do not represent independent replications, external peer review or a matched evaluation against proprietary systems.
 

@@ -1,6 +1,10 @@
 # Apprentissage auto-itératif : articles et reproductibilité
 
-**[Index des cinq articles, sources et instructions de compilation](papers/README.md)**
+**[Six articles : PDF, sources et instructions de compilation](papers/README.md)**
+
+Nouveau : [TurnLoRA, mémoire personnelle réversible](papers/06-turnlora/main.pdf) · [Installer le connecteur Python et essayer le chat local](turnlora/README.md). L’article distingue la restitution exacte de champs connus du rappel en conversation libre.
+
+### Cinq articles issus de la monographie
 
 Accès direct aux PDF : [dynamique et Goodhart](papers/01-dynamics/main.pdf) · [vérification minimax](papers/02-verification/main.pdf) · [fusion d’adaptateurs](papers/03-merging/main.pdf) · [stabilité GRPO](papers/04-stability/main.pdf) · [sélection STaR](papers/05-star/main.pdf).
 

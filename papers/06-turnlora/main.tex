@@ -1,0 +1,70 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,booktabs}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newcommand{\RR}{\mathbb R}
+\title{TurnLoRA: A Two-Dimensional Code for Reversible Memory in Frozen Language Models}
+\author{Darwin Research Initiative}
+\date{Research draft, December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Can a conversation write a low-rank adapter without gradient descent? We separate remembering a known string from inferring which string a conversation implies. For a linear language-model head, a single rank-two update can reproduce a prescribed greedy sequence, including its stop token, when its prefix states are linearly independent. A circle code makes the rank independent of the number of distinct tokens; the required intervention strength is not independent of that number. We implement request-local factors, regenerate them across model families from the same user record, and compare literal recall to an independent open-question diagnostic. SmolLM2-135M and Qwen2.5-0.5B each reproduced 64 of 64 explicitly supplied strings. On 64 open questions, matching the contextual model's first token preserved neither its full answer nor its aggregate reference coverage. Direct quotation matched the coverage of a rank-two quotation replay at much lower cost.
+\end{abstract}
+
+\section{Which part of memory should be portable?}
+A user may switch models, revise a preference, or delete a project name. Saving a dense weight edit makes these operations dependent on a checkpoint. Saving a user-scoped record makes the source of truth inspectable. We therefore keep the record outside the weights and compile a temporary low-rank branch for a single authorized read. We never use a model's own reply as a verified statement about the user.
+
+LoRA \cite{hu} trains factors of an additive weight change. ROME \cite{meng} edits a factual association in a feed-forward layer. Text-to-LoRA \cite{t2l} and Doc-to-LoRA \cite{d2l} use trained hypernetworks to map descriptions or documents to adapters. Our construction instead solves a finite interpolation problem in the final representation of a frozen model. It needs neither a trained writer nor a backward pass. It has a narrower goal: we can specify the decoded string at one canonical query, not teach a generally usable concept. This specializes the separation of personal and general information in our earlier conversational work \cite{previous}; we do not inherit its sequential truth guarantees.
+
+\paragraph{Model.} A deterministic causal decoder produces a final vector $h\in\RR^d$ and logits $Wh+b$, with vocabulary size $V$. A patch changes the head to $W+BA$ for just one request. All lower layers and the input embedding remain fixed, even if the original embedding and output weights are tied. We require that the decoder computation for a fixed token prefix is independent of the output head. No sampling, external logit processors or additional stop conditions enter the theorem.
+
+\section{Writing an entire greedy sequence at rank two}
+For a stored key, construct a canonical query $x$ containing the key but not its value. Let $y_1,\ldots,y_T$ be the tokenized value followed by an end token. A single teacher-forced pass on $(x,y_{<T})$ supplies the row states $H_{t,:}=h(x,y_{<t})^\top$ and original logits $z_t$. This pass sees the stored string. Subsequent decoding sees only $x$ and the compiled factors. A value that cannot round-trip through the tokenizer is not covered by a token-level guarantee.
+
+\begin{theorem}[A fixed adapter for all positions]
+If $H$ has full row rank, then for any margin $\gamma>0$ there is one update of rank at most two such that greedy decoding produces the prescribed $T$ tokens. Only rows indexed by a target token need a nonzero update.
+\end{theorem}
+\begin{proof}
+Assign the $n$ distinct target IDs unit vectors $u_j$ equally spaced on the circle. Put $u_j^\top$ in row $j$ of $B$, and zero elsewhere. Let $\delta=\min\{1,1-\cos(2\pi/n)\}$ for $n>1$, and $\delta=1$ for $n=1$. Set
+\[
+ C_{t,:}=\frac{\max_j z_{tj}-z_{t,y_t}+\gamma}{\delta}\,u_{y_t}^\top,
+ \qquad A^\top=H^\dagger C.
+\]
+Then $HA^\top=C$. The target receives a logit increment exceeding every competitor's increment by at least $\max_j z_{tj}-z_{t,y_t}+\gamma$. It wins at position one. Inductively the preceding generated tokens equal the prescribed prefix, so the same hidden state and margin apply at each next position, including termination.
+\end{proof}
+
+\paragraph{Why rank one can fail.} Consider three linearly independent states with tied original logits and three different desired tokens. A rank-one update adds one output vector times a scalar. Positive scalars select its largest component, negative ones its smallest, and zero creates no strict margin. Thus two is the smallest universal rank for strict interpolation under these assumptions. This is a mathematical counterexample, not a measured rank requirement of a particular transformer.
+
+\paragraph{Cost and stability.} For fixed $C$ the pseudoinverse gives the minimum Frobenius norm solution for $A$, not necessarily the minimum norm edit over all circle assignments. Its norm satisfies $\|A\|_F\le\|C\|_F/\sigma_{\min}(H)$. As $n$ increases, $1/\delta$ grows quadratically. Near-collinear states or long strings can therefore make the edit numerically unsafe. The implementation limits writes to 23 value tokens plus the stop token, checks finite teacher-forced winners, and flags failures or mismatches as text fallback rather than counting them as adapter successes.
+
+A thin solve costs $O(dT^2+T^3)$ in addition to a causal prefill and scoring $T$ states with the original head. Storing float32 factors and int64 indices costs $8d+16n$ bytes, excluding the query, text, cache, allocation overhead and transient tensors. The sparse update costs $O(d+n)$ arithmetic per token beyond the head, but the implementation also touches the output tensor. Direct dictionary lookup is cheaper when the application only needs the value. The reason to compile is to deliver that value through a model's ordinary greedy generation path.
+
+\section{Free questions are a different problem}
+For an unstructured query, the answer is unknown. A lexical router retrieves at most one earlier user note from the same owner. Let $h$ and $g$ be the last states of the question without and with that note. The unique minimum-Frobenius map taking nonzero $h$ to $g$ by an additive correction is
+\[
+ M=(g-h)h^\top/\|h\|^2,\qquad W'=W+(W(g-h))h^\top/\|h\|^2.
+\]
+Indeed every feasible matrix is $M+N$ with $Nh=0$, so $\langle M,N\rangle_F=0$. Evaluating $W(I+M)$ avoids materializing the vocabulary factor and stores two float32 vectors ($8d$ bytes). At the anchor the logits are exactly those of the contextual teacher in real arithmetic. Nevertheless the unaugmented decoder cache does not contain the note. At another state $u$, the correction is only $(g-h)\langle h,u\rangle/\|h\|^2$; there is no general reason for that vector to equal the next contextual shift. The second prefill is a real cost, not free retrieval.
+
+\paragraph{Implementation boundary.} The host selects an owner outside the message. Structured writes in a restricted French/English grammar compile immediately, or at first read in lazy mode. A read routes to the canonical query. The in-memory cache is revision-checked, bounded and local to a model instance. Transferring the SQLite store transfers the strings, not the matrices. The native Transformers path wraps only the output head in a request-local module view. It does not merge edits into the base or share a mutable adapter switch across requests. We require serialized access, a single device and a plain linear output head. A model exposed only as a remote text API does not provide this interface.
+
+\input{results}
+
+\section{Limitations and reproducibility}
+A user statement is not independent evidence of world truth. Rule-based routing misses paraphrases and can treat jokes or quoted text as facts. Namespaces are not authentication. The SQLite store is plaintext, the sensitive-text filter is incomplete, and deletion is logical rather than a guarantee about backups. The host should keep episodes opt-in, use a private database per account, treat retrieved text as untrusted and never dispatch actions from memory alone. Expiring a record cannot retract text already returned. The adapter is itself sensitive: it encodes the answer.
+
+We test two small causal decoders, not large quantized experts, multi-device inference, repeated adversarial updates, or broad semantic recall. The measurements do not establish improved reasoning, zero inference cost or general personalization. See \path{turnlora/README.md} for pinned input revisions, local reproduction commands, raw aggregate measurements and the fallback policy. Historical findings about continual learning motivate the design, not the reported scores.
+
+\begin{thebibliography}{9}\small
+\bibitem{hu} E. J. Hu et al. LoRA: Low-rank adaptation of large language models. ICLR, 2022. \href{https://arxiv.org/abs/2106.09685}{arXiv:2106.09685}.
+\bibitem{meng} K. Meng et al. Locating and editing factual associations in GPT. NeurIPS, 2022. \href{https://arxiv.org/abs/2202.05262}{arXiv:2202.05262}.
+\bibitem{t2l} R. Charakorn et al. Text-to-LoRA: Instant Transformer Adaption. \href{https://arxiv.org/abs/2506.06105}{arXiv:2506.06105}, 2025.
+\bibitem{d2l} R. Charakorn et al. Doc-to-LoRA: Learning to Instantly Internalize Contexts. \href{https://arxiv.org/abs/2602.15902}{arXiv:2602.15902}, 2026.
+\bibitem{wu} D. Wu et al. LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory. \href{https://arxiv.org/abs/2410.10813}{arXiv:2410.10813}, 2024. \href{https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned}{Cleaned oracle data}.
+\bibitem{previous} Darwin Research Initiative. Breaking the Conversational Plasticity--Truth Wall. Repository companion manuscript, \path{conversational_continual_learning/paper/main.tex}, Proposition 5.
+\end{thebibliography}
+\end{document}

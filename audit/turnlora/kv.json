@@ -1,0 +1,16 @@
+[
+  {
+    "method": "full",
+    "n": 8,
+    "hits": 2,
+    "teacher_equal": 8,
+    "cache_bytes": 36040816
+  },
+  {
+    "method": "rank8",
+    "n": 8,
+    "hits": 1,
+    "teacher_equal": 0,
+    "cache_bytes": 21750256
+  }
+]

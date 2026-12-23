@@ -1,0 +1,28 @@
+[
+  {
+    "model": "smol",
+    "hidden": 576,
+    "native_generate": true,
+    "restored_bitwise": true,
+    "edited": true,
+    "owner_isolated": true,
+    "deleted": true,
+    "rank1_abs_error": 2.6702880859375e-05,
+    "rank2_abs_error": 0.0,
+    "patch_bytes": 4656,
+    "cache_hit_compile_ms": 0.0
+  },
+  {
+    "model": "qwen",
+    "hidden": 896,
+    "native_generate": true,
+    "restored_bitwise": true,
+    "edited": true,
+    "owner_isolated": true,
+    "deleted": true,
+    "rank1_abs_error": 1.1444091796875e-05,
+    "rank2_abs_error": 1.9073486328125e-06,
+    "patch_bytes": 7216,
+    "cache_hit_compile_ms": 0.0
+  }
+]

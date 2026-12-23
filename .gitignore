@@ -19,6 +19,13 @@ __pycache__/
 # OS & editor junk
 .DS_Store
 Thumbs.db
+
+# TurnLoRA: private stores, local checkpoints and SQLite journals
+*.sqlite*
+*.db
+*.db-*
+.turnlora/
+.ruff_cache/
 *.swp
 *.swo
 .vscode/

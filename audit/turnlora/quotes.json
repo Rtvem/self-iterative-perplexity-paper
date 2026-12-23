@@ -1,0 +1,26 @@
+[
+  {
+    "method": "quote",
+    "model": "smol",
+    "n": 64,
+    "hits": 35,
+    "exact": 0,
+    "active": 62,
+    "false_routes": 5,
+    "negative_n": 6,
+    "median_ms": 1432.0940025008895,
+    "median_bytes": 4816.0
+  },
+  {
+    "method": "direct",
+    "model": "smol",
+    "n": 64,
+    "hits": 35,
+    "exact": 0,
+    "active": 62,
+    "false_routes": 5,
+    "negative_n": 6,
+    "median_ms": 1.353515001028427,
+    "median_bytes": 0.0
+  }
+]

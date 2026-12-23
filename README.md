@@ -5,7 +5,11 @@
 *Darwin Research Initiative — Independent Systems & Mathematical Alignment Lab*  
 *Revised December 18, 2026 · MSC 2020: `68T05, 62B10, 94A17, 68Q87, 65F55`*
 
-**[Five focused research articles: PDFs, sources and build instructions](papers/README.md)**
+**[Six research articles: PDFs, sources and build instructions](papers/README.md)**
+
+New: [TurnLoRA: A Two-Dimensional Code for Reversible Memory in Frozen Language Models](papers/06-turnlora/main.pdf) · [Python package and local chat](turnlora/README.md) · [CPU evaluations](audit/turnlora/). This independent extension distinguishes known-string reproduction from open conversational recall.
+
+### Five original companion studies
 
 Start with [dynamics](papers/01-dynamics/main.pdf), [verification](papers/02-verification/main.pdf), [adapter merging](papers/03-merging/main.pdf), [asynchronous GRPO](papers/04-stability/main.pdf) or [shortest-correct training](papers/05-star/main.pdf). The [monograph](main.pdf) retains the original six core analyses. Appendices C and D add the verifier minimax and deadline-selection results. These are overlapping research drafts, not independent evaluations or peer-reviewed publications.
 
