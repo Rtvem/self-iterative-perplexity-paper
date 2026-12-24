@@ -1,4 +1,8 @@
-# TurnLoRA 0.1 · mémoire personnelle locale
+# TurnLoRA 0.1.1 · mémoire personnelle locale
+
+**Usage recommandé :** stocker les valeurs importantes par `/remember clé = valeur`, relire par `/get clé`, vérifier la provenance et laisser la capture d’épisodes désactivée pour les usages sensibles. Le [rejeu de deux sessions](../audit/turnlora/updates.json) montre une limite : sur 263 tours libres, le parseur ne crée aucun champ structuré. Avec les épisodes activés, le routeur automatique ne retrouve la réponse actualisée que dans 2/16 cas positifs et ne s’abstient dans aucun des 6 cas négatifs. La mémoire ne doit pas décider seule.
+
+Le [test de transfert](../audit/turnlora/scale.json) vérifie aussi [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/tree/989aa7980e4cf806f80c7fef2b1adb7bc71aa306) sur huit chaînes connues, pas sur la compréhension des deux sessions. Les tests de rappel libre complets restent limités aux modèles 135M et 0,5B.
 
 [Article anglais](../papers/06-turnlora/main.pdf) · [Résultats](../audit/turnlora/summary.json) · [Contrôles natifs](../audit/turnlora/integration.json)
 
@@ -55,7 +59,7 @@ finally:
 ## Ce que fait chaque voie
 
 - **Champs.** `Mon … est …`, `Ma … est …`, `Je m'appelle …`, `Je préfère …`, `My … is …`, `I prefer …` et `/remember clé = valeur` suivent des règles explicites, pas un extracteur sémantique. Le dernier champ gagne. Le modèle reçoit une question canonique par clé. Il voit la valeur pendant la compilation, pas dans la requête de rappel. La voie `literal-lora` décode avec des matrices fixes ; `literal-fallback` renvoie le texte si la compilation, le budget de 23 tokens de valeur ou le décodage échoue. `generate_slot` n'utilise pas ce repli. Les facteurs de `Patch.factors(head)` donnent `B, A` et l'échelle est 1 : `W_eff = W + B @ A`. Ne jamais fusionner ces matrices de rappel dans le modèle global : elles n'ont de sens que pour leur requête canonique.
-- **Questions libres.** `auto` reste sur le modèle initial pour les messages ordinaires. Une demande explicite de champ inconnu n'invente pas de valeur. Avec `--episodes`, les énoncés non structurés ne se terminant pas par `?` peuvent aussi être conservés. Pour certaines questions personnelles libres, `auto` montre un extrait brut marqué `unverified-extract`. Ce n'est jamais une preuve. Les modes `direct` et `quote` demandent respectivement une citation brute et son rejeu par LoRA sur les questions. `text` place la première note dans le contexte. `lora` transfère l'état final de ce contexte avec un adaptateur de rang un ; il ne garantit que le premier token et nécessite deux préremplissages. `base` neutralise la recherche libre, pas les commandes explicites. Les résultats du banc portent sur les voies séparées, pas sur le routeur `auto` complet.
+- **Questions libres.** `auto` reste sur le modèle initial pour les messages ordinaires. Une demande explicite de champ inconnu n'invente pas de valeur. Avec `--episodes`, les énoncés non structurés ne se terminant pas par `?` peuvent aussi être conservés. Pour certaines questions personnelles libres, `auto` montre un extrait brut marqué `unverified-extract`. Ce n'est jamais une preuve. Les modes `direct` et `quote` demandent respectivement une citation brute et son rejeu par LoRA sur les questions. `text` place la première note dans le contexte. `lora` transfère l'état final de ce contexte avec un adaptateur de rang un ; il ne garantit que le premier token et nécessite deux préremplissages. `base` neutralise la recherche libre, pas les commandes explicites. Le banc à une session évalue les voies séparées. Le test `updates.py` utilise le routeur `auto` pour l’ingestion et compare les voies lors de la lecture finale.
 - **Coût.** Pour lire un champ sans génération, utiliser `store.get(owner, key)`. C'est la voie la plus simple. La compilation de rang deux nécessite un passage avec la valeur et une petite pseudoinverse. Le cache garde au plus 32 adaptateurs par session. La taille rapportée exclut modèles, textes, clés de requête, cache KV et calculs transitoires.
 
 ## Confidentialité et limites
@@ -71,6 +75,10 @@ python -m turnlora.benchmark .turnlora
 python -m turnlora.quote_check .turnlora
 python -m turnlora.direct .turnlora
 python -m turnlora.kv_check .turnlora
+python -m turnlora.updates .turnlora
+# Complément facultatif : environ 3 Go de poids supplémentaires
+python -m turnlora.fetch .turnlora --only large
+python -m turnlora.scale .turnlora .turnlora/large
 (cd papers/06-turnlora && latexmk -norc -pdf -halt-on-error main.tex)
 ```
 

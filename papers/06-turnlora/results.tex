@@ -27,4 +27,30 @@ Both rank-one runs matched the contextual teacher's first token on all 64 questi
 
 \paragraph{Does the adapter add information?} A follow-up SmolLM2 control extracted a window of at most 12 tokens around a candidate word in the retrieved note. The rule favours nearby query terms, numbers for numeric queries, capitals and quoted words. It supplied a span on 62/64 positives. Direct display and rank-two replay of that span with the actual question each yielded 35/64 hits and zero exact matches. Each also produced a span for five of six unanswerable questions. The separate one-thread medians were 1.35 ms for direct extraction and 1,432 ms for replay. These times are not comparable to the four-thread table above. The extraction rule, not the adapter, supplies the information. A quotation is evidence for inspection, not necessarily an answer.
 
-\paragraph{Design decision.} The default application compiles recognized short fields and abstains on missing explicit keys. With episodic retention enabled, it can show an unverified quotation for free personal questions. It leaves unrelated generation on the base model. The free-question diagnostics isolate components rather than evaluating this entire grammar-driven router. They do not support treating arbitrary messages as verified memories.
+\paragraph{Design decision.} The default application compiles recognized short fields and abstains on missing explicit keys. With episodic retention enabled, it can show an unverified quotation for free personal questions. It leaves unrelated generation on the base model. The single-session diagnostics isolate components. They do not support treating arbitrary messages as verified memories.
+
+\section{Two-session updates and transfer to a larger decoder}
+\paragraph{Protocol.} We took the first 16 positive and all six unanswerable questions in the cleaned oracle knowledge-update subset. For each question, we replayed the user turns of both dated sessions through the automatic application with episodic writes enabled and up to one generated token for each historical free reply. Historical assistant messages were excluded. The original histories include unrelated user turns. Each final read used a fresh copy of the same SQLite state and a cold adapter cache. The mode varied only at the final question. We used SmolLM2 with two CPU threads and a 12-token limit for ordinary generation. Abstention means an explicit refusal by the router, not a language model saying it does not know. A reference hit requires the full normalized answer, which can include alternative phrasings. The sample is not a random benchmark estimate and the metric can miss valid paraphrases.
+
+\begin{center}
+\begin{tabular}{lrrrr}\toprule
+Final route & Hits / 16 & Abstain (+) / 16 & Abstain ($-$) / 6 & Median ms\\\midrule
+Automatic & 2 & 1 & 0 & 1.86\\
+Note in prompt & 1 & 0 & 0 & 823.47\\
+Rank-one transfer & 0 & 0 & 0 & 917.05\\
+Direct quotation & 3 & 2 & 0 & 1.71\\
+Rank-two quotation & 3 & 2 & 0 & 949.13\\\bottomrule
+\end{tabular}
+\end{center}
+Medians cover final reads on positive questions only, not historical ingestion. No output exactly matched the complete normalized reference. Of 263 historical user messages, 230 were not marked as evidence. None triggered the structured-write grammar. This is a failure to turn implicit updates into fields, not a failed interpolation of a known field. None of the five modes produced an explicit router abstention on the six negative questions. We therefore do not recommend autonomous decisions based on these extracts. See \path{audit/turnlora/updates.json} for the routes and item scores.
+
+\paragraph{Scaling probe.} A separate four-thread CPU run wrote the first eight positive single-session reference strings under their IDs. We compiled those records on SmolLM2, restored their contents after an overwrite and deletion check, and reopened the same SQLite file on Qwen2.5-1.5B-Instruct. Each read used native greedy generation without text fallback. For each model we separately timed compilation and subsequent generation on a cache hit.
+
+\begin{center}
+\begin{tabular}{lrrrr}\toprule
+Decoder & Exact & Compile (ms) & Generate (ms) & Bytes per patch\\\midrule
+SmolLM2-135M & 8/8 & 127.30 & 226.00 & 4,680\\
+Qwen2.5-1.5B & 8/8 & 777.89 & 1,231.64 & 12,360\\\bottomrule
+\end{tabular}
+\end{center}
+Times and patch sizes are medians. The eight patches together occupied 37,408 and 98,848 bytes respectively. The Linux process peak resident set was 1,595.5 MiB after the first model and 9,692.1 MiB after the second, including model loading and runtime, not just the adapter. Both models reflected an overwrite, returned no value after deletion, and recovered the exact initial logits on the control prompt. This probe tests migration of known strings, not conversational extraction on the larger model. The raw summary is in \path{audit/turnlora/scale.json}.

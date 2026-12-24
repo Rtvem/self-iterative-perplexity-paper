@@ -19,7 +19,17 @@ def fetch(dest, subset):
     files = {}
     if subset == "all":
         files[dest / "oracle.json"] = DATA
-    for key, (repo, commit) in MODELS.items():
+    requested = (
+        MODELS
+        if subset != "large"
+        else {
+            "large": (
+                "Qwen/Qwen2.5-1.5B-Instruct",
+                "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+            )
+        }
+    )
+    for key, (repo, commit) in requested.items():
         if subset not in ("all", key):
             continue
         for name in (
@@ -54,6 +64,6 @@ def fetch(dest, subset):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("directory", type=Path)
-    p.add_argument("--only", choices=["all", *MODELS], default="all")
+    p.add_argument("--only", choices=["all", "large", *MODELS], default="all")
     a = p.parse_args()
     fetch(a.directory, a.only)

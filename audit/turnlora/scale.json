@@ -1,0 +1,28 @@
+[
+  {
+    "model": "SmolLM2-135M",
+    "hidden": 576,
+    "n": 8,
+    "verbatim": 8,
+    "compile_median_ms": 127.3,
+    "generate_median_ms": 226.0,
+    "median_factor_bytes": 4680.0,
+    "cached_factor_bytes": 37408,
+    "process_high_water_mib": 1595.5,
+    "bitwise_restored": true,
+    "edit_delete": true
+  },
+  {
+    "model": "Qwen2.5-1.5B",
+    "hidden": 1536,
+    "n": 8,
+    "verbatim": 8,
+    "compile_median_ms": 777.89,
+    "generate_median_ms": 1231.64,
+    "median_factor_bytes": 12360.0,
+    "cached_factor_bytes": 98848,
+    "process_high_water_mib": 9692.1,
+    "bitwise_restored": true,
+    "edit_delete": true
+  }
+]
