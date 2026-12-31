@@ -4,7 +4,7 @@ reference  shortest trace whose answer matches the public MATH answer;
 vote       shortest trace agreeing with an answer given by at least 5 of 8 attempts,
            without reading any reference answer;
 unchecked  shortest trace ending in any boxed integer, right or wrong, on every question;
-random     one uniformly drawn trace ending in a boxed integer, on the vote's questions.
+random     one uniformly drawn trace with the vote's integer, on the vote's questions.
 
 ``unchecked`` tests whether checking answers matters. ``random`` keeps the vote's questions,
 order and loss weights, so against ``vote`` it isolates the choice of the shortest trace.
@@ -67,19 +67,24 @@ def record(pid, prompt, chosen, votes, k):
     return dict(zip(FIELDS, row))
 
 
-async def capture(rows, pairs):
+async def capture(rows, pairs, length):
     import qualia
 
     t = qualia.table(
-        "cycle1-arms-v2",
+        "cycle1-arms-v3",
         title="Jeux d’entraînement du cycle 1 depuis Qwen4 gelé, avec et sans corrigé",
     )
     print((await t.write(rows, row_ids=[r["arm"] for r in rows]))["table_id"])
     t = qualia.table(
-        "cycle1-overlap-v1",
+        "cycle1-overlap-v2",
         title="Traces identiques entre jeux d’entraînement du cycle 1, sur problèmes communs",
     )
     print((await t.write(pairs, row_ids=[r["pair"] for r in pairs]))["table_id"])
+    t = qualia.table(
+        "cycle1-length-v1",
+        title="Marge de longueur entre traces de même réponse majoritaire, cycle 1",
+    )
+    print((await t.write([length], row_ids=["vote-questions"]))["table_id"])
 
 
 if __name__ == "__main__":
@@ -96,6 +101,7 @@ if __name__ == "__main__":
     for line in open(folder / "rollouts.jsonl"):
         r = json.loads(line)
         problems[r["problem_id"]].append(r)
+    spread = []
     arms = dict(reference=[], vote=[], unchecked=[], random=[])
     rng = random.Random(20261231)
     for pid, rows in problems.items():
@@ -107,10 +113,11 @@ if __name__ == "__main__":
         if counts and counts[0][1] >= a.min_votes:
             mode, votes = counts[0]
             agree = [r for r, v in zip(rows, found) if v == mode]
+            lengths = [r["completion_tokens"] for r in agree]
+            spread.append((min(lengths), sum(lengths) / len(lengths), len(set(lengths)) > 1))
             arms["vote"].append(record(pid, prompt(pid), agree, votes, len(rows)))
-            finished = [r for r, v in zip(rows, found) if v is not None]
             arms["random"].append(
-                record(pid, prompt(pid), [rng.choice(finished)], votes, len(rows))
+                record(pid, prompt(pid), [rng.choice(agree)], votes, len(rows))
             )
         finished = [r for r, v in zip(rows, found) if v is not None]
         if finished:
@@ -136,10 +143,18 @@ if __name__ == "__main__":
         common = traces[x].keys() & traces[y].keys()
         same = sum(traces[x][q] == traces[y][q] for q in common)
         pairs.append(dict(pair=f"{x}/{y}", common_problems=len(common), identical_traces=same))
+    length = dict(
+        questions=len(spread),
+        can_vary=sum(v for *_, v in spread),
+        shorter_by_20_percent=sum(lo <= 0.8 * mean for lo, mean, _ in spread),
+        mean_shortest=sum(lo for lo, *_ in spread) / len(spread),
+        mean_agreeing=sum(mean for _, mean, _ in spread) / len(spread),
+    )
+    print(length)
     for row in summary + pairs:
         print(row)
     (out / "manifest.json").write_text(
-        json.dumps(dict(min_votes=a.min_votes, arms=summary, overlap=pairs), indent=2) + "\n"
+        json.dumps(dict(min_votes=a.min_votes, arms=summary, overlap=pairs, length=length), indent=2) + "\n"
     )
     if a.capture:
-        asyncio.run(capture(summary, pairs))
+        asyncio.run(capture(summary, pairs, length))

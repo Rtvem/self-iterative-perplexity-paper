@@ -11,7 +11,7 @@ ARMS = ("reference", "vote", "unchecked", "random")
 async def capture(rows):
     import qualia
 
-    t = qualia.table("cycle1-plan-v1", title="Plan simulé du cycle 1 par bras, sans entraînement")
+    t = qualia.table("cycle1-plan-v2", title="Plan simulé du cycle 1 par bras, sans entraînement")
     print((await t.write(rows, row_ids=[r["arm"] for r in rows]))["table_id"])
 
 

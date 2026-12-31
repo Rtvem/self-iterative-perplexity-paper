@@ -53,7 +53,7 @@ Le vote remplace le corrigé sur ce que le modèle sait déjà faire. Il ne four
 ## Conséquences pour la boucle
 
 1. Refaire l'évaluation gelé contre R3B, textes conservés, plafond 4 096.
-2. Lancer un cycle 1 depuis le modèle gelé : `sft_vote.jsonl` contre `sft_random.jsonl` (mêmes problèmes, même ordre, mêmes poids, réponse tirée au hasard au lieu de la plus courte). Comparer vote et corrigé n'apprendrait rien : leurs traces coïncident sauf une sur 254 problèmes communs. Simulation CPU validée : 60 mises à jour, 33 896 contre 47 158 tokens supervisés. Aucun entraînement n'a été lancé.
+2. Lancer un cycle 1 depuis le modèle gelé : `sft_vote.jsonl` contre `sft_random.jsonl` (mêmes problèmes, même ordre, mêmes poids, trace tirée au hasard parmi celles qui donnent la même réponse majoritaire, au lieu de la plus courte ; la longueur peut varier sur 254 des 255 problèmes, 35 traces coïncident). Comparer vote et corrigé n'apprendrait rien : leurs traces coïncident sauf une sur 254 problèmes communs. Simulation CPU validée : 60 mises à jour, 33 896 contre 47 547 tokens supervisés. Aucun entraînement n'a été lancé.
 3. Choisir des problèmes plus durs, avec une vérification exécutable : avec 84 % de réussite initiale, la marge mesurable est faible.
 
 Reproduction : `regrade_rollouts.py`, `label_free_consensus.py`, `build_cycle1_arms.py`, `vote_by_difficulty.py`, `vote_threshold_tradeoff.py`, `summarize_cycle1_plan.py` et `eval_repaired_grader.py`. Les scripts lisent [MATH public](https://huggingface.co/datasets/nlile/hendrycks-MATH-benchmark/tree/465bcdb36f5962aa3512891498966df785fc3c18).

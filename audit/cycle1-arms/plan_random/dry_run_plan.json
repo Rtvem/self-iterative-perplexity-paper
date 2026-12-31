@@ -23,10 +23,10 @@
   "dropped_by_seq_len": 0,
   "optimizer_updates": 60,
   "planned_examples": 120,
-  "planned_supervised_tokens_incl_eos": 47158,
-  "planned_archived_tokens": 47158,
-  "max_retained_archived_tokens": 1014,
-  "max_retained_supervised_tokens": 1014,
+  "planned_supervised_tokens_incl_eos": 47547,
+  "planned_archived_tokens": 47547,
+  "max_retained_archived_tokens": 983,
+  "max_retained_supervised_tokens": 983,
   "batch_problem_ids": [
     [
       "e8e3deafb163540b",

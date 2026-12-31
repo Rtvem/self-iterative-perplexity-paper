@@ -26,8 +26,8 @@
       "arm": "random",
       "traces": 255,
       "correct": 253,
-      "tokens": 97014,
-      "closing_dollar": 107
+      "tokens": 97833,
+      "closing_dollar": 103
     }
   ],
   "overlap": [
@@ -44,7 +44,7 @@
     {
       "pair": "reference/random",
       "common_problems": 254,
-      "identical_traces": 47
+      "identical_traces": 35
     },
     {
       "pair": "vote/unchecked",
@@ -54,12 +54,19 @@
     {
       "pair": "vote/random",
       "common_problems": 255,
-      "identical_traces": 47
+      "identical_traces": 35
     },
     {
       "pair": "unchecked/random",
       "common_problems": 255,
-      "identical_traces": 47
+      "identical_traces": 35
     }
-  ]
+  ],
+  "length": {
+    "questions": 255,
+    "can_vary": 254,
+    "shorter_by_20_percent": 163,
+    "mean_shortest": 271.6,
+    "mean_agreeing": 387.0751073762838
+  }
 }
