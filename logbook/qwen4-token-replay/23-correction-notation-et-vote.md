@@ -25,6 +25,8 @@ On garde la réponse la plus fréquente si elle obtient au moins 5 voix sur 8, s
 - 796 réponses retenues sur 900, dont 788 justes (99,0 %), soit 91,6 % des 860 problèmes résolubles.
 - Cycle 1 depuis le modèle gelé : 255 traces par vote, 281 avec corrigé, **253 traces identiques**.
 
+- Sans aucune vérification, la plus courte réponse terminée par un entier redonne déjà 273 des 281 traces du corrigé.
+
 À ce niveau de difficulté, le corrigé apporte donc peu à la sélection. Cela ne prouve ni que l'entraînement améliore le modèle, ni que le vote reste fiable sur des problèmes plus durs. MATH a pu figurer dans le pré-entraînement.
 
 ## Le verrou : les problèmes rarement réussis
@@ -37,12 +39,21 @@ Autre archive : 50 questions, 16 essais du modèle gelé. La règle des 5 voix e
 | MATH-500 niveau 5 (15) | 76,3 % | 99,9 % | 73,6 % |
 | Réussies au plus une fois sur deux (24) | 14,3 % | 40,6 % (moins d'une sélection attendue) | 3,1 % |
 
-« Part récupérée » compare au nombre de questions exploitables avec corrigé. Le vote remplace le corrigé sur ce que le modèle sait déjà faire. Il ne fournit presque aucun signal là où il pourrait progresser. Il faut y ajouter une autre vérification (exécution de code, preuve formelle), encore non testée.
+« Part récupérée » compare au nombre de questions exploitables avec corrigé. Baisser le seuil ne suffit pas (majorité relative stricte, IC 95 % par question) :
+
+| Voix exigées | AIME : précision / récupéré | Réussies au plus une fois sur deux : précision / récupéré |
+|---|---|---|
+| Aucun minimum | 66 % / 73 % | 39 % (22–57) / 43 % (29–57) |
+| 3 | 81 % / 67 % | 51 % (27–75) / 31 % (17–47) |
+| 4 | 90 % / 58 % | 54 % (19–92) / 13 % (5–24) |
+| 5 | 94 % / 50 % | 41 % / 3 % |
+
+Le vote remplace le corrigé sur ce que le modèle sait déjà faire. Il ne fournit presque aucun signal là où il pourrait progresser. Il faut y ajouter une autre vérification (exécution de code, preuve formelle), encore non testée.
 
 ## Conséquences pour la boucle
 
 1. Refaire l'évaluation gelé contre R3B, textes conservés, plafond 4 096.
-2. Lancer un cycle 1 à deux bras depuis le modèle gelé : `sft_reference.jsonl` contre `sft_vote.jsonl`.
+2. Lancer un cycle 1 depuis le modèle gelé : `sft_vote.jsonl` contre `sft_random.jsonl` (mêmes problèmes, même ordre, mêmes poids, réponse tirée au hasard au lieu de la plus courte). Comparer vote et corrigé n'apprendrait rien : leurs traces coïncident sauf une sur 254 problèmes communs. Simulation CPU validée : 60 mises à jour, 33 896 contre 47 158 tokens supervisés. Aucun entraînement n'a été lancé.
 3. Choisir des problèmes plus durs, avec une vérification exécutable : avec 84 % de réussite initiale, la marge mesurable est faible.
 
-Reproduction : `regrade_rollouts.py`, `label_free_consensus.py`, `build_cycle1_arms.py`, `vote_by_difficulty.py` et `eval_repaired_grader.py`. Les scripts lisent [MATH public](https://huggingface.co/datasets/nlile/hendrycks-MATH-benchmark/tree/465bcdb36f5962aa3512891498966df785fc3c18).
+Reproduction : `regrade_rollouts.py`, `label_free_consensus.py`, `build_cycle1_arms.py`, `vote_by_difficulty.py`, `vote_threshold_tradeoff.py`, `summarize_cycle1_plan.py` et `eval_repaired_grader.py`. Les scripts lisent [MATH public](https://huggingface.co/datasets/nlile/hendrycks-MATH-benchmark/tree/465bcdb36f5962aa3512891498966df785fc3c18).

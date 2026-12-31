@@ -266,7 +266,7 @@ def load_encoder(model_dir: Path):
             from transformers import AutoTokenizer
             tok = AutoTokenizer.from_pretrained(str(tok_dir), local_files_only=True)
             return (lambda s: tok.encode(s, add_special_tokens=False)), int(tok.eos_token_id), 'transformers_AutoTokenizer'
-        except ImportError:
+        except (ImportError, ValueError):
             from tokenizers import Tokenizer
             tok = Tokenizer.from_file(str(tok_dir / 'tokenizer.json'))
             cfg = json.loads((tok_dir / 'tokenizer_config.json').read_text()) if (tok_dir / 'tokenizer_config.json').exists() else {}

@@ -1,8 +1,13 @@
-"""Build two first-cycle SFT sets from the same frozen-Qwen4 rollouts.
+"""Build first-cycle SFT sets from the same frozen-Qwen4 rollouts.
 
 reference  shortest trace whose answer matches the public MATH answer;
 vote       shortest trace agreeing with an answer given by at least 5 of 8 attempts,
-           without reading any reference answer.
+           without reading any reference answer;
+unchecked  shortest trace ending in any boxed integer, right or wrong, on every question;
+random     one uniformly drawn trace ending in a boxed integer, on the vote's questions.
+
+``unchecked`` tests whether checking answers matters. ``random`` keeps the vote's questions,
+order and loss weights, so against ``vote`` it isolates the choice of the shortest trace.
 
 Only round R1 is used: later rounds were sampled from models trained with references,
 so they could not support a claim about training without references.
@@ -10,13 +15,15 @@ so they could not support a claim about training without references.
 
 import argparse
 import asyncio
+import hashlib
 import json
+import random
 from collections import Counter, defaultdict
+from itertools import combinations
 from pathlib import Path
 
 import pyarrow.parquet as pq
 from regrade_rollouts import ROUNDS, answers, value
-import hashlib
 
 FIELDS = (
     "problem_id",
@@ -60,14 +67,19 @@ def record(pid, prompt, chosen, votes, k):
     return dict(zip(FIELDS, row))
 
 
-async def capture(rows):
+async def capture(rows, pairs):
     import qualia
 
     t = qualia.table(
-        "cycle1-arms-v1",
+        "cycle1-arms-v2",
         title="Jeux d’entraînement du cycle 1 depuis Qwen4 gelé, avec et sans corrigé",
     )
     print((await t.write(rows, row_ids=[r["arm"] for r in rows]))["table_id"])
+    t = qualia.table(
+        "cycle1-overlap-v1",
+        title="Traces identiques entre jeux d’entraînement du cycle 1, sur problèmes communs",
+    )
+    print((await t.write(pairs, row_ids=[r["pair"] for r in pairs]))["table_id"])
 
 
 if __name__ == "__main__":
@@ -84,7 +96,8 @@ if __name__ == "__main__":
     for line in open(folder / "rollouts.jsonl"):
         r = json.loads(line)
         problems[r["problem_id"]].append(r)
-    arms = dict(reference=[], vote=[])
+    arms = dict(reference=[], vote=[], unchecked=[], random=[])
+    rng = random.Random(20261231)
     for pid, rows in problems.items():
         found = [value(r["text"]) for r in rows]
         right = [r for r, v in zip(rows, found) if v == gold[pid]]
@@ -95,6 +108,13 @@ if __name__ == "__main__":
             mode, votes = counts[0]
             agree = [r for r, v in zip(rows, found) if v == mode]
             arms["vote"].append(record(pid, prompt(pid), agree, votes, len(rows)))
+            finished = [r for r, v in zip(rows, found) if v is not None]
+            arms["random"].append(
+                record(pid, prompt(pid), [rng.choice(finished)], votes, len(rows))
+            )
+        finished = [r for r, v in zip(rows, found) if v is not None]
+        if finished:
+            arms["unchecked"].append(record(pid, prompt(pid), finished, len(finished), len(rows)))
     out = a.audit / "cycle1-arms"
     out.mkdir(parents=True, exist_ok=True)
     summary = []
@@ -110,11 +130,16 @@ if __name__ == "__main__":
                 closing_dollar=sum(r["completion"].rstrip().endswith("$") for r in rows),
             )
         )
-    shared = {r["problem_id"]: r["completion"] for r in arms["reference"]}
-    same = sum(shared.get(r["problem_id"]) == r["completion"] for r in arms["vote"])
-    print(summary, "identical traces:", same)
+    traces = {k: {r["problem_id"]: r["completion"] for r in v} for k, v in arms.items()}
+    pairs = []
+    for x, y in combinations(arms, 2):
+        common = traces[x].keys() & traces[y].keys()
+        same = sum(traces[x][q] == traces[y][q] for q in common)
+        pairs.append(dict(pair=f"{x}/{y}", common_problems=len(common), identical_traces=same))
+    for row in summary + pairs:
+        print(row)
     (out / "manifest.json").write_text(
-        json.dumps(dict(min_votes=a.min_votes, identical_traces=same, arms=summary), indent=2) + "\n"
+        json.dumps(dict(min_votes=a.min_votes, arms=summary, overlap=pairs), indent=2) + "\n"
     )
     if a.capture:
-        asyncio.run(capture(summary))
+        asyncio.run(capture(summary, pairs))

@@ -1,6 +1,5 @@
 {
   "min_votes": 5,
-  "identical_traces": 253,
   "arms": [
     {
       "arm": "reference",
@@ -15,6 +14,52 @@
       "correct": 253,
       "tokens": 69258,
       "closing_dollar": 110
+    },
+    {
+      "arm": "unchecked",
+      "traces": 289,
+      "correct": 273,
+      "tokens": 93245,
+      "closing_dollar": 131
+    },
+    {
+      "arm": "random",
+      "traces": 255,
+      "correct": 253,
+      "tokens": 97014,
+      "closing_dollar": 107
+    }
+  ],
+  "overlap": [
+    {
+      "pair": "reference/vote",
+      "common_problems": 254,
+      "identical_traces": 253
+    },
+    {
+      "pair": "reference/unchecked",
+      "common_problems": 281,
+      "identical_traces": 273
+    },
+    {
+      "pair": "reference/random",
+      "common_problems": 254,
+      "identical_traces": 47
+    },
+    {
+      "pair": "vote/unchecked",
+      "common_problems": 255,
+      "identical_traces": 252
+    },
+    {
+      "pair": "vote/random",
+      "common_problems": 255,
+      "identical_traces": 47
+    },
+    {
+      "pair": "unchecked/random",
+      "common_problems": 255,
+      "identical_traces": 47
     }
   ]
 }
