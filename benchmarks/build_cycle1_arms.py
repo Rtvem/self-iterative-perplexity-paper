@@ -1,0 +1,120 @@
+"""Build two first-cycle SFT sets from the same frozen-Qwen4 rollouts.
+
+reference  shortest trace whose answer matches the public MATH answer;
+vote       shortest trace agreeing with an answer given by at least 5 of 8 attempts,
+           without reading any reference answer.
+
+Only round R1 is used: later rounds were sampled from models trained with references,
+so they could not support a claim about training without references.
+"""
+
+import argparse
+import asyncio
+import json
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import pyarrow.parquet as pq
+from regrade_rollouts import ROUNDS, answers, value
+import hashlib
+
+FIELDS = (
+    "problem_id",
+    "prompt",
+    "completion",
+    "completion_tokens",
+    "pass_rate",
+    "difficulty_weight",
+    "n_correct",
+    "k",
+)
+
+
+def prompts(parquets, archive):
+    """Rebuild prompts from public questions, checked against every archived prompt."""
+    question = {}
+    for path in parquets:
+        for row in pq.read_table(path, columns=["problem"]).to_pylist():
+            text = row["problem"].strip()
+            question[hashlib.sha256(text.encode()).hexdigest()[:16]] = text
+    known = [json.loads(line) for line in open(archive)]
+    first = known[0]
+    head, tail = first["prompt"].split(question[first["problem_id"]])
+    for r in known:
+        assert r["prompt"] == head + question[r["problem_id"]] + tail
+    return lambda pid: head + question[pid] + tail
+
+
+def record(pid, prompt, chosen, votes, k):
+    best = min(chosen, key=lambda r: (r["completion_tokens"], r["rollout_idx"]))
+    row = (
+        pid,
+        prompt,
+        best["text"],
+        best["completion_tokens"],
+        votes / k,
+        round(1 + (k - votes) / k, 4),
+        votes,
+        k,
+    )
+    return dict(zip(FIELDS, row))
+
+
+async def capture(rows):
+    import qualia
+
+    t = qualia.table(
+        "cycle1-arms-v1",
+        title="Jeux d’entraînement du cycle 1 depuis Qwen4 gelé, avec et sans corrigé",
+    )
+    print((await t.write(rows, row_ids=[r["arm"] for r in rows]))["table_id"])
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("parquets", type=Path, nargs="+")
+    p.add_argument("--audit", type=Path, default=Path("audit"))
+    p.add_argument("--min-votes", type=int, default=5)
+    p.add_argument("--capture", action="store_true")
+    a = p.parse_args()
+    folder = a.audit / ROUNDS["R1"][0]
+    gold = answers(a.parquets)
+    prompt = prompts(a.parquets, folder / "sft_verified.jsonl")
+    problems = defaultdict(list)
+    for line in open(folder / "rollouts.jsonl"):
+        r = json.loads(line)
+        problems[r["problem_id"]].append(r)
+    arms = dict(reference=[], vote=[])
+    for pid, rows in problems.items():
+        found = [value(r["text"]) for r in rows]
+        right = [r for r, v in zip(rows, found) if v == gold[pid]]
+        if right:
+            arms["reference"].append(record(pid, prompt(pid), right, len(right), len(rows)))
+        counts = Counter(v for v in found if v is not None).most_common(1)
+        if counts and counts[0][1] >= a.min_votes:
+            mode, votes = counts[0]
+            agree = [r for r, v in zip(rows, found) if v == mode]
+            arms["vote"].append(record(pid, prompt(pid), agree, votes, len(rows)))
+    out = a.audit / "cycle1-arms"
+    out.mkdir(parents=True, exist_ok=True)
+    summary = []
+    for name, rows in arms.items():
+        with open(out / f"sft_{name}.jsonl", "w") as f:
+            f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
+        summary.append(
+            dict(
+                arm=name,
+                traces=len(rows),
+                correct=sum(value(r["completion"]) == gold[r["problem_id"]] for r in rows),
+                tokens=sum(r["completion_tokens"] for r in rows),
+                closing_dollar=sum(r["completion"].rstrip().endswith("$") for r in rows),
+            )
+        )
+    shared = {r["problem_id"]: r["completion"] for r in arms["reference"]}
+    same = sum(shared.get(r["problem_id"]) == r["completion"] for r in arms["vote"])
+    print(summary, "identical traces:", same)
+    (out / "manifest.json").write_text(
+        json.dumps(dict(min_votes=a.min_votes, identical_traces=same, arms=summary), indent=2) + "\n"
+    )
+    if a.capture:
+        asyncio.run(capture(summary))

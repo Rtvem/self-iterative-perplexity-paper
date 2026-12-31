@@ -152,7 +152,7 @@ The archived greedy evaluations \cite{live} tested different operators. One choo
 
 \begin{table}[htbp]
 \centering\small
-\caption{Problems solved by fused checkpoints \cite{live}. The competition-math holdout used a 768-token cap. The MATH-500 evaluation used 300 integer-answer items and a 1,024-token cap.}
+\caption{Archived scores of fused checkpoints \cite{live}, under a grader that rejected correct answers followed by a closing math delimiter. They are not counts of correct answers. The competition-math holdout used a 768-token cap. The MATH-500 evaluation used 300 integer-answer items and a 1,024-token cap.}
 \label{tab:live}
 \begin{tabular}{@{}lrr@{}}
 \toprule
@@ -166,7 +166,7 @@ Untruncated average & 167 & 237\\
 \end{tabular}
 \end{table}
 
-The ordering of the two merges reversed across the two sets, and neither exceeded R3B on either set. These counts do not establish population differences or isolate an effect of rank. No task moments or output Fisher factors enter the offline comparison. To test the projection itself would require estimating them on separate calibration data, matching deployment rank, and evaluating the same candidates on unseen prompts. The decomposition identifies where a local fit loses fidelity; which merge improves decoded answers remains unresolved.
+A later audit found that this grader had rejected correct boxed answers ending in a dollar sign, and that this error, rather than problem solving, accounted for most of the score difference between trained and untrained models. The evaluation texts were not stored, so Table~\ref{tab:live} cannot be regraded and must not be used to rank the checkpoints. Within these scores, the ordering of the two merges reversed across the two sets, and neither exceeded R3B on either set. These counts do not establish population differences or isolate an effect of rank. No task moments or output Fisher factors enter the offline comparison. To test the projection itself would require estimating them on separate calibration data, matching deployment rank, and evaluating the same candidates on unseen prompts. The decomposition identifies where a local fit loses fidelity; which merge improves decoded answers remains unresolved.
 
 \begin{thebibliography}{99}\small
 \bibitem{lora} E. J. Hu et al. LoRA: Low-rank adaptation of large language models. \emph{ICLR}, 2022.

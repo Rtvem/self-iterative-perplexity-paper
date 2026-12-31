@@ -1,7 +1,7 @@
 # On the Information Geometry of Self-Iterative Language Models: Perplexity Paradoxes, Spectral Anchor Stability, and Conditions for Verifier-Amplified 32B Parity with Frontier Systems
 
 **Darwin Research Initiative** — *Independent Systems & Mathematical Alignment Lab*  
-**Revised:** December 18, 2026
+**Revised:** December 31, 2026
 
 **MSC 2020:** 68T05, 62B10, 94A17, 68Q87, 65F55  
 **Research draft:** [Monograph PDF](main.pdf) · [LaTeX](main.tex) · [Bibliography](references.bib) · [Five focused articles](papers/README.md)
@@ -24,7 +24,7 @@ With conditionally independent, identically distributed attempts, keep the first
 
 **Extension D: what shortest-correct training optimizes.** With $$i$$ short and $$j$$ long successes, an expected refreshed sequence-score field with category weights $$A_{ij},B_{ij}$$ has a potential on the open probability triangle precisely when $$A_{ij}=i(f_{ij}-f_{i-1,j})$$ and $$B_{ij}=j(f_{ij}-f_{i,j-1})$$ for one array $$f$$. At eight attempts, the weighted shortest-only rule under token averaging requires incompatible short-to-long length ratios of 1/15 and 1/7. This does not invalidate supervised loss on fixed data. [Proof and deadline bonus](papers/05-star/main.pdf) · [Conditional costs](audit/star_deadline_theory.json).
 
-The historical R3B supervised adapter solved 172/200 competition questions at 768 tokens and 252/300 integer-answer MATH-500 questions at 1,024 tokens, versus 100/200 and 159/300 for the frozen model. These are [archived results](logbook/qwen4-token-replay/13-qwen4-self-iterative-gradient-star-darwin.md), not a test of the proposed bonus. Only 130 of 794 solved training groups had both short and long successes at 768 tokens. The paired design holds the sampled responses fixed and changes their weights rather than removing hard questions.
+**Correction, December 31, 2026.** The archived grader rejected correct answers followed by a closing `$`. Earlier editions reported 172/200 and 252/300 for the R3B adapter against 100/200 and 159/300 for the frozen model; these are scores under that defective rule, not counts of correct answers. On 7,200 stored samples, the repaired rule gives 84.4% for the frozen model, 88.4% after one round and 88.2% after two, on different questions. Most of the reported gain was a change of answer format. The evaluations must be repeated with stored texts; see [log 23](logbook/qwen4-token-replay/23-correction-notation-et-vote.md).
 
 ### Original six results
 

@@ -1,5 +1,7 @@
 # Ablation: deterministic spectral selection (16+16) vs. random choice in SVD space on real Qwen4 R3A/R3B weights
 
+> **Correction du 31 décembre 2026.** Les scores de cette entrée utilisent un correcteur qui rejetait les réponses justes suivies de `$`. Ils ne mesurent pas la justesse. Voir le [carnet 23](23-correction-notation-et-vote.md).
+
 ## Motivation
 
 In [run 15](15-norm-matched-r3ab-svd-merge.md), `svd_block_choice` (`elite_k = 8`) doubled top-4 mode retention at matched rank (`r = 32`) and Frobenius norm, but that metric evaluated modes already protected deterministically. To separate the contribution of **discrete random choice** from **deterministic elite protection**, [ablate_svd_choice_on_r3ab.py](../../benchmarks/ablate_svd_choice_on_r3ab.py) compares four rank-32 norm-matched operators across all **250 real trained `R3A/R3B` modules** (same 5 seeds `11, 22, 33, 44, 55`):

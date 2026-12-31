@@ -1,5 +1,7 @@
 # Darwin crossover: per-parameter random choice vs. random averaging
 
+> **Correction du 31 décembre 2026.** Les scores de cette entrée utilisent un correcteur qui rejetait les réponses justes suivies de `$`. Ils ne mesurent pas la justesse. Voir le [carnet 23](23-correction-notation-et-vote.md).
+
 This study tests a specific amendment to Darwin LoRA evolution: replacing per-parameter random convex averaging (`u * a + (1 - u) * b`, `u ~ U(0, 1)`) with per-parameter discrete random choice (`a` or `b` with probability 0.5) so parent coordinate magnitudes are not diluted.
 
 ## Controlled CPU benchmark (20 seeds)

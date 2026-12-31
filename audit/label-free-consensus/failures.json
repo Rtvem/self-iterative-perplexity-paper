@@ -1,0 +1,189 @@
+{
+  "rollouts": [
+    {
+      "source": "R1",
+      "policy": "frozen",
+      "n": 2400,
+      "longest": 1024,
+      "passed": 1165,
+      "wrong_integer": 17,
+      "unparsed_at_cap": 266,
+      "other_boxed": 950,
+      "other": 2
+    },
+    {
+      "source": "R2",
+      "policy": "after round 1",
+      "n": 2400,
+      "longest": 1024,
+      "passed": 1819,
+      "wrong_integer": 38,
+      "unparsed_at_cap": 232,
+      "other_boxed": 310,
+      "other": 1
+    },
+    {
+      "source": "R3",
+      "policy": "after round 2",
+      "n": 2400,
+      "longest": 1024,
+      "passed": 1896,
+      "wrong_integer": 30,
+      "unparsed_at_cap": 235,
+      "other_boxed": 238,
+      "other": 1
+    }
+  ],
+  "evaluations": [
+    {
+      "source": "holdout-200",
+      "policy": "star_sft_v1",
+      "n": 200,
+      "cap": 768,
+      "passed": 148,
+      "failed_at_cap": 34,
+      "finished": 166,
+      "finished_correct": 148
+    },
+    {
+      "source": "holdout-200",
+      "policy": "star_sft_r2a",
+      "n": 200,
+      "cap": 768,
+      "passed": 160,
+      "failed_at_cap": 23,
+      "finished": 177,
+      "finished_correct": 160
+    },
+    {
+      "source": "holdout-200",
+      "policy": "darwin_block_r1xr2",
+      "n": 200,
+      "cap": 768,
+      "passed": 150,
+      "failed_at_cap": 29,
+      "finished": 171,
+      "finished_correct": 150
+    },
+    {
+      "source": "holdout-200",
+      "policy": "darwin_avg_r1xr2",
+      "n": 200,
+      "cap": 768,
+      "passed": 153,
+      "failed_at_cap": 28,
+      "finished": 172,
+      "finished_correct": 153
+    },
+    {
+      "source": "holdout-200",
+      "policy": "star_sft_r3_rank32",
+      "n": 200,
+      "cap": 768,
+      "passed": 163,
+      "failed_at_cap": 23,
+      "finished": 176,
+      "finished_correct": 162
+    },
+    {
+      "source": "holdout-200",
+      "policy": "star_sft_r3b",
+      "n": 200,
+      "cap": 768,
+      "passed": 172,
+      "failed_at_cap": 22,
+      "finished": 178,
+      "finished_correct": 172
+    },
+    {
+      "source": "holdout-200",
+      "policy": "darwin_block_r3axr3b",
+      "n": 200,
+      "cap": 768,
+      "passed": 162,
+      "failed_at_cap": 18,
+      "finished": 182,
+      "finished_correct": 162
+    },
+    {
+      "source": "holdout-200",
+      "policy": "darwin_avg_r3axr3b",
+      "n": 200,
+      "cap": 768,
+      "passed": 167,
+      "failed_at_cap": 19,
+      "finished": 181,
+      "finished_correct": 167
+    },
+    {
+      "source": "math500-300",
+      "policy": "frozen_math500",
+      "n": 300,
+      "cap": 1024,
+      "passed": 159,
+      "failed_at_cap": 30,
+      "finished": 269,
+      "finished_correct": 158
+    },
+    {
+      "source": "math500-300",
+      "policy": "star_sft_v1_math500",
+      "n": 300,
+      "cap": 1024,
+      "passed": 217,
+      "failed_at_cap": 36,
+      "finished": 263,
+      "finished_correct": 216
+    },
+    {
+      "source": "math500-300",
+      "policy": "star_sft_r2a_math500",
+      "n": 300,
+      "cap": 1024,
+      "passed": 228,
+      "failed_at_cap": 31,
+      "finished": 269,
+      "finished_correct": 228
+    },
+    {
+      "source": "math500-300",
+      "policy": "star_sft_r3_rank32_math500",
+      "n": 300,
+      "cap": 1024,
+      "passed": 246,
+      "failed_at_cap": 20,
+      "finished": 279,
+      "finished_correct": 245
+    },
+    {
+      "source": "math500-300",
+      "policy": "star_sft_r3b_math500",
+      "n": 300,
+      "cap": 1024,
+      "passed": 252,
+      "failed_at_cap": 26,
+      "finished": 273,
+      "finished_correct": 251
+    },
+    {
+      "source": "math500-300",
+      "policy": "darwin_block_r3axr3b_math500",
+      "n": 300,
+      "cap": 1024,
+      "passed": 246,
+      "failed_at_cap": 22,
+      "finished": 278,
+      "finished_correct": 246
+    },
+    {
+      "source": "math500-300",
+      "policy": "darwin_avg_r3axr3b_math500",
+      "n": 300,
+      "cap": 1024,
+      "passed": 237,
+      "failed_at_cap": 26,
+      "finished": 274,
+      "finished_correct": 237
+    }
+  ]
+}

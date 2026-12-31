@@ -1,5 +1,7 @@
 # Apprentissage auto-itératif : articles et reproductibilité
 
+> **Correction du 31 décembre 2026.** Les gains d'auto-entraînement de Qwen4 publiés auparavant (par exemple 100/200 à 172/200) viennent surtout d'un défaut de notation, pas d'un meilleur raisonnement. Détails : [carnet 23](logbook/qwen4-token-replay/23-correction-notation-et-vote.md).
+
 **[Six articles : PDF, sources et instructions de compilation](papers/README.md)**
 
 Nouveau : [TurnLoRA, mémoire personnelle réversible](papers/06-turnlora/main.pdf) · [Installer le connecteur Python et essayer le chat local](turnlora/README.md). L’article distingue la restitution exacte de champs connus du rappel en conversation libre.

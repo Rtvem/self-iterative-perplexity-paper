@@ -1,5 +1,7 @@
 # Evolutionary LoRA training on Qwen4 NVFP4
 
+> **Correction du 31 décembre 2026.** Les scores de cette entrée utilisent un correcteur qui rejetait les réponses justes suivies de `$`. Ils ne mesurent pas la justesse. Voir le [carnet 23](23-correction-notation-et-vote.md).
+
 This pilot asks whether a small Darwin-style population can improve exact-answer math without updating the NVFP4 base weights. It tests one pretrained checkpoint (`primitive-ai/Qwen4-35B-A3B-NVFP4`, revision `5e97d1942e826550f81f3b22035fa66c219897c4`) on one preemptible RTX PRO 6000. It does not compare to Opus or use security tasks.
 
 ## Protocol

@@ -14,6 +14,7 @@ from time import monotonic
 
 INTEGER = re.compile(r'-?(?:0|[1-9]\d*)')
 BOX = re.compile(r'\\boxed\{\s*(-?\d+)\s*\}')
+CLOSERS = re.compile(r'(?:\s|\.|\$|\*|\\\]|\\\))+$')
 RANK = 4
 TRUST = 0.06
 TABLE = 'qwen4-darwin-math-v1'
@@ -65,10 +66,13 @@ def fresh_partitions(path, seed, sizes, manifests):
 
 
 def grade(text, target):
-    """Grade only a final boxed integer, never snippets of reasoning."""
-    text = text.rstrip()
+    """Grade only a final boxed integer, never snippets of reasoning.
+
+    Closing math delimiters are ignored. Runs archived before 2026-12-31 rejected
+    answers such as ``\\boxed{15}$$``; see benchmarks/regrade_rollouts.py.
+    """
     start = text.rfind(r'\boxed{')
-    answer = BOX.fullmatch(text[start:].rstrip(' .')) if start >= 0 else None
+    answer = BOX.fullmatch(CLOSERS.sub('', text[start:])) if start >= 0 else None
     return answer is not None and len(answer[1]) <= 64 and int(answer[1]) == target
 
 

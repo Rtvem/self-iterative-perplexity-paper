@@ -66,6 +66,20 @@ def check_fields():
                  min_universal_bound=float(threshold)) for j,x in enumerate(roots,1)]
 
 
+def load_regraded(parquets):
+    """Accepted lengths under the repaired final-answer rule."""
+    from regrade_rollouts import answers, value
+
+    gold = answers(parquets)
+    groups = defaultdict(list)
+    for wave in ['rtx', 'r2-rtx', 'r3-rtx']:
+        with (ROOT / f'qwen4-star-harvest-{wave}/rollouts.jsonl').open() as stream:
+            for row in map(json.loads, stream):
+                if value(row['text']) == gold[row['problem_id']]:
+                    groups[row['problem_id']].append(row['completion_tokens'])
+    return [sorted(lengths) for lengths in groups.values()]
+
+
 def load_successes():
     groups = defaultdict(list)
     for wave in ['rtx', 'r2-rtx', 'r3-rtx']:

@@ -1,5 +1,7 @@
 # Does the math completion cap hide correct answers?
 
+> **Correction du 31 décembre 2026.** Les scores de cette entrée utilisent un correcteur qui rejetait les réponses justes suivies de `$`. Ils ne mesurent pas la justesse. Voir le [carnet 23](23-correction-notation-et-vote.md).
+
 In the previous [64-problem comparison](07-darwin-reference-likelihood.md), 38 frozen-base, 36 binary-selected and 37 likelihood-selected responses used exactly the 384-token limit; none of those limit-reaching outputs met the boxed-answer grader. Those traces recorded token counts, not finish reasons. They motivate a controlled cap check but do not show what longer generations would have answered.
 
 This diagnostic freezes Qwen4 and the original binary-selected LoRA. It compares caps of 384 and 1,024 greedy completion tokens on the same 32 integer-answer problems, disjoint from both prior runs' manifests. Use the same prompt, tokenizer, scorer, vLLM build and NVFP4 model. Both inference settings here have caching disabled. Run in blocks of eight; alternate configurations in a reproducibly shuffled order. Record each result and its model-reported finish reason as it completes. This run evaluates inference only and does not choose new weights on the test problems.

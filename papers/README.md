@@ -1,5 +1,7 @@
 # Six studies of verified self-iteration and memory
 
+> **Correction, December 31, 2026.** Archived Qwen4 math scores in papers 03 and 05 came from a grader that rejected correct answers followed by a closing `$`. See [paper 05](05-star/main.pdf), Section 3, and [log 23](../logbook/qwen4-token-replay/23-correction-notation-et-vote.md).
+
 **New study 06 · [TurnLoRA: A Two-Dimensional Code for Reversible Memory in Frozen Language Models](06-turnlora/main.pdf)** · [LaTeX](06-turnlora/main.tex) · [Results section](06-turnlora/results.tex) · [Install and run](../turnlora/README.md) · [Evaluation](../audit/turnlora/). This independent extension studies request-local adapters on SmolLM2 and Qwen2.5. It distinguishes known-string reproduction from answering unseen memory questions and is not a chapter of the monograph.
 
 ## Original five companion articles

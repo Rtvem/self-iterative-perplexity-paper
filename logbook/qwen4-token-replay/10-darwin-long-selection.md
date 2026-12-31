@@ -1,5 +1,7 @@
 # Darwin selection at the corrected output-token cap
 
+> **Correction du 31 décembre 2026.** Les scores de cette entrée utilisent un correcteur qui rejetait les réponses justes suivies de `$`. Ils ne mesurent pas la justesse. Voir le [carnet 23](23-correction-notation-et-vote.md).
+
 The [cap diagnostic](09-darwin-token-cap.md) found that frozen Qwen4 and a previously selected LoRA each reached 17/32 correct at a 1,024-token cap. Because that adapter was selected at 384 tokens, the diagnostic did not test training directly at the longer cap. This run does.
 
 Before model loading, fix the split seed at 80213 and reserve 16 selection, 32 held-out, and six fixed-anchor problems from the integer-answer MATH-500 population. Exclude every ID in the prior binary, likelihood and cap-run manifests. Train two generations of mirrored rank-four attention updates, with four candidates per generation, at 1,024 tokens. Keep a candidate only if it improves the selection exact-answer count and its mean fixed-token anchor k3 is at most 0.06. Checkpoint candidate weights and per-problem observations during the run.

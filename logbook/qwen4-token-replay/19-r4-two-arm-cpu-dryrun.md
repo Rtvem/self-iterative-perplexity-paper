@@ -1,5 +1,7 @@
 # CPU dry-run and integration verification of the two-arm R4 continued-training protocol
 
+> **Correction du 31 décembre 2026.** Les scores de cette entrée utilisent un correcteur qui rejetait les réponses justes suivies de `$`. Ils ne mesurent pas la justesse. Voir le [carnet 23](23-correction-notation-et-vote.md).
+
 ## Implementation
 
 Both matched arms (`R4_unfiltered_cont` and `R4_filtered768_cont`) are wired directly into [train_qwen4_star_dpo_lora.py](../../benchmarks/train_qwen4_star_dpo_lora.py) via four flags shared identically between `--dry-run` (CPU) and live GPU training:

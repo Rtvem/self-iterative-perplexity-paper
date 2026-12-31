@@ -1,5 +1,7 @@
 # Self-iterative gradient LoRA training + Darwin rank-block crossover on Qwen4-35B-A3B-NVFP4
 
+> **Correction du 31 décembre 2026.** Les scores de cette entrée utilisent un correcteur qui rejetait les réponses justes suivies de `$`. Ils ne mesurent pas la justesse. Voir le [carnet 23](23-correction-notation-et-vote.md).
+
 ## Why we pivoted from gradient-free Darwin to real backpropagated gradients
 
 On a fresh 200-item confirmatory competition-math holdout strictly disjoint from `MATH-500` and all prior runs, the gradient-free `block_choice` adapters from [run 12](12-darwin-block-choice-k3matched.md) regressed below frozen Qwen4 (`93/200`, `92/200`, and `97/200` vs `100/200` frozen). Isotropic Gaussian search without gradients is noise-limited on a frontier-optimized 35B MoE.

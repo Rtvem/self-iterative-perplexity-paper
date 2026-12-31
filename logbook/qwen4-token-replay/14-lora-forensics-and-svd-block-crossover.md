@@ -1,5 +1,7 @@
 # Mechanistic forensics of Qwen4-35B-A3B-NVFP4 STaR LoRA weights and SVD-aligned block crossover
 
+> **Correction du 31 décembre 2026.** Les scores de cette entrée utilisent un correcteur qui rejetait les réponses justes suivies de `$`. Ils ne mesurent pas la justesse. Voir le [carnet 23](23-correction-notation-et-vote.md).
+
 ## 1. Where the +36 pp gain landed inside Qwen4's hybrid architecture
 
 Analyzing all 250 real gradient-trained LoRA modules (`r=32`, 38.3M parameters) from `star_sft_r3b` (+36.0 pp on 200 fresh items, +31.0 pp OOD on 300 `MATH-500` items) and `star_sft_r3a` via [the forensics script](../../benchmarks/analyze_qwen4_lora_forensics.py):

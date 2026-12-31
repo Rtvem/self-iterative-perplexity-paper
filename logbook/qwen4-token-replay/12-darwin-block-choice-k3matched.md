@@ -1,5 +1,7 @@
 # k3-controlled multi-seed Darwin crossover on Qwen4-35B-A3B-NVFP4: rank-block choice vs elementwise choice vs random mean
 
+> **Correction du 31 décembre 2026.** Les scores de cette entrée utilisent un correcteur qui rejetait les réponses justes suivies de `$`. Ils ne mesurent pas la justesse. Voir le [carnet 23](23-correction-notation-et-vote.md).
+
 ## Motivation
 
 In [run 11](11-darwin-random-choice-crossover.md), elementwise `random_choice` breached the `k3 <= 0.06` fixed-anchor guard on 6/6 children because discrete coordinate selection preserves full parent variance without smoothing and disrupts intra-layer coherence. To isolate the crossover operator from mutation amplitude and test our structural amendment (**coupled rank-column discrete choice**, `block_choice`), [the k3-controlled script](../../benchmarks/train_qwen4_darwin_k3matched.py) applies closed-loop Paper II anchor damping (`k3 <= 0.06`) to every parent and child and separates crossover from a small controlled mutation (`sigma_mut = 0.003`).

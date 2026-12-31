@@ -1,0 +1,20 @@
+{
+  "min_votes": 5,
+  "identical_traces": 253,
+  "arms": [
+    {
+      "arm": "reference",
+      "traces": 281,
+      "correct": 281,
+      "tokens": 88843,
+      "closing_dollar": 122
+    },
+    {
+      "arm": "vote",
+      "traces": 255,
+      "correct": 253,
+      "tokens": 69258,
+      "closing_dollar": 110
+    }
+  ]
+}

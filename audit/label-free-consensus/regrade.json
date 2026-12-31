@@ -1,0 +1,110 @@
+[
+  {
+    "round": "R1",
+    "policy": "frozen",
+    "rule": "archived",
+    "rollouts": 2400,
+    "correct": 1165,
+    "accuracy": 0.48541666666666666,
+    "low": 0.4425,
+    "high": 0.5279166666666667,
+    "any_of_8": 234,
+    "parsed": 1182
+  },
+  {
+    "round": "R1",
+    "policy": "frozen",
+    "rule": "closing",
+    "rollouts": 2400,
+    "correct": 2026,
+    "accuracy": 0.8441666666666666,
+    "low": 0.8091666666666667,
+    "high": 0.8770833333333333,
+    "any_of_8": 281,
+    "parsed": 2114
+  },
+  {
+    "round": "R1",
+    "policy": "frozen",
+    "rule": "value",
+    "rollouts": 2400,
+    "correct": 2040,
+    "accuracy": 0.85,
+    "low": 0.8158333333333333,
+    "high": 0.8825,
+    "any_of_8": 281,
+    "parsed": 2128
+  },
+  {
+    "round": "R2",
+    "policy": "after round 1",
+    "rule": "archived",
+    "rollouts": 2400,
+    "correct": 1819,
+    "accuracy": 0.7579166666666667,
+    "low": 0.7208333333333333,
+    "high": 0.79375,
+    "any_of_8": 276,
+    "parsed": 1857
+  },
+  {
+    "round": "R2",
+    "policy": "after round 1",
+    "rule": "closing",
+    "rollouts": 2400,
+    "correct": 2121,
+    "accuracy": 0.88375,
+    "low": 0.8533333333333334,
+    "high": 0.9116666666666666,
+    "any_of_8": 289,
+    "parsed": 2165
+  },
+  {
+    "round": "R2",
+    "policy": "after round 1",
+    "rule": "value",
+    "rollouts": 2400,
+    "correct": 2125,
+    "accuracy": 0.8854166666666666,
+    "low": 0.8558333333333333,
+    "high": 0.9133333333333333,
+    "any_of_8": 289,
+    "parsed": 2170
+  },
+  {
+    "round": "R3",
+    "policy": "after round 2",
+    "rule": "archived",
+    "rollouts": 2400,
+    "correct": 1896,
+    "accuracy": 0.79,
+    "low": 0.7541666666666667,
+    "high": 0.8245833333333333,
+    "any_of_8": 284,
+    "parsed": 1926
+  },
+  {
+    "round": "R3",
+    "policy": "after round 2",
+    "rule": "closing",
+    "rollouts": 2400,
+    "correct": 2117,
+    "accuracy": 0.8820833333333333,
+    "low": 0.8529166666666667,
+    "high": 0.9104166666666667,
+    "any_of_8": 290,
+    "parsed": 2155
+  },
+  {
+    "round": "R3",
+    "policy": "after round 2",
+    "rule": "value",
+    "rollouts": 2400,
+    "correct": 2117,
+    "accuracy": 0.8820833333333333,
+    "low": 0.8529166666666667,
+    "high": 0.9104166666666667,
+    "any_of_8": 290,
+    "parsed": 2160
+  }
+]

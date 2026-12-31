@@ -1,5 +1,7 @@
 # Paired audit of the R4 cap-768 filter vs. R3B: zero within-problem savings and selection bias on 43 hard problems
 
+> **Correction du 31 décembre 2026.** Les scores de cette entrée utilisent un correcteur qui rejetait les réponses justes suivies de `$`. Ils ne mesurent pas la justesse. Voir le [carnet 23](23-correction-notation-et-vote.md).
+
 ## Correction to run 17
 
 In [run 17](17-star-proof-compression-curriculum.md), comparing `shortest_correct_cap768` (`272.29` mean tokens on 751 problems) against `shortest_correct_R3B_cap1024` (`305.01` mean tokens on 794 problems) reported a `-10.73%` (`-32.72` token) reduction. Pairing R4 and R3B **by `problem_id`** in [audit_r4_filter_vs_r3b.py](../../benchmarks/audit_r4_filter_vs_r3b.py) isolates what the filter actually changes:

@@ -1,5 +1,7 @@
 # Offline STaR proof-compression study across 7,200 archived Qwen4-35B-A3B-NVFP4 rollouts
 
+> **Correction du 31 décembre 2026.** Les scores de cette entrée utilisent un correcteur qui rejetait les réponses justes suivies de `$`. Ils ne mesurent pas la justesse. Voir le [carnet 23](23-correction-notation-et-vote.md).
+
 ## Motivation
 
 In [run 14](14-lora-forensics-and-svd-block-crossover.md), **78.6% (22/28)** of `star_sft_r3b`'s remaining failures on the 200-item holdout (and **54.2%**, 26/48, on OOD `MATH-500`) were pure token-cap truncations. Using only the **7,200 archived training rollouts** (`900` problems × `K=8` across harvest rounds R1–R3, strictly verified to have **zero overlap** with the 200-item holdout and `MATH-500`), [analyze_star_compression_curriculum.py](../../benchmarks/analyze_star_compression_curriculum.py) quantifies offline trace-level token savings and problem retention across selection policies.
