@@ -1,6 +1,6 @@
 # Apprentissage auto-itératif : articles et reproductibilité
 
-> **Correction du 31 décembre 2026.** Les gains d'auto-entraînement de Qwen4 publiés auparavant (par exemple 100/200 à 172/200) viennent surtout d'un défaut de notation, pas d'un meilleur raisonnement. Détails : [carnet 23](logbook/qwen4-token-replay/23-correction-notation-et-vote.md).
+> **Correction du 31 décembre 2026.** Les gains d'auto-entraînement de Qwen4 publiés auparavant (par exemple 100/200 à 172/200) ont été notés par un correcteur qui rejetait les réponses justes suivies de `$`. Sur les 7 200 rollouts d'entraînement conservés, l'effet du format est bien établi : la règle réparée donne 84,4 % pour le modèle gelé (48,5 % avant), puis 88,4 % et 88,2 % après un et deux cycles, sur des questions différentes. Les textes des évaluations 100/200 → 172/200 n'ont pas été gardés : l'ampleur réelle de cet écart est indéterminée. Si les réponses coupées au plafond de tokens restent des échecs, les longueurs archivées laissent un gain d'au moins 9/200. Détails : [carnet 23](logbook/qwen4-token-replay/23-correction-notation-et-vote.md).
 
 **[Six articles : PDF, sources et instructions de compilation](papers/README.md)**
 

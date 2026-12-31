@@ -1,11 +1,11 @@
 # On the Information Geometry of Self-Iterative Language Models
 
-> **Correction, December 31, 2026.** The Qwen4 self-training gains published in earlier versions (for example 100/200 to 172/200) mostly reflect a grading defect, not better problem solving. Details: [log 23](logbook/qwen4-token-replay/23-correction-notation-et-vote.md).
+> **Correction, December 31, 2026.** The Qwen4 self-training gains published in earlier versions (for example 100/200 to 172/200) were scored by a grader that rejected correct answers followed by a closing `$`. On the 7,200 stored training rollouts, the effect of answer format is well established: the repaired rule gives 84.4% for the frozen model (48.5% before), then 88.4% and 88.2% after one and two rounds, on different questions. The evaluation texts behind 100/200 to 172/200 were not kept, so the true size of that gap is undetermined; if responses cut at the token cap remain failures, the archived lengths leave a gain of at least 9/200. Details: [log 23](logbook/qwen4-token-replay/23-correction-notation-et-vote.md).
 
 **Perplexity Paradoxes, Spectral Anchor Stability, and Conditions for Verifier-Amplified 32B Parity with Frontier Systems**
 
 *Darwin Research Initiative — Independent Systems & Mathematical Alignment Lab*  
-*Revised December 18, 2026 · MSC 2020: `68T05, 62B10, 94A17, 68Q87, 65F55`*
+*Revised December 31, 2026 · MSC 2020: `68T05, 62B10, 94A17, 68Q87, 65F55`*
 
 **[Six research articles: PDFs, sources and build instructions](papers/README.md)**
 

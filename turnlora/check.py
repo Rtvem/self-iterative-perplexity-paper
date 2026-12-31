@@ -30,8 +30,8 @@ def verify(root, db, key, words):
     assert parse("Je préfère le français.").key == "preference"
     assert parse("My degree is a question?").action == "chat"
     assert facts.observe(owner, "/clear", role="assistant").action == "ignored"
-    assert facts.observe(owner, "/remember password = do not store").action == "private"
-    assert not facts.get(owner, "password")
+    assert facts.observe(owner, "/remember token = hf_" + "a1" * 12).action == "private"
+    assert not facts.get(owner, "token")
     ids = c.prompt("Stored value of degree?")
     initial = state(c, ids)
     original = c.head

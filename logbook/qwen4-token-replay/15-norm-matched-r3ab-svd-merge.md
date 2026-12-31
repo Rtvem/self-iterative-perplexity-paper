@@ -1,7 +1,5 @@
 # Norm- and rank-matched (r=32) comparison of LoRA merge operators on real Qwen4 R3A/R3B weights
 
-> **Correction du 31 décembre 2026.** Les scores de cette entrée utilisent un correcteur qui rejetait les réponses justes suivies de `$`. Ils ne mesurent pas la justesse. Voir le [carnet 23](23-correction-notation-et-vote.md).
-
 ## Motivation
 
 In [run 14](14-lora-forensics-and-svd-block-crossover.md), the synthetic CPU benchmark did not normalize Frobenius norm across operators (`svd_block_choice` had `1.796x` parent energy vs `0.910x` for `block_choice`), confounding spectral alignment with update magnitude. To isolate the merge operator cleanly on **real trained Qwen4-35B-A3B-NVFP4 weights**, [eval_norm_matched_svd_on_r3ab.py](../../benchmarks/eval_norm_matched_svd_on_r3ab.py) evaluates four rank-32 operators across all **250 real `R3A` and `R3B` LoRA modules** (5 seeds for stochastic operators) after rescaling every merged `ΔW` to the **exact same Frobenius norm** `0.5 * (||ΔW_A||_F + ||ΔW_B||_F)`.

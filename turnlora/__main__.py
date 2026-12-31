@@ -30,6 +30,11 @@ def main():
         action="store_true",
         help="Compile structured values at first recall instead of write",
     )
+    p.add_argument(
+        "--no-secret-filter",
+        action="store_true",
+        help="Also store text that looks like an API key or access token",
+    )
     p.add_argument("--threads", type=int, default=4)
     p.add_argument("--limit", type=int, default=48)
     args = p.parse_args()
@@ -41,6 +46,8 @@ def main():
         ):
             p.error("use a private file (mode 600), not a symlink")
     m = Memory(str(args.db) if args.db else ":memory:", episodes=args.episodes)
+    if args.no_secret_filter:
+        m.sensitive = None
     tok = AutoTokenizer.from_pretrained(args.model, local_files_only=True)
     model = AutoModelForCausalLM.from_pretrained(
         args.model, local_files_only=True, dtype=torch.float32

@@ -1,6 +1,6 @@
 # Mechanistic forensics of Qwen4-35B-A3B-NVFP4 STaR LoRA weights and SVD-aligned block crossover
 
-> **Correction du 31 décembre 2026.** Les scores de cette entrée utilisent un correcteur qui rejetait les réponses justes suivies de `$`. Ils ne mesurent pas la justesse. Voir le [carnet 23](23-correction-notation-et-vote.md).
+> **Correction du 31 décembre 2026.** Les scores de cette entrée utilisent un correcteur qui rejetait les réponses justes suivies de `$`. Ils ne mesurent pas la justesse. L'analyse des normes LoRA par couche porte sur les poids, pas sur ces scores : elle reste valide. Voir le [carnet 23](23-correction-notation-et-vote.md).
 
 ## 1. Where the +36 pp gain landed inside Qwen4's hybrid architecture
 

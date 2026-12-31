@@ -75,7 +75,7 @@ class Session:
             raise ValueError("empty message")
         if len(text) > 4096:
             raise ValueError("message too long")
-        event = parse(text)
+        event = parse(text, self.c.memory.sensitive)
         bank = self.c.memory
         if text.strip().lower() == "/keys":
             return Reply("\n".join(bank.list_keys(self.owner)), "keys")

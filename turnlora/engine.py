@@ -227,7 +227,7 @@ class Connector:
         """Call once per user message. Explicit requests are handled before episodic writes."""
         if not owner:
             raise ValueError("missing owner")
-        event = parse(message)
+        event = parse(message, self.memory.sensitive)
         if event.action == "read" and self.memory.get(owner, event.key) is not None:
             return self.recall(owner, event.key)
         if event.action in ("write", "delete", "erase", "private"):

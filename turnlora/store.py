@@ -10,8 +10,10 @@ from dataclasses import dataclass
 STOP = set(
     "a an and are as at be by can could did do does for from had has have how i in is it me my of on or that the this to was were what when where which who with would you your le la les un une de du des au aux ma mon mes est je tu en ai quel quelle que pour sur dans et il moi".split()
 )
+# Default filter: actual key and token formats only. Pass sensitive=None to disable it,
+# or another compiled pattern to replace it.
 SENSITIVE = re.compile(
-    r"password|mot de passe|secret|api[-_ ]?key|token d.accès|private key|bearer |\b(?:sk-|ghp_|gho_|hf_)[\w-]{8,}|\b\d{13,19}\b|\b\S+@\S+\.\S+",
+    r"\b(?:sk-|ghp_|gho_|hf_)[\w-]{8,}|\bbearer\s+(?=\S*\d)[\w.~+/=-]{8,}",
     re.I,
 )
 
@@ -38,10 +40,10 @@ class Event:
     value: str = ""
 
 
-def parse(text):
+def parse(text, sensitive=SENSITIVE):
     """Recognize only anchored, single-field writes; questions never become slot assertions."""
     t = text.strip()
-    if SENSITIVE.search(t):
+    if sensitive and sensitive.search(t):
         return Event("private")
     for action, pattern in [
         ("erase", r"/clear|oublie tout|forget everything"),
@@ -83,10 +85,11 @@ def parse(text):
 class Memory:
     """One local SQLite connection per application thread. No transcript by default."""
 
-    def __init__(self, path=":memory:", *, episodes=False, capacity=128):
+    def __init__(self, path=":memory:", *, episodes=False, capacity=128, sensitive=SENSITIVE):
         if capacity < 1:
             raise ValueError("capacity must be positive")
         self.episodes, self.capacity = episodes, capacity
+        self.sensitive = sensitive
         self.db = sqlite3.connect(path)
         self.db.execute("PRAGMA secure_delete=ON")
         self.db.execute(
@@ -105,7 +108,7 @@ class Memory:
             key = canonical(key)
             if not key or len(key) > 60 or len(value) > 160:
                 return False
-        if SENSITIVE.search(key + " " + value):
+        if self.sensitive and self.sensitive.search(key + " " + value):
             return False
         with self.db:
             self.db.execute(
@@ -123,7 +126,7 @@ class Memory:
             raise ValueError("missing owner")
         if role != "user":
             return Event("ignored")
-        event = parse(text)
+        event = parse(text, self.sensitive)
         if event.action == "write":
             if not self.put(owner, "slot", event.key, event.value):
                 return Event("private")
@@ -140,7 +143,9 @@ class Memory:
         return event
 
     def episode(self, owner, text):
-        if not self.episodes or not text.strip() or SENSITIVE.search(text):
+        if not self.episodes or not text.strip():
+            return False
+        if self.sensitive and self.sensitive.search(text):
             return False
         import uuid
 
