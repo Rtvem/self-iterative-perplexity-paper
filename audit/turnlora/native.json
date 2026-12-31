@@ -1,0 +1,30 @@
+[
+  {
+    "model": "smol",
+    "setting": "checkpoint default",
+    "penalty": 1.0,
+    "n": 64,
+    "exact": 64
+  },
+  {
+    "model": "smol",
+    "setting": "disabled",
+    "penalty": 1.0,
+    "n": 64,
+    "exact": 64
+  },
+  {
+    "model": "qwen",
+    "setting": "checkpoint default",
+    "penalty": 1.1,
+    "n": 64,
+    "exact": 60
+  },
+  {
+    "model": "qwen",
+    "setting": "disabled",
+    "penalty": 1.0,
+    "n": 64,
+    "exact": 64
+  }
+]

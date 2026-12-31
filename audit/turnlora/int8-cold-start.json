@@ -1,0 +1,18 @@
+[
+  {
+    "first_vs_last_gap": 14.32084846496582,
+    "later_vs_last_gap": 0.0,
+    "after_patch_vs_last_gap": 0.0,
+    "recalled": true,
+    "weights_unchanged": true,
+    "weights_sha256": "b2da9fe622d75b024881e619d2428ce969efe50193b34485b39adf7dcda5aa22"
+  },
+  {
+    "first_vs_last_gap": 0.0,
+    "later_vs_last_gap": 0.0,
+    "after_patch_vs_last_gap": 0.0,
+    "recalled": true,
+    "weights_unchanged": true,
+    "weights_sha256": "b2da9fe622d75b024881e619d2428ce969efe50193b34485b39adf7dcda5aa22"
+  }
+]

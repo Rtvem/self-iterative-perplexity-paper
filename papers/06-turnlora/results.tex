@@ -54,3 +54,23 @@ Qwen2.5-1.5B & 8/8 & 777.89 & 1,231.64 & 12,360\\\bottomrule
 \end{tabular}
 \end{center}
 Times and patch sizes are medians. The eight patches together occupied 37,408 and 98,848 bytes respectively. The Linux process peak resident set was 1,595.5 MiB after the first model and 9,692.1 MiB after the second, including model loading and runtime, not just the adapter. Both models reflected an overwrite, returned no value after deletion, and recovered the exact initial logits on the control prompt. This probe tests migration of known strings, not conversational extraction on the larger model. The raw summary is in \path{audit/turnlora/scale.json}.
+
+\section{A quantized decoder violates the single-pass assumption}\label{sec:int8}
+\paragraph{Setup.} We converted the 196 attention and feed-forward projections of Qwen2.5-7B-Instruct to per-channel INT8 weights and kept its output head in FP32. Standard dynamic INT8 rounds the inputs of a projection with one scale computed over every token of the call. The state of a prefix can then depend on later tokens in the same call. Our compiler read all states from one pass over the query and the stored value, whereas generation processes the query once and then one token at a time. We therefore compared the two sets of states on the eight strings used in the 1.5B probe, giving 34 states. As a control, we also scaled each token separately.
+
+\begin{center}
+\begin{tabular}{llrrr}\toprule
+Input scale & Compilation & Relative state gap & Exact & Compile (ms)\\\midrule
+Whole call & One pass & 0.98 & 1/8 & 1,378\\
+Each token & One pass & 0.35 & 4/8 & 1,479\\
+Whole call & Generation path & --- & 8/8 & 1,903\\
+Each token & Generation path & --- & 8/8 & 2,367\\\bottomrule
+\end{tabular}
+\end{center}
+The gap is the median $\ell_2$ distance between the one-pass and cached states, divided by the norm of the one-pass state. Scaling each token separately reduced the gap but did not remove it; we did not isolate the source of the remainder. Compiling along the generation path runs the query once with a cache and then feeds the stored tokens one by one, so the interpolated states come from the same sequence of calls as generation. This choice followed from the diagnosis on these eight strings. We then applied it, with whole-call scaling, to the 56 remaining positive single-session strings: all 56 were exact, with a median patch of 28,736 bytes and a peak resident set of 11,115 MiB.
+
+\paragraph{Reversibility.} In an earlier run, the control logits after deletion did not match those recorded at the start of the process. The converted base model can produce this mismatch without any adapter, but not in every process. In one fresh process, the first forward call differed from the next five by up to 14.3 logits, while those five were bitwise identical; in a second, all six agreed. In both, the logits after a recall matched the last call before it, and a SHA-256 digest of all weights was unchanged. We do not know the cause. The implementation now runs one warm-up call before using the generation path.
+
+\paragraph{Checkpoint generation defaults.} The theorem excludes any processing of the logits after the adapter. The published Qwen2.5 configurations enable a repetition penalty, which our native path initially inherited. On Qwen2.5-0.5B, native generation reproduced 60 of the 64 strings with the default penalty of 1.1 and all 64 with the penalty disabled. SmolLM2-135M, which has no such default, reproduced all 64. The native path now disables the penalty, and the INT8 results above were measured this way. The 1.5B probe was run before this correction.
+
+\paragraph{INT4.} An earlier attempt with the PyTorch CPU INT4 kernel completed no recall. With random weights of the same shapes and four threads, that kernel needed 148.2 seconds for the projections of a 48-token pass, against 0.78 seconds for oneDNN INT8 and 1.75 seconds for FP32. Raw summaries are in \path{audit/turnlora/int8.json}, \path{int8-stepwise.json}, \path{int8-confirm.json} and \path{int8-cold-start.json}.

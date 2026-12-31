@@ -19,8 +19,11 @@ class AdaptedHead(torch.nn.Module):
 
 
 @torch.inference_mode()
-def generate_slot(session, key):
+def generate_slot(session, key, repetition_penalty=1.0):
     """Greedy HF generate on a canonical key. No fallback; returns None on a miss.
+
+    Checkpoint defaults such as a repetition penalty change logits after the adapter
+    and void its guarantee, so the penalty is disabled unless requested.
 
     Session is serialized by the caller. Never expose the adapted view to another request.
     """
@@ -47,6 +50,7 @@ def generate_slot(session, key):
         max_new_tokens=session.c.max_literal,
         do_sample=False,
         num_beams=1,
+        repetition_penalty=repetition_penalty,
         pad_token_id=session.c.tok.eos_token_id,
         eos_token_id=session.c.tok.eos_token_id,
         return_dict_in_generate=False,

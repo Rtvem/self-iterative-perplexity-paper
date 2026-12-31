@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "turnlora-local"
-version = "0.1.1"
+version = "0.1.2"
 description = "Request-local, gradient-free low-rank memory for linear-head causal decoders"
 requires-python = ">=3.10"
 dependencies = ["torch>=2.4", "transformers==4.57.3", "safetensors", "tqdm"]

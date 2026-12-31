@@ -1,0 +1,31 @@
+{
+  "result": {
+    "model": "Qwen2.5-7B-INT8-sequence-stepwise-confirm",
+    "hidden": 3584,
+    "n": 56,
+    "verbatim": 56,
+    "compile_median_ms": 1746.75,
+    "generate_median_ms": 1743.34,
+    "median_factor_bytes": 28736.0,
+    "cached_factor_bytes": 1609536,
+    "process_high_water_mib": 11115.4,
+    "bitwise_restored": true,
+    "edit_delete": true
+  },
+  "repeatability": [
+    {
+      "scope": "sequence",
+      "repeats": 20,
+      "differing": 19,
+      "max_logit_gap": 15.060880661010742,
+      "same_argmax": false
+    },
+    {
+      "scope": "token",
+      "repeats": 20,
+      "differing": 0,
+      "max_logit_gap": 0.0,
+      "same_argmax": true
+    }
+  ]
+}

@@ -12,14 +12,17 @@ from .session import Session
 
 
 @torch.inference_mode()
-def trial(folder, model_name, db, items, write=False):
+def trial(folder, model_name, db, items, write=False, model=None, stepwise=False):
     bank = Memory(db)
     c = Connector(
-        AutoModelForCausalLM.from_pretrained(
+        model
+        if model is not None
+        else AutoModelForCausalLM.from_pretrained(
             folder, dtype=torch.float32, local_files_only=True
         ),
         AutoTokenizer.from_pretrained(folder, local_files_only=True),
         bank,
+        stepwise=stepwise,
     )
     s = Session(c, "shared", eager=False)
     if write:
@@ -34,9 +37,10 @@ def trial(folder, model_name, db, items, write=False):
     ok = 0
     for key, value in tqdm(items, desc=model_name):
         pair, dt = s._compile(key, bank.record(s.owner, key))
-        assert pair is not None
-        nbytes.append(pair[1].nbytes)
         compile_ms.append(dt)
+        if pair is None:
+            continue
+        nbytes.append(pair[1].nbytes)
         start = time.perf_counter()
         answer = generate_slot(s, key)
         read_ms.append(1000 * (time.perf_counter() - start))
@@ -45,15 +49,15 @@ def trial(folder, model_name, db, items, write=False):
     new = items[1][1]
     assert new != items[0][1]
     s.turn("/remember " + key + " = " + new)
-    assert generate_slot(s, key) == new
+    edited = generate_slot(s, key) == new
     s.forget(key)
-    assert generate_slot(s, key) is None
+    deleted = generate_slot(s, key) is None
     bank.put(s.owner, "slot", key, items[0][1])
     s.clear_cache()
     restored = torch.equal(
         initial, c.model(input_ids=ids, use_cache=False).logits[:, -1]
     )
-    assert restored and all(bank.get(s.owner, k) == v for k, v in items)
+    assert all(bank.get(s.owner, k) == v for k, v in items)
     bank.close()
     return dict(
         model=model_name,
@@ -68,7 +72,7 @@ def trial(folder, model_name, db, items, write=False):
             resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1
         ),
         bitwise_restored=restored,
-        edit_delete=True,
+        edit_delete=edited and deleted,
     )
 
 

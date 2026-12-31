@@ -1,8 +1,10 @@
-# TurnLoRA 0.1.1 · mémoire personnelle locale
+# TurnLoRA 0.1.2 · mémoire personnelle locale
 
 **Usage recommandé :** stocker les valeurs importantes par `/remember clé = valeur`, relire par `/get clé`, vérifier la provenance et laisser la capture d’épisodes désactivée pour les usages sensibles. Le [rejeu de deux sessions](../audit/turnlora/updates.json) montre une limite : sur 263 tours libres, le parseur ne crée aucun champ structuré. Avec les épisodes activés, le routeur automatique ne retrouve la réponse actualisée que dans 2/16 cas positifs et ne s’abstient dans aucun des 6 cas négatifs. La mémoire ne doit pas décider seule.
 
 Le [test de transfert](../audit/turnlora/scale.json) vérifie aussi [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/tree/989aa7980e4cf806f80c7fef2b1adb7bc71aa306) sur huit chaînes connues, pas sur la compréhension des deux sessions. Les tests de rappel libre complets restent limités aux modèles 135M et 0,5B.
+
+**Modèles quantifiés :** créer le connecteur avec `Connector(model, tok, memory, stepwise=True)`. En INT8 dynamique, les états dépendent de la forme de l'appel. Sur [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/tree/a09a35458c702b33eeacc393d103063234e8bc28), la compilation en une passe restitue [1/8 valeur](../audit/turnlora/int8.json). Celle qui suit le chemin de génération restitue [8/8](../audit/turnlora/int8-stepwise.json), puis [56/56 autres valeurs](../audit/turnlora/int8-confirm.json). Compter environ 11 Go de RAM. La qualité générale de cette conversion INT8 n'a pas été évaluée. `generate_slot` désactive la pénalité de répétition du modèle : avec la valeur par défaut de Qwen2.5-0.5B, [60/64 valeurs](../audit/turnlora/native.json) seulement étaient restituées, contre 64/64 sans elle.
 
 [Article anglais](../papers/06-turnlora/main.pdf) · [Résultats](../audit/turnlora/summary.json) · [Contrôles natifs](../audit/turnlora/integration.json)
 
@@ -79,6 +81,14 @@ python -m turnlora.updates .turnlora
 # Complément facultatif : environ 3 Go de poids supplémentaires
 python -m turnlora.fetch .turnlora --only large
 python -m turnlora.scale .turnlora .turnlora/large
+# Qwen2.5-7B INT8 : environ 15 Go de poids et 11 Go de RAM
+python -m turnlora.fetch .turnlora --only seven
+python -m turnlora.quantized .turnlora .turnlora/seven
+python -m turnlora.quantized .turnlora .turnlora/seven --stepwise
+python -m turnlora.quantized .turnlora .turnlora/seven --confirm
+python -m turnlora.cold_start .turnlora/seven
+python -m turnlora.kernel_bench
+python -m turnlora.native_check .turnlora
 (cd papers/06-turnlora && latexmk -norc -pdf -halt-on-error main.tex)
 ```
 

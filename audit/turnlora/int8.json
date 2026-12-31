@@ -1,0 +1,44 @@
+{
+  "results": [
+    {
+      "model": "Qwen2.5-7B-INT8-sequence",
+      "hidden": 3584,
+      "n": 8,
+      "verbatim": 1,
+      "compile_median_ms": 1378.2,
+      "generate_median_ms": 5569.49,
+      "median_factor_bytes": 28744.0,
+      "cached_factor_bytes": 229920,
+      "process_high_water_mib": 10595.6,
+      "bitwise_restored": true,
+      "edit_delete": false
+    },
+    {
+      "model": "Qwen2.5-7B-INT8-token",
+      "hidden": 3584,
+      "n": 8,
+      "verbatim": 4,
+      "compile_median_ms": 1479.09,
+      "generate_median_ms": 2176.85,
+      "median_factor_bytes": 28744.0,
+      "cached_factor_bytes": 229920,
+      "process_high_water_mib": 10595.6,
+      "bitwise_restored": true,
+      "edit_delete": true
+    }
+  ],
+  "state_drift": [
+    {
+      "scope": "sequence",
+      "states": 34,
+      "median_relative_l2": 0.9762580394744873,
+      "max_relative_l2": 1.2914576530456543
+    },
+    {
+      "scope": "token",
+      "states": 34,
+      "median_relative_l2": 0.3546026647090912,
+      "max_relative_l2": 0.5306804180145264
+    }
+  ]
+}

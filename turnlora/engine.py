@@ -86,11 +86,15 @@ class Reply:
 class Connector:
     """Frozen HF causal decoder, one request per call. Memory owner is host-supplied."""
 
-    def __init__(self, model, tokenizer, memory=None, *, max_literal=24):
+    def __init__(
+        self, model, tokenizer, memory=None, *, max_literal=24, stepwise=False
+    ):
         self.model = model.requires_grad_(False).train(False)
         self.tok = tokenizer
         self.memory = memory if memory is not None else Memory()
         self.max_literal = max_literal
+        # Needed when a state depends on call shape, e.g. dynamically quantized bodies.
+        self.stepwise = stepwise
         self.body = model.base_model
         self.head = model.get_output_embeddings()
         if self.body is model or not isinstance(self.head, torch.nn.Linear):
@@ -104,6 +108,10 @@ class Connector:
         if tokenizer.eos_token_id is None:
             raise ValueError("EOS required")
         self.stops = set(self.stops + [tokenizer.eos_token_id])
+        if stepwise:
+            # The first INT8 call of a process returned different logits (see audit).
+            with torch.inference_mode():
+                self._body(self.prompt("warm-up"), use_cache=False)
 
     def prompt(self, question, note=None):
         msg = "Answer as briefly as possible. Return only the requested value."
@@ -174,8 +182,17 @@ class Connector:
         ):
             raise ValueError("literal outside token limits")
         target = torch.tensor(toks + [self.tok.eos_token_id], device=self.device)
-        inputs = torch.cat([ids, target[None, :-1]], dim=1)
-        H = self._body(inputs, use_cache=False).last_hidden_state[0, ids.size(1) - 1 :]
+        if self.stepwise:
+            out = self._body(ids)
+            states = [out.last_hidden_state[0, -1]]
+            for token in target[:-1]:
+                out = self._body(token.view(1, 1), out.past_key_values)
+                states.append(out.last_hidden_state[0, -1])
+            H = torch.stack(states)
+        else:
+            inputs = torch.cat([ids, target[None, :-1]], dim=1)
+            out = self._body(inputs, use_cache=False)
+            H = out.last_hidden_state[0, ids.size(1) - 1 :]
         return ids, literal(self.head, H, target)
 
     def recall(self, owner, key):

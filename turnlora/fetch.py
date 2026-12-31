@@ -29,6 +29,13 @@ def fetch(dest, subset):
             )
         }
     )
+    if subset == "seven":
+        requested = {
+            "seven": (
+                "Qwen/Qwen2.5-7B-Instruct",
+                "a09a35458c702b33eeacc393d103063234e8bc28",
+            )
+        }
     for key, (repo, commit) in requested.items():
         if subset not in ("all", key):
             continue
@@ -37,7 +44,12 @@ def fetch(dest, subset):
             "tokenizer_config.json",
             "tokenizer.json",
             "generation_config.json",
-            "model.safetensors",
+            *(
+                ["model.safetensors.index.json"]
+                + [f"model-{i:05d}-of-00004.safetensors" for i in range(1, 5)]
+                if key == "seven"
+                else ["model.safetensors"]
+            ),
         ):
             files[dest / key / name] = f"{repo}/resolve/{commit}/{name}"
     for path, remote in tqdm(files.items(), desc="Public inputs"):
@@ -64,6 +76,6 @@ def fetch(dest, subset):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("directory", type=Path)
-    p.add_argument("--only", choices=["all", "large", *MODELS], default="all")
+    p.add_argument("--only", choices=["all", "large", "seven", *MODELS], default="all")
     a = p.parse_args()
     fetch(a.directory, a.only)

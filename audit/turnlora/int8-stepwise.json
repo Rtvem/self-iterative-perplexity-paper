@@ -1,0 +1,31 @@
+{
+  "results": [
+    {
+      "model": "Qwen2.5-7B-INT8-sequence-stepwise",
+      "hidden": 3584,
+      "n": 8,
+      "verbatim": 8,
+      "compile_median_ms": 1902.97,
+      "generate_median_ms": 1968.04,
+      "median_factor_bytes": 28744.0,
+      "cached_factor_bytes": 229920,
+      "process_high_water_mib": 10587.7,
+      "bitwise_restored": true,
+      "edit_delete": true
+    },
+    {
+      "model": "Qwen2.5-7B-INT8-token-stepwise",
+      "hidden": 3584,
+      "n": 8,
+      "verbatim": 8,
+      "compile_median_ms": 2367.45,
+      "generate_median_ms": 2269.78,
+      "median_factor_bytes": 28744.0,
+      "cached_factor_bytes": 229920,
+      "process_high_water_mib": 10587.7,
+      "bitwise_restored": true,
+      "edit_delete": true
+    }
+  ],
+  "state_drift": []
+}
