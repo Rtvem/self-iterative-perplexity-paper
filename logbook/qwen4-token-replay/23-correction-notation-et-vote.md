@@ -27,10 +27,22 @@ On garde la réponse la plus fréquente si elle obtient au moins 5 voix sur 8, s
 
 À ce niveau de difficulté, le corrigé apporte donc peu à la sélection. Cela ne prouve ni que l'entraînement améliore le modèle, ni que le vote reste fiable sur des problèmes plus durs. MATH a pu figurer dans le pré-entraînement.
 
+## Le verrou : les problèmes rarement réussis
+
+Autre archive : 50 questions, 16 essais du modèle gelé. La règle des 5 voix est moyennée exactement sur tous les groupes de 8 essais.
+
+| Questions | Justesse par essai | Précision du vote | Part récupérée |
+|---|---|---|---|
+| AIME 2024 (30) | 36,3 % | 94,3 % (IC 80,5–100) | 50,0 % |
+| MATH-500 niveau 5 (15) | 76,3 % | 99,9 % | 73,6 % |
+| Réussies au plus une fois sur deux (24) | 14,3 % | 40,6 % (moins d'une sélection attendue) | 3,1 % |
+
+« Part récupérée » compare au nombre de questions exploitables avec corrigé. Le vote remplace le corrigé sur ce que le modèle sait déjà faire. Il ne fournit presque aucun signal là où il pourrait progresser. Il faut y ajouter une autre vérification (exécution de code, preuve formelle), encore non testée.
+
 ## Conséquences pour la boucle
 
 1. Refaire l'évaluation gelé contre R3B, textes conservés, plafond 4 096.
 2. Lancer un cycle 1 à deux bras depuis le modèle gelé : `sft_reference.jsonl` contre `sft_vote.jsonl`.
-3. Choisir des problèmes plus durs : avec 84 % de réussite initiale, la marge mesurable est faible.
+3. Choisir des problèmes plus durs, avec une vérification exécutable : avec 84 % de réussite initiale, la marge mesurable est faible.
 
-Reproduction : `regrade_rollouts.py`, `label_free_consensus.py`, `build_cycle1_arms.py` et `eval_repaired_grader.py`. Les scripts lisent [MATH public](https://huggingface.co/datasets/nlile/hendrycks-MATH-benchmark/tree/465bcdb36f5962aa3512891498966df785fc3c18).
+Reproduction : `regrade_rollouts.py`, `label_free_consensus.py`, `build_cycle1_arms.py`, `vote_by_difficulty.py` et `eval_repaired_grader.py`. Les scripts lisent [MATH public](https://huggingface.co/datasets/nlile/hendrycks-MATH-benchmark/tree/465bcdb36f5962aa3512891498966df785fc3c18).

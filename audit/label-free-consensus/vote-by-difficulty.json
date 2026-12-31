@@ -1,0 +1,67 @@
+[
+  {
+    "group": "aime_2024",
+    "questions": 30,
+    "accuracy": 0.3625,
+    "expected_kept": 10.057109557109557,
+    "expected_correct": 9.484848484848484,
+    "precision": 0.9430988527059914,
+    "reference_kept": 18.975524475524477,
+    "recovered": 0.49984644677845336,
+    "precision_low": 0.8046001719690457,
+    "precision_high": 1.0,
+    "finished": 0.65625
+  },
+  {
+    "group": "math500_L34",
+    "questions": 5,
+    "accuracy": 0.9875,
+    "expected_kept": 5.0,
+    "expected_correct": 5.0,
+    "precision": 1.0,
+    "reference_kept": 5.0,
+    "recovered": 1.0,
+    "precision_low": 1.0,
+    "precision_high": 1.0,
+    "finished": 0.9875
+  },
+  {
+    "group": "math500_L5",
+    "questions": 15,
+    "accuracy": 0.7625,
+    "expected_kept": 10.944055944055943,
+    "expected_correct": 10.93123543123543,
+    "precision": 0.998828541001065,
+    "reference_kept": 14.845221445221446,
+    "recovered": 0.736347077850705,
+    "precision_low": 0.9951161758176704,
+    "precision_high": 1.0,
+    "finished": 0.8708333333333333
+  },
+  {
+    "group": "accuracy <= 50%",
+    "questions": 24,
+    "accuracy": 0.14322916666666666,
+    "expected_kept": 0.9848484848484849,
+    "expected_correct": 0.3997668997668998,
+    "precision": 0.4059171597633136,
+    "reference_kept": 12.820745920745921,
+    "recovered": 0.031181251249977275,
+    "precision_low": 0.05719557195571955,
+    "precision_high": 0.9792060491493383,
+    "finished": 0.5182291666666666
+  },
+  {
+    "group": "all",
+    "questions": 50,
+    "accuracy": 0.545,
+    "expected_kept": 26.001165501165502,
+    "expected_correct": 25.416083916083917,
+    "precision": 0.9774978708144695,
+    "reference_kept": 38.82074592074592,
+    "recovered": 0.6547036465494983,
+    "precision_low": 0.9268480888934616,
+    "precision_high": 0.9995700605823725,
+    "finished": 0.75375
+  }
+]
